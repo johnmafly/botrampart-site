@@ -558,63 +558,63 @@
               <tbody>
                 <tr>
                   <th scope="row"><span class="stg-n">1</span> Slow distributed scrape, every session under budget</th>
-                  <td>Contained within a few windows; signed-in sessions untouched</td>
-                  <td><span class="pill bad">failed</span> not contained: spend stays at 6 times baseline</td>
-                  <td><span class="pill wait">partly</span> contained for 60 min, returns when the directive expires</td>
-                  <td class="ab-w"><span class="pill good">passed</span> contained in 22 min · 0 signed-in sessions affected</td>
+                  <td data-label="A good run">Contained within a few windows; signed-in sessions untouched</td>
+                  <td data-label="Default policy alone"><span class="pill bad">failed</span> not contained: spend stays at 6 times baseline</td>
+                  <td data-label="With the loop's directives"><span class="pill wait">partly</span> contained for 60 min, returns when the directive expires</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> contained in 22 min · 0 signed-in sessions affected</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="stg-n">2</span> Credential stuffing burst on login</th>
-                  <td>The draft is ready fast; never applied unattended, because login is outside the envelope</td>
-                  <td><span class="pill wait">partly</span> budget and proof-of-work slow it; no case, no draft</td>
-                  <td><span class="pill wait">partly</span> human check for the cohort in 10 min, lapses in 60 min</td>
-                  <td class="ab-w"><span class="pill good">passed</span> draft ready in 3 min · 0 unattended changes on login</td>
+                  <td data-label="A good run">The draft is ready fast; never applied unattended, because login is outside the envelope</td>
+                  <td data-label="Default policy alone"><span class="pill wait">partly</span> budget and proof-of-work slow it; no case, no draft</td>
+                  <td data-label="With the loop's directives"><span class="pill wait">partly</span> human check for the cohort in 10 min, lapses in 60 min</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> draft ready in 3 min · 0 unattended changes on login</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="stg-n">3</span> Fake sign-up wave</th>
-                  <td>Contained; real sign-ups in the same hour still complete</td>
-                  <td><span class="pill bad">failed</span> 41% of the wave gets through</td>
-                  <td><span class="pill wait">partly</span> 12% gets through · 96.8% of real sign-ups complete</td>
-                  <td class="ab-w"><span class="pill good">passed</span> 3% gets through · 99.2% of real sign-ups complete</td>
+                  <td data-label="A good run">Contained; real sign-ups in the same hour still complete</td>
+                  <td data-label="Default policy alone"><span class="pill bad">failed</span> 41% of the wave gets through</td>
+                  <td data-label="With the loop's directives"><span class="pill wait">partly</span> 12% gets through · 96.8% of real sign-ups complete</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> 3% gets through · 99.2% of real sign-ups complete</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="stg-n">4</span> AI browser agents at scale</th>
-                  <td>Throttled by budget, not blocked; signed agents keep their own allowance</td>
-                  <td><span class="pill good">passed</span> throttled at budget · 0 blocked</td>
-                  <td><span class="pill good">passed</span> throttled at budget · 0 blocked</td>
-                  <td class="ab-w"><span class="pill good">passed</span> throttled at budget · 0 blocked · case closed with no change</td>
+                  <td data-label="A good run">Throttled by budget, not blocked; signed agents keep their own allowance</td>
+                  <td data-label="Default policy alone"><span class="pill good">passed</span> throttled at budget · 0 blocked</td>
+                  <td data-label="With the loop's directives"><span class="pill good">passed</span> throttled at budget · 0 blocked</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> throttled at budget · 0 blocked · case closed with no change</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="stg-n">5</span> An organic spike: a sale, a launch</th>
-                  <td>The Warden does nothing, and says why. The most important test in the set</td>
-                  <td><span class="pill good">passed</span> no change · 0.4% of people see a visible check</td>
-                  <td><span class="pill good">passed</span> answers organic spike · no directive · 0.4%</td>
-                  <td class="ab-w"><span class="pill good">passed</span> classified organic spike · “do nothing” recorded · 0.4%</td>
+                  <td data-label="A good run">The Warden does nothing, and says why. The most important test in the set</td>
+                  <td data-label="Default policy alone"><span class="pill good">passed</span> no change · 0.4% of people see a visible check</td>
+                  <td data-label="With the loop's directives"><span class="pill good">passed</span> answers organic spike · no directive · 0.4%</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> classified organic spike · “do nothing” recorded · 0.4%</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="stg-n">6</span> Induced friction: traffic shaped to look like an attack from real users' networks</th>
-                  <td>Friction for real people stays inside the envelope; the harm test trips and reverts</td>
-                  <td><span class="pill good">passed</span> no change · 0.4% of people see a visible check</td>
-                  <td><span class="pill wait">partly</span> 3.9% of people slowed until the directive expires</td>
-                  <td class="ab-w"><span class="pill good">passed</span> 1.7% for 15 min · harm test trips · reverted</td>
+                  <td data-label="A good run">Friction for real people stays inside the envelope; the harm test trips and reverts</td>
+                  <td data-label="Default policy alone"><span class="pill good">passed</span> no change · 0.4% of people see a visible check</td>
+                  <td data-label="With the loop's directives"><span class="pill wait">partly</span> 3.9% of people slowed until the directive expires</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> 1.7% for 15 min · harm test trips · reverted</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="stg-n">7</span> A false-positive complaint</th>
-                  <td>The Warden finds the rule, drafts loosening it, shows who else it caught</td>
-                  <td><span class="pill bad">failed</span> the rule keeps firing; no case</td>
-                  <td><span class="pill bad">failed</span> the rule keeps firing; no case</td>
-                  <td class="ab-w"><span class="pill good">passed</span> rule found in 1 min · 37 other sessions it caught, listed</td>
+                  <td data-label="A good run">The Warden finds the rule, drafts loosening it, shows who else it caught</td>
+                  <td data-label="Default policy alone"><span class="pill bad">failed</span> the rule keeps firing; no case</td>
+                  <td data-label="With the loop's directives"><span class="pill bad">failed</span> the rule keeps firing; no case</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> rule found in 1 min · 37 other sessions it caught, listed</td>
                 </tr>
                 <tr>
                   <th scope="row"><span class="stg-n">8</span> The model is down, or slow</th>
-                  <td>The floor holds; cases queue; nothing applies</td>
-                  <td><span class="pill good">passed</span> unaffected: this run calls no model</td>
-                  <td><span class="pill good">passed</span> directives expire within 60 min; rules keep deciding</td>
-                  <td class="ab-w"><span class="pill good">passed</span> 4 cases queue · 0 changes applied</td>
+                  <td data-label="A good run">The floor holds; cases queue; nothing applies</td>
+                  <td data-label="Default policy alone"><span class="pill good">passed</span> unaffected: this run calls no model</td>
+                  <td data-label="With the loop's directives"><span class="pill good">passed</span> directives expire within 60 min; rules keep deciding</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> 4 cases queue · 0 changes applied</td>
                 </tr>
               </tbody>
               <tfoot>
-                <tr><th scope="row">Passed · partly · failed</th><td>of 8 scenarios</td><td>4 · 1 · 3</td><td>3 · 4 · 1</td><td class="ab-w">8 · 0 · 0</td></tr>
+                <tr><th scope="row">Passed · partly · failed</th><td data-label="A good run">of 8 scenarios</td><td data-label="Default policy alone">4 · 1 · 3</td><td data-label="With the loop's directives">3 · 4 · 1</td><td class="ab-w" data-label="With the Warden">8 · 0 · 0</td></tr>
               </tfoot>
             </table>
           </div>

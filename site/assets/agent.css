@@ -459,7 +459,24 @@ pre.term code { font-size: inherit; }
 .ab-method { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem 1.2rem; margin-top: 1rem; }
 .ab-method .fine { flex: 1 1 30rem; max-width: 62rem; margin: 0; }
 .ab-sample { margin: 0; }
-@media (max-width: 760px) { .ab-stats { grid-template-columns: minmax(0, 1fr); } .ab table { min-width: 54rem; } .ab thead th:first-child { width: 11rem; } }
+/* On a phone each scenario is a card: a good run, then the three runs, each labelled, so no result
+   waits behind a sideways scroll. */
+@media (max-width: 760px) {
+  .ab-stats { grid-template-columns: minmax(0, 1fr); }
+  .tablewrap.ab { overflow: visible; border: 0; background: none; }
+  .ab table { min-width: 0; table-layout: auto; }
+  .ab table, .ab tbody, .ab tfoot, .ab tr, .ab tbody th, .ab tfoot th, .ab td { display: block; width: auto; }
+  .ab thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ab tbody tr, .ab tfoot tr { margin-bottom: .75rem; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ink-1); overflow: hidden; }
+  .ab tbody th, .ab tfoot th { padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
+  .ab tbody tr:last-child > *, .ab td { border-bottom: 1px solid var(--line); }
+  .ab td { padding: .7rem 1rem; border-left: 0; }
+  .ab td:last-child, .ab tbody tr:last-child > td:last-child { border-bottom: 0; }
+  .ab .ab-w { border-left: 0; }
+  .ab td::before { content: attr(data-label); display: block; margin-bottom: .35rem; color: var(--bone-3); font: 400 .64rem/1.3 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
+  .ab td.ab-w::before { color: var(--warden); }
+  .ab tfoot td:first-of-type { display: none; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .cell { transition: background-color .2s; }

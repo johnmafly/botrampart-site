@@ -1,8 +1,8 @@
 // Measured in a browser (audit B2: #13, #15, #17, #19; agent-first pages since 2026-12). At 1440px
 // the headings of cards in one row line up. The first screen of / and /agent/ shows the title, the
 // sub-line, the main action and the start of the content at 1440x900 and on phones. On phones (390
-// and 360) the hero case, the before-and-with table, the envelope and the Cloud plans table fit the
-// screen, the Warden benchmark scrolls inside its own region, and every link or control that stands on its own is at least
+// and 360) the hero case, the before-and-with table, the envelope, the Warden benchmark and the Cloud plans table fit the
+// screen, and every link or control that stands on its own is at least
 // 44px each way (links inside running text keep the line; footnote numbers carry a 44px area).
 // No page logs a console error from the site's own code. Needs Playwright with Chromium, found as in
 // header-width.test.mjs; without it the test is skipped.
@@ -147,11 +147,16 @@ test("phones: the hero case, the before-and-with table, the envelope, the Warden
     const pre = await page.locator(".env pre").evaluate((e) => [e.scrollWidth, e.clientWidth]);
     assert.ok(pre[0] <= pre[1] + 1, `${width}px: the envelope ${pre[0]}px in ${pre[1]}px`);
     inside(await boxes(".cf-full .cf-row, .cf-full .cf-panel, .stg td, .chg td, .call td, .cases-t td, .tools li"), "a case file, stage, change, call or inbox cell");
-    // The Warden benchmark is five columns: it scrolls sideways inside its own labelled, focusable region.
-    const ab = await page.locator(".tablewrap.ab").evaluate((e) => ({ role: e.getAttribute("role"), label: e.getAttribute("aria-label"), tab: e.getAttribute("tabindex"), sw: e.scrollWidth, cw: e.clientWidth, right: e.getBoundingClientRect().right }));
+    // The Warden benchmark stacks: each scenario is a card with a good run and the three runs, each
+    // labelled, so no result waits behind a sideways scroll. It stays a labelled, focusable region.
+    const ab = await page.locator(".tablewrap.ab").evaluate((e) => ({ role: e.getAttribute("role"), label: e.getAttribute("aria-label"), tab: e.getAttribute("tabindex"), sw: e.scrollWidth, cw: e.clientWidth }));
     assert.deepEqual([ab.role, ab.tab], ["region", "0"]);
     assert.match(ab.label, /^Table: /);
-    assert.ok(ab.sw > ab.cw && ab.right <= width, `${width}px: the benchmark scrolls inside its region (${ab.sw}px in ${ab.cw}px)`);
+    assert.ok(ab.sw <= ab.cw + 1, `${width}px: the benchmark fits (${ab.sw}px in ${ab.cw}px)`);
+    const runs = await boxes(".ab tbody td");
+    assert.equal(runs.length, 8 * 4, "eight scenarios: a good run and three runs each");
+    inside(runs, "a benchmark cell");
+    assert.deepEqual(await page.locator(".ab tbody tr").first().locator("td").evaluateAll((tds) => tds.map((td) => getComputedStyle(td, "::before").content)), ['"A good run"', '"Default policy alone"', `"With the loop's directives"`, '"With the Warden"'], "each run is labelled");
     await page.goto(base + "/own/");
     const table = await page.locator(".plan-table").evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, cells: [...e.querySelectorAll("td")].map((td) => { const r = td.getBoundingClientRect(); return [r.left, r.right]; }) }));
     assert.ok(table.sw <= table.cw + 1, `${width}px: Cloud plans ${table.sw}px in ${table.cw}px`);
