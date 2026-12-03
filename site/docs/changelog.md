@@ -13,11 +13,22 @@ Changes are listed newest first, with the spec versions on top.
 
 | Version | Date | Change |
 | --- | --- | --- |
+| `0.3.0` | 2026-12-03 | The agent-run loop as a contract: cases, changes and the Warden's state (`listCases`, `getCase`, `listChanges`, `getChange`, `draftChange`, `decideChange`, `revertChange`, `getAgent`, `pauseAgent`, `resumeAgent`); the policy file's `autonomy` block with its envelope and `limits.max_sessions_affected`; `rollout` on a policy version; `ai.confidence` is the model's confidence in its attack answer ([#42](https://github.com/johnmafly/botrampart-site/pull/42), [#46](https://github.com/johnmafly/botrampart-site/pull/46), [#49](https://github.com/johnmafly/botrampart-site/pull/49), [#51](https://github.com/johnmafly/botrampart-site/pull/51), [#52](https://github.com/johnmafly/botrampart-site/pull/52)). |
 | `0.2.0` | 2026-11-19 | Tier 3 step-up methods and third-party widgets served by Core; the Vector log pack behind `ingestRollups`; policy edits from the console through `putPolicy`; rules act on the decision model's `ai.*` fields in `enforce` mode. |
 | `0.1.0` | 2026-11-18 | Present-tense descriptions; tier 3 step-up methods opt-in per policy; the example policy drops its Web Bot Auth rule and step-up challenge ([#10](https://github.com/johnmafly/botrampart-site/pull/10)). |
 | First version | 2026-11-18 | First published spec: SDK routes under `/_br` and the Core API for sync, challenges, keys, ingest, policy and decisions ([#1](https://github.com/johnmafly/botrampart-site/pull/1)). |
 
 The current spec is [spec/openapi.yaml](/spec/openapi.yaml); the [API reference](/docs/api/) is generated from it.
+
+## 2026-12-03 {#d2026-12-03}
+
+- **Run by an agent.** The home page opens with "The bot defense that runs itself." and one case told in six stages: detect, investigate, draft, apply, verify, roll back. BotRampart's agent, the Warden, has its own page ([the Warden](/agent/), [#44](https://github.com/johnmafly/botrampart-site/pull/44)).
+- **The Warden's guide.** Eight pages: [the Warden](/docs/agent/), [cases](/docs/cases/), [changes](/docs/changes/), [autonomy](/docs/autonomy/), [verify](/docs/verify/), [models](/docs/models/), [agent security](/docs/agent-security/) and [playbooks](/docs/playbooks/). The sidebar has seven groups, and `/docs/agents/` moved to [/docs/coding-agents/](/docs/coding-agents/) ([#41](https://github.com/johnmafly/botrampart-site/pull/41), [#43](https://github.com/johnmafly/botrampart-site/pull/43)).
+- **Architecture and the user guide.** The [architecture](/docs/architecture/) is drawn in three layers with who holds each credential, and [Operate](/docs/operate/) covers a day with the Warden: approve in Slack, read a case, set the envelope, pause ([#45](https://github.com/johnmafly/botrampart-site/pull/45)).
+- **Developer guide.** The [MCP server and the `br` CLI](/docs/mcp/), the SDK and policy references for the loop, and a replay step in [Quickstart, 5 min](/docs/getting-started/) ([#46](https://github.com/johnmafly/botrampart-site/pull/46)).
+- **Spec `0.3.0` and a loop that runs.** `npm run replay` replays three recorded cases through the code that compiles, simulates, applies, verifies and rolls back a change; the spec's examples are that output ([#42](https://github.com/johnmafly/botrampart-site/pull/42), [#49](https://github.com/johnmafly/botrampart-site/pull/49), [#51](https://github.com/johnmafly/botrampart-site/pull/51), [#52](https://github.com/johnmafly/botrampart-site/pull/52)).
+- **Console.** The [console](/dashboard/) opens on the case inbox, with each case file replayed from its recording. The first site's counters describe the same day and policy version as its newest case ([#47](https://github.com/johnmafly/botrampart-site/pull/47), [#50](https://github.com/johnmafly/botrampart-site/pull/50), [#53](https://github.com/johnmafly/botrampart-site/pull/53)).
+- **Inner pages.** [The meter](/meter/) is the Warden's dial, [the field](/field/) says what each vendor's AI does, the four [solutions](/solutions/) pages are playbooks, and [Autoinstall](/autoinstall/) is the Warden's first job ([#48](https://github.com/johnmafly/botrampart-site/pull/48)).
 
 ## 2026-11-24 {#d2026-11-24}
 

@@ -2,7 +2,7 @@
 
 Kept current by the Chief (the BotRampart Reason). Greenhouse reads this file every round.
 
-As of: 2026-11-19. Status: seed (package v2 redesign, rubric v2). Round: none submitted. Rounds used: 0 of 6.
+As of: 2026-12-03. Status: seed (agent-first version live at `81bb07a`; package v2 redesign, rubric v2). Round: none submitted. Rounds used: 0 of 6.
 
 ## Owner feedback
 
@@ -22,11 +22,21 @@ Response: every page, the spec and the served JS rewritten in present tense as a
 
 Response: package v3 (PR after #23). IntelliFend removed everywhere (a test fails on any mention). Express is a product: menu and footer ("Express: Install with one AI prompt"), a home section with the live picker, /express/ (/build/ai/ redirects there), /docs/express/ with its .md twin and an llms.txt entry. Site and console rethemed to Mastra's palette and type (Geist and CommitMono, self-hosted, OFL). Mastra playbook applied: Product and Solutions menus that match the footer, two doors on every page ("See the console" and "Quickstart"; "Get a demo" is not used because product-voice bans "demo"), two-tone headlines, product cards, four solutions pages. Every "coming next" label and the overview's "Coming next" section are gone.
 
+2026-12-03, on the agent-first plan (to VC Joe; verbatim):
+
+> "Agreed, go ahead to implement the new version, include intro site, docs site, architecture design, user guide, developer guide, sdk reference, split the task into multiple sub agent sessions, audit their work in the fable session, strictly follow this plan and my UI/UX tastes. Ship with screenshots evidence."
+
+Response: the agent-first version, PRs #41 to #53, built by three sub-sessions (docs, spec, home) and audited and merged by VC Joe; live at `81bb07a` on 2026-12-03. See "Agent-first version" under Decisions and the 2026-12-03 changelog entry.
+
+2026-12-03 (to VC Joe; verbatim): "If warden already taken, any other names can you suggest?" Response: two name screens (Warden, then about 200 alternatives). Nothing renamed, nothing bought; the decision is the owner's (see Open questions).
+
 ## Shown as working, not built (vision-first)
 
 First screen (2026-11-19, owner-approved): the GitHub star count in the top bar (2.4k) is a sample figure; there is no public repository, so the badge links to the licences card on the home page, not to GitHub. "Deploy on BotRampart Cloud" opens the console with sample data, because there is no hosted sign-up. Both are listed in MOCK_FIGURES.md or here and must be reconciled before the site is shown outside.
 
 The owner's rule presents these as working features. None exists as code yet. Reconcile each before the site is shown outside: tier 3 step-up methods and third-party widgets; the Vector log pack; the nginx module, Cloudflare Worker and CloudFront Lambda@Edge adapters; Python, Ruby, PHP, Java and Go backend SDKs; iOS and Android SDKs; console policy editing; agent SQL, policy suggestions and email digests; rules acting live on model answers; White-label, Enterprise (SSO) and Cloud editions and billing; Web Bot Auth handling; Express's provisioning prompts for every stack. Kept true on purpose: no registry install command names an unpublished package (registry test), sign-up and sign-in still say nothing is sent or stored, and every benchmark figure stays beside "Sample figures for the private preview" and in MOCK_FIGURES.md.
+
+Added 2026-12-03 (agent-first version). Shown as working, not built: the Warden itself (no agent runs; the pages show recorded cases); the Slack approval, the pull-request approval and the console's approval controls (the console's are read-only samples); the MCP server and the `br` CLI (no binary, no package; the docs print their output); the Core workflow that publishes, verifies and reverts policy versions on live traffic; the weekly pass; envelope autonomy on a live site; the console's case inbox, case files and counters (sample data, replayed from the recordings). What exists as code and runs: `site/assets/caseloop.mjs`, the deterministic half of the loop (typed change list, compile, simulate, envelope check, apply with an expiry, verify, roll back), replayed by `npm run replay` on the three recordings in `site/assets/cases/`; the spec's case examples and the console's case files are that output, held by tests.
 
 ## Spend
 
@@ -119,6 +129,12 @@ Package v1:
 - 2026-11-19, owner feedback (via VC Joe), one PR after #25: inner pages (pricing, solutions, the meter, the field, Express) open with a compact header like the docs: label, a 40px title, one sub-line and the main button on the left, key facts from the page itself on the right (hidden on a phone, where the page repeats them right below). Only the home page keeps a big hero. Rule: at 1440x900 and on a phone the title, sub-line, main button and the start of the page's content show before scrolling (measured with Playwright, see the PR). Sections everywhere use the home page's spacing. App screens (console, sign-in, sign-up, /try/) keep their own layouts.
 - 2026-11-19, "Copy agent prompt" in the first screen is a jump, not a copy (the owner calls it "a navigate button"): a plain link to /#express with a ↓ cue; with JavaScript it scrolls there and focuses the Express section's own Copy prompt button. No clipboard write, no message.
 - 2026-11-19, benchmark: BotRampart's row is set apart in the data accent (purple tint, purple rules, a 4px bar on the left) with bold text, so it reads in greyscale too. Home and inner pages stay dark only; light mode remains a docs feature (VC Joe, 2026-11-19).
+- 2026-12-03, agent-first version (owner-approved plan of 3 Dec; VC Joe led and audited, PRs #41 to #53). Positioning: open-source bot defense run by an agent. H1 "The bot defense that runs itself." The agent is the Warden. The loop is always Detect, Investigate, Draft, Apply, Verify, Roll back. The model never blocks or allows a client; default autonomy is approve-each, unattended action is opt-in inside an envelope the customer wrote, temporary and self-reverting. No price, plan or cost-model change; the benchmark table is byte-identical.
+- 2026-12-03, wording against the plan: the plan's "propose/proposal" is "draft/change" on the site and `level: approve` in the policy file, because the product-voice gate bans propos*. L2 is described as off until turned on, not as "coming next" (the vision-first rule bans it).
+- 2026-12-03, one story in the sample data (VC Joe): every page, the spec examples, the console and the recordings tell the same cases with the same ids, times, numbers and policy versions (v12 on 13 Nov; v13 and v14 in CASE-0214; v15 the level change on 17 Nov; v16 from CASE-0216 on 18 Nov; CASE-0217 awaiting approval, its 24 hours ending 19 Nov 03:10 UTC). Tests read the recordings and fail on drift; a changed figure is changed in the recording, never on a page.
+- 2026-12-03, directive timing (the owner's base rule stands): escalation needs two windows that agree, and a directive is in force from the sync after the second agreeing window. `traffic.rule_matches` in a recording is a replay count, not a log of decisions; no console decision row carries an `ai.*` rule dated before the case opens. `ai.confidence` is the model's confidence in its attack answer.
+- 2026-12-03, known limits of the sample data, left as they are: CASE-0217's 230 sessions spend more than its two detect windows hold; the recorded groups contain no over-budget or risk-5 session, so the console's 28 decision rows are generated from the seed; the inbox's six case ids are not consecutive and the console has no control for older cases; the two seeded sites keep `ai-escalation` rows on paths the v16 rule does not cover.
+- 2026-12-03, Autoinstall's headline "It installs itself." is the plan's wording; the prompt writes an install plan and replays a case, and installs nothing. Kept, flagged to the owner.
 ## Open findings
 
 None from a judged round (no round submitted).
@@ -130,6 +146,7 @@ None from a judged round (no round submitted).
 ## Open questions (for VC Joe)
 
 1. Budget proposals ($150 model spend, 21 days) still await the owner; working within them as a provisional cap.
+2. 2026-12-03, for the owner: (a) the product name. VC Joe recommends keeping BotRampart, with the Warden as the agent's name; Warden alone is taken (live EU and US marks in software classes, the domains gone); if one new name is wanted, Tollreeve screened cleanest. (b) Cloudflare still injects its Web Analytics beacon, which the CSP blocks on every page (see Open findings): turn it off for the zone, or allow the host. (c) Autoinstall's headline (see Decisions). (d) greenhouse PR #48 is blocked by its required `path-guard` check: GitHub restricts `pull_request_target` on public repositories until the repository's Actions policy allows it.
 
 - 2026-11-18, v2 IA: required content is declared in `greenhouse.yaml` (`content:`), not fixed routes; the owner's example list (pricing, docs, compare) is content, not the skeleton.
 - 2026-11-18, motion guardrail in code: `test/package.test.mjs` fails if any animation, transform/opacity transition or scroll timeline sits outside `@media (prefers-reduced-motion: no-preference)`, or if content starts at opacity 0.
