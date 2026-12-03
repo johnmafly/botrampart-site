@@ -1359,8 +1359,10 @@ paths:
         the sentence a person reads; the caller supplies the type, the parameters,
         a reason, a success test and a harm test. It never publishes: the draft
         reaches traffic only through `decideChange`, or through Core's workflow when
-        it fits an envelope you wrote. A draft that does not compile is refused with
-        422 and reaches nobody. This is the call behind the Warden's `draft_change`
+        it fits an envelope you wrote. A draft that does not compile, or whose
+        simulation touches more sessions than the site's ceiling
+        (`autonomy.limits.max_sessions_affected`, 20% unless you set it), is refused
+        with 422 and reaches nobody; the case records why. This is the call behind the Warden's `draft_change`
         and `suggest_policy_change` tools, and the MCP server's `draft_change`. Takes
         a person's credential or the Warden's read-only key: that key may file a
         draft on a case, and nothing it holds can apply one.
@@ -1411,7 +1413,9 @@ paths:
         "422":
           description: >-
             The change does not compile: its type is outside the typed change list, a
-            parameter is missing or out of range, or a test cannot be evaluated.
+            parameter is missing or out of range, or a test cannot be evaluated. Or it
+            compiles and its simulation touches more sessions than the site's ceiling.
+            Either way no draft is filed and nobody is asked.
           content:
             application/problem+json:
               schema:
@@ -1423,6 +1427,13 @@ paths:
                     title: Change does not compile
                     status: 422
                     detail: "block_client is outside the Warden's vocabulary: it is never drafted"
+                tooWide:
+                  summary: The CASE-0214 draft on a site whose ceiling is 1% (sample data)
+                  value:
+                    type: https://botrampart.example.com/problems/change-too-wide
+                    title: Change touches too many sessions
+                    status: 422
+                    detail: "the simulation touches 1.9% of sessions; the site's ceiling for any draft is 1%"
 
   /v1/changes/{id}:
     servers: *core
@@ -1468,7 +1479,9 @@ paths:
         Records a person's answer to a draft. On `approve`, Core's workflow
         publishes the compiled change as the next policy version with its own
         credential, stamps the expiry of a temporary change, and starts the
-        verification windows. On `reject` nothing is applied and the standing rules
+        verification windows. It publishes in steps: first in log mode, where the
+        change is recorded and acts on nothing, then for a share of the cohort,
+        then enforced. `rollout` on the policy version says which step it is at. On `reject` nothing is applied and the standing rules
         carry on; no answer has the same effect. Takes a person's credential only:
         the caller must be listed in the policy's `autonomy.approvers`. The Warden's
         key is read-only and is refused with 403, so a model can never approve its
@@ -1744,8 +1757,8 @@ components:
       type: http
       scheme: bearer
       description: >-
-        A person's credential: the bearer token the console, Slack, the CLI and
-        the MCP server carry for the person using them. Role-scoped: reading
+        A person's credential: the bearer token the console, Slack and the `br`
+        CLI carry for the person using them. Role-scoped: reading
         policy, decisions and cases needs a viewer role, publishing a policy an
         admin role. Approving or rejecting a change also needs the person to be
         listed in the policy's `autonomy.approvers`.
@@ -1753,12 +1766,13 @@ components:
       type: http
       scheme: bearer
       description: >-
-        The Warden's key. Read-only: it reads decisions, states, policy versions,
+        The Warden's key, and the kind of key `br mcp` runs on for your own
+        coding agent. Read-only: it reads decisions, states, policy versions,
         cases and changes. The only things it writes are notes on a case, a
         finding or a draft, and neither reaches traffic. It cannot publish a
         policy, approve, reject or revert a change, or pause or resume the Warden;
         those calls answer 403. Publishing is done by Core's workflow with a
-        separate credential the Warden never holds.
+        separate credential that no agent holds.
     ingestKey:
       type: http
       scheme: bearer
@@ -2041,6 +2055,7 @@ components:
         case_id: CASE-0214
         workflow: w_8831
         expires_at: "2026-11-16T11:12:00Z"
+        rollout: { stage: enforced, share: 1 }
         comment: Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes.
         checksum: "sha256:7be20c4f18"
         policy:
@@ -3490,6 +3505,26 @@ components:
           type: [string, "null"]
           format: date-time
           description: When this version's temporary change is reverted; null for a permanent version.
+        rollout:
+          type: object
+          readOnly: true
+          description: >-
+            How far Core's workflow has taken this version. A version that applies a
+            change is published in steps: `log`, where the change is recorded and
+            acts on nothing; `share`, where it applies to a share of the cohort; then
+            `enforced`. A version a person publishes by hand is `enforced` at once.
+          required: [stage]
+          properties:
+            stage:
+              type: string
+              enum: [log, share, enforced]
+            share:
+              type: number
+              description: The share of the cohort the change applies to at this step; 1 once enforced.
+              minimum: 0
+              maximum: 1
+          examples:
+            - { stage: enforced, share: 1 }
         reverts:
           type: object
           description: Set on a version published by a revert.
@@ -3950,7 +3985,7 @@ components:
         via:
           type: string
           description: Where a person answered.
-          enum: [slack, console, pull_request, api]
+          enum: [slack, console, pull_request, cli, api]
         change:
           type: string
           description: For an envelope rule, the typed change the rule allows.
@@ -3984,6 +4019,22 @@ components:
           items:
             type: string
           examples: [[mk, ops-oncall]]
+        limits:
+          type: object
+          description: Bounds on every draft, at every level, whoever drafts it.
+          properties:
+            max_sessions_affected:
+              type: string
+              description: >-
+                The site's ceiling on any draft: the largest share of sessions its
+                simulation of the last 24 hours may touch. A draft over it is refused
+                like one that does not compile. It reaches nobody, and the case
+                records why so the next draft is narrower. This is not an allow
+                rule's `max_sessions_affected`, which is the tighter bound for
+                applying without a person. A setting, not a measurement.
+              pattern: "^\\d+(\\.\\d+)?%$"
+              default: "20%"
+              examples: ["20%"]
         envelope:
           $ref: "#/components/schemas/Envelope"
       examples:
@@ -4006,8 +4057,8 @@ components:
       description: >-
         The limits on unattended action, read only when `autonomy.level` is
         `envelope`. Core checks every draft against them with the draft's own
-        simulation: a draft that fits is applied by Core's workflow with the allow
-        rule recorded as its approver; anything else waits for a person, with the
+        simulation: a draft that fits is applied by Core's workflow, in the same
+        steps as an approved one, with the allow rule recorded as its approver; anything else waits for a person, with the
         reason. Unattended, a change can raise a bot's price. It cannot lock a
         person out.
       properties:
@@ -4095,7 +4146,9 @@ components:
         expression holds on the last window. A `harm` test trips on the first
         window where its expression holds. Metrics: `cohort.spend_vs_baseline`,
         `human_check.pass_rate` (among sessions that send input events),
-        `signed_in.challenged_share` and `complaints.by_reference`. No model is
+        `signed_in.challenged_share`, `complaints.by_reference` and
+        `priced_paths.completion_rate` (requests to priced paths that get your
+        app's answer, among the same sessions). No model is
         asked whether a change worked.
       required: [kind, expr]
       properties:
@@ -4395,7 +4448,7 @@ components:
         via:
           type: string
           description: Where the person answered.
-          enum: [slack, console, pull_request, api]
+          enum: [slack, console, pull_request, cli, api]
           default: api
         comment:
           type: string
@@ -4611,8 +4664,8 @@ components:
                   enum: [code, model, person, envelope]
               status:
                 type: string
-                description: "`waiting` marks an Apply stage that needs a person's answer."
-                enum: [done, waiting, rejected]
+                description: "`waiting` marks an Apply stage that needs a person's answer; `refused` a Draft stage whose draft was over the site's ceiling and reached nobody."
+                enum: [done, waiting, rejected, refused]
               text:
                 type: string
               evidence:

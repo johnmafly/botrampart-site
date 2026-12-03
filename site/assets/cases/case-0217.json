@@ -571,6 +571,10 @@
       },
       "complaints": {
         "by_reference": 0
+      },
+      "priced_paths": {
+        "started": 9000,
+        "completed": 8730
       }
     },
     "decision": null,

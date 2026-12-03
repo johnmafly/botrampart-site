@@ -73,7 +73,7 @@ The script is the version bundled with the backend SDK, served with `Cache-Contr
 
 ## Sync with Core {#sync}
 
-Each instance sends its counters to Core every 5 to 10 seconds and receives policy, directives and revocations in the same call. No per-request record leaves your app; session IDs travel as hashes.
+Each instance sends its counters to Core every 5 to 10 seconds and receives policy, directives and revocations in the same call. No per-request record leaves your app; session IDs travel as hashes. The same counters are what a change's tests are computed from; the [SDK reference](/docs/sdk/#counters) maps each one.
 
 The SDK is kept light so it never slows your app: it holds each live session's budget and a short buffer of counters until the next sync, then drops them. It keeps no aggregated visitor metrics, baselines or history; Core builds those.
 
@@ -205,6 +205,48 @@ rules:
 
 Actions: `allow`, `log`, `challenge(pow | human | next_tier)`, `pow(multiplier)`, `throttle`, `block`, `degrade` (tell your app to serve a cheaper response) and `add_risk(n)`. A rule can run as `log` for a week before it enforces. Publishing creates an immutable version that SDKs pick up at the next sync; rollback is publishing the previous one. Always simulate first ([example](/docs/choose/#watch)).
 
+## Temporary changes {#overrides}
+
+When a person approves a change with an expiry, or your envelope allows it, Core's workflow publishes the next policy version with one more entry under `overrides`. Your instances receive it at their next sync, like any other version. This is the sync that delivers the change approved in CASE-0214. Sample data.
+
+```http op=syncInstance title="The sync that delivers policy v13, abridged"
+POST https://core.internal:8787/v1/sync
+Authorization: Bearer <instance key>
+
+{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823915 }
+
+200 OK
+{ "policy": {
+    "version": 13, "parent_version": 12,
+    "change_id": "chg_0214_1", "case_id": "CASE-0214",
+    "expires_at": "2026-11-16T11:12:00Z",
+    "rollout": { "stage": "enforced", "share": 1 },
+    "policy": { "overrides": [ {
+      "change": "chg_0214_1", "cohort": "new-sessions/hosting",
+      "path_class": "search", "budget_factor": 0.5,
+      "expires_at": "2026-11-16T11:12:00Z" } ] } },
+  "directives": [], "revoked": [], "next_sync_ms": 5000 }
+```
+
+- **The SDK applies the entry to one cohort on one path class.** It resolves the cohort from what it already holds: the session's age from the cookie and the network class of the address. [Cohort resolution](/docs/sdk/#cohorts) lists the names.
+- **The SDK drops the entry at `expires_at`.** It uses its own clock, so the change ends on time even when Core cannot be reached to publish the revert.
+- **Core publishes in steps.** `rollout` reads `log` first, where the entry is recorded and acts on nothing, then `share` for a share of the cohort, then `enforced`, as here.
+- **Nothing else moved.** The difference between v12 and v13 is the six lines of the entry. [Overrides and expiry](/docs/policy/#overrides) defines each key.
+
+## What the Warden reads {#warden-reads}
+
+The Warden reads what your integration already writes, with a read-only key. It never sits in the request path and your app never calls it.
+
+<!-- table: wide -->
+| It reads | Written by | From your integration |
+| --- | --- | --- |
+| The decision log, `decisions/` | Core, from the events in each sync | Every non-allow decision, with its rule and its `policy_version` |
+| `state_5m/` | Core, every five minutes | The counters each sync carries |
+| Policy versions, `policy/` | Core's workflow | Nothing: the version number comes back on every decision |
+| Case files, `cases/` | Core | Nothing |
+
+Request economics is the floor. With the Warden paused or its model down, every exchange on this page works unchanged: the cookie verifies, budgets count, challenges are served and the policy file decides.
+
 ## Logs and headers {#logs}
 
 The cookie is a bearer credential and must never reach a log. Log `BR-Sid` and `BR-Decision` at your edge instead, then strip them. A path that shows up in your access logs without `BR-Decision` is a route the SDK does not cover.
@@ -242,6 +284,8 @@ curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
   "rule_id": "over-budget", "policy_version": 12, "credits": 3, "cost": 5, "path_class": "search" }
 ```
 
+`policy_version` names the version that decided the request. A decision taken while a temporary change is live carries that change's version, so you can tell from one line which policy a visitor met.
+
 ## Next steps {#where-next}
 
 <!-- next -->
@@ -249,5 +293,6 @@ curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
 - [SDK reference](/docs/sdk/): Read every route, header and method the SDKs expose
 - [Configuration](/docs/configuration/#backend): See every setting with its default
 - [Policy reference](/docs/policy/): Write path classes, budgets and rules
+- [MCP server and CLI](/docs/mcp/): Read cases and decide changes from a terminal
 - [API reference](/docs/api/): Look up an operation and its fields
 - [Inside BotRampart](/docs/inside/): See what runs where and which threats remain

@@ -16,7 +16,7 @@ Verify and roll back are done by code. Core counts five-minute windows from the 
 | Test | Asks | Reads |
 | --- | --- | --- |
 | Success | Did the cohort come back toward its baseline? | The cohort's spend against its baseline, in the windows after the change. |
-| Harm | Did people get hurt? | The human-check pass rate, challenges shown to signed-in sessions, and complaints by reference. |
+| Harm | Did people get hurt? | The human-check pass rate, challenges shown to signed-in sessions, complaints by reference and completions on priced paths. |
 
 Both are written into the change before anyone approves it, so nobody picks the measure after seeing the result. In CASE-0214 the success test was "cohort spend back under x2" and the harm test was "human-check pass rate −2 pt". The envelope's `verify` block sets how long the success test waits and which harm tests every unattended change carries:
 
@@ -40,6 +40,7 @@ A test is one line: a metric, a comparison and a value. Core refuses a line it c
 | `human_check.pass_rate` | Human checks passed out of those shown, among sessions that send input events. |
 | `signed_in.challenged_share` | Signed-in sessions shown any challenge, out of all signed-in sessions. |
 | `complaints.by_reference` | Decision references quoted back to support or in Slack. |
+| `priced_paths.completion_rate` | Requests to priced paths that get your app's answer, out of those made, among sessions that send input events. |
 
 The comparison is `<`, `<=`, `>` or `>=`. The value is a number (`2`), a percentage (`0.5%`), or the metric's own baseline with an offset in points (`baseline - 2pt`).
 

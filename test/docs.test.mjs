@@ -60,7 +60,7 @@ const IA = [
 ];
 // Pages of the architecture that arrive with their own pull request. A slug leaves this list in
 // the pull request that adds its page; from then on the page is required like the rest.
-const ARRIVING = new Set(["mcp"]);
+const ARRIVING = new Set([]);
 const SECTIONS = pages.map((p) => p.slug).filter((s) => s !== "index");
 
 test("the sidebar groups are the seven of the agent-first architecture, in order", () => {

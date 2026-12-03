@@ -580,6 +580,10 @@
       },
       "complaints": {
         "by_reference": 0
+      },
+      "priced_paths": {
+        "started": 9000,
+        "completed": 8730
       }
     },
     "decision": {
@@ -608,6 +612,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 760,
+          "completed": 737
         }
       },
       {
@@ -627,6 +635,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 748,
+          "completed": 726
         }
       },
       {
@@ -646,6 +658,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 755,
+          "completed": 733
         }
       }
     ],
@@ -667,6 +683,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 750,
+          "completed": 728
         }
       },
       {
@@ -686,6 +706,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 742,
+          "completed": 720
         }
       },
       {
@@ -705,6 +729,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 758,
+          "completed": 735
         }
       }
     ]

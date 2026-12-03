@@ -546,6 +546,10 @@
       },
       "complaints": {
         "by_reference": 0
+      },
+      "priced_paths": {
+        "started": 8000,
+        "completed": 7760
       }
     },
     "decision": null,
@@ -568,6 +572,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 700,
+          "completed": 672
         }
       },
       {
@@ -587,6 +595,10 @@
         },
         "complaints": {
           "by_reference": 3
+        },
+        "priced_paths": {
+          "started": 700,
+          "completed": 644
         }
       }
     ],
@@ -608,6 +620,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 700,
+          "completed": 679
         }
       },
       {
@@ -627,6 +643,10 @@
         },
         "complaints": {
           "by_reference": 0
+        },
+        "priced_paths": {
+          "started": 700,
+          "completed": 680
         }
       }
     ]

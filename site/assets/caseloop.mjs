@@ -21,6 +21,7 @@
 //   npm run replay                      CASE-0214, six stages
 //   npm run replay -- case-0217         a login change the envelope hands to a person
 //   npm run replay -- case-0031         a harmful change that reverts itself
+//   npm run replay -- --change          the change's receipt in place of the timeline
 // Numbers in the recordings are sample data, not measurements.
 
 // ---------------------------------------------------------------------------------------------
@@ -404,6 +405,22 @@ export function simulateChange(compiled, policy, traffic) {
   };
 }
 
+/** The ceiling on any draft when the policy sets none. A setting, not a measurement. */
+export const DEFAULT_DRAFT_CEILING = "20%";
+
+/**
+ * Draft, last gate. A draft whose simulation touches more sessions than the site's ceiling
+ * (autonomy.limits.max_sessions_affected) is refused like one that does not compile: it reaches
+ * nobody, and the case records why so the next draft is narrower. This is not the envelope's
+ * per-rule max_sessions_affected: that is the tighter bound for applying without a person, and a
+ * draft past it still reaches one.
+ */
+export function checkCeiling(simulation, policy) {
+  const limit = policy.autonomy?.limits?.max_sessions_affected ?? DEFAULT_DRAFT_CEILING;
+  if (simulation.affected_share <= share(limit)) return { ok: true, limit, errors: [] };
+  return { ok: false, limit, code: "over_site_ceiling", errors: [`the simulation touches ${percent(simulation.affected_share)} of sessions; the site's ceiling for any draft is ${limit}`] };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Apply, part 1: check the draft against the envelope
 // ---------------------------------------------------------------------------------------------
@@ -495,6 +512,7 @@ export function envelopeApproval(check, compiled, at) {
  * Publish a compiled change as the next policy version. Core's workflow does this with its own
  * credential; the Warden's key cannot. A temporary change gets its expiry stamped as a time, on
  * the version and on its `overrides` entry, so an SDK stops applying it even if Core is down.
+ * Core publishes in steps (log, a share of the cohort, then enforce); this reference models only the last.
  */
 export function applyChange({ compiled, base, approval, at, workflow = null, case_id = null }) {
   if (!issued.has(approval)) throw new Error("applyChange needs an approval from personApproval or envelopeApproval");
@@ -535,6 +553,9 @@ export const METRICS = Object.freeze({
   "signed_in.challenged_share": (w) => w.signed_in.challenged / w.signed_in.sessions,
   // Decision references quoted back to support or in Slack.
   "complaints.by_reference": (w) => w.complaints.by_reference,
+  // Requests to priced paths that got the app's own answer, out of those made, among sessions
+  // that send input events: did people still finish what they came to do.
+  "priced_paths.completion_rate": (w) => w.priced_paths.completed / w.priced_paths.started,
 });
 
 /**
@@ -670,6 +691,7 @@ const TEST_WORDS = {
   "human_check.pass_rate": (t) => (t.baseline_offset !== undefined ? `human-check pass rate ${t.baseline_offset < 0 ? "−" : "+"}${Math.abs(t.baseline_offset * 100)} pt` : `human-check pass rate ${t.op} ${t.value * 100}%`),
   "signed_in.challenged_share": (t) => `signed-in sessions challenged ${t.op} ${t.value * 100}%`,
   "complaints.by_reference": (t) => `complaints by reference ${t.op} ${t.value}`,
+  "priced_paths.completion_rate": (t) => (t.baseline_offset !== undefined ? `completions on priced paths ${t.baseline_offset < 0 ? "−" : "+"}${Math.abs(t.baseline_offset * 100)} pt` : `completions on priced paths ${t.op} ${t.value * 100}%`),
 };
 /** A test in a few plain words, for the line under a draft. */
 export const describeTest = (expr) => { const t = parseTest(expr); return TEST_WORDS[t.metric](t); };
@@ -677,16 +699,32 @@ export const describeTest = (expr) => { const t = parseTest(expr); return TEST_W
 const windowsWord = (n) => `${capital(numberWord(n))} window${n === 1 ? "" : "s"}`;
 const timesWord = (ratio) => { const n = Math.floor(ratio); return n === 2 ? "twice" : `${numberWord(n)} times`; };
 const personName = (id) => (id.length <= 3 ? id.toUpperCase() : id);
+// Where a person answered, as the words a timeline and a receipt use.
+const VIA_WORDS = { slack: "in Slack", console: "in the console", pull_request: "in a pull request", cli: "from the CLI", api: "over the API" };
+// Who filled in the typed change. A coding agent over MCP sits where the Warden sits: it drafts,
+// and the same code compiles, simulates and waits for the same approval.
+const DRAFTERS = { warden: "the Warden", mcp: "your coding agent over MCP", person: "you" };
 
 /**
  * Replay a recorded case. Reads the model's typed answers from `recording.model` and the traffic
  * and people's answers from `recording.recorded`, runs every deterministic step above on them and
  * returns { case, timeline, change, versions, verification, indicators, agent }.
  * Each timeline entry is { stage, label, at, time, who, actors, status, text, evidence }.
+ *
+ * Options replay the same recording another way, for a page or a terminal session:
+ *   drafted_by  "warden" (the default), "mcp" (your own coding agent sent the same typed change
+ *               over the MCP server) or "person"
+ *   decision    a person's answer in place of the recorded one, or null for "nobody has answered"
+ *   until       a stage id from "detect" to "verify": stop once that stage is done
+ * None of them lets a model approve: an approval is still made only by personApproval from a
+ * person's answer, or by envelopeApproval from limits a person wrote.
  */
-export function replayCase(recording) {
+export function replayCase(recording, { drafted_by = "warden", decision, until = null } = {}) {
   if (recording?.schema !== "br.case.recording.v1") throw new Error("not a recorded case (schema br.case.recording.v1)");
+  if (!DRAFTERS[drafted_by]) throw new Error(`drafted_by is warden, mcp or person, not ${drafted_by}`);
+  if (until !== null && !["detect", "investigate", "draft", "apply", "verify"].includes(until)) throw new Error(`until is a stage from detect to verify, not ${until}`);
   const { model, recorded } = recording;
+  const answer = decision === undefined ? recorded.decision : decision;
   const base = recording.policy;
   const policy = base.policy;
   const cohort = parseCohort(recording.case.cohort);
@@ -704,6 +742,10 @@ export function replayCase(recording) {
     text: `${capital(recording.case.path_class)} spend from ${cohort.short} is ${timesWord(d.ratio)} its baseline for a ${ORDINALS[d.agreeing]} window. The decision model answers: automated, ${intent.replace(/_/g, " ")}.`,
     evidence: `state_5m ${d.windows.map((w) => clock(w.to)).join(", ")} · answer ${d.answer.answer_id} · bands cost_vs_baseline ${d.band}`,
   });
+  const versions = [{ ...base }];
+  const result = { recording: recording.schema, sample_data: recording.sample_data === true, case: { ...recording.case, classification: null, state: "open", verdict: null, opened_at: d.at, closed_at: null, minutes_to_verified: null }, timeline, change: null, versions, verification: null, indicators: [], agent: { paused_cohorts: [...(recorded.agent_state?.paused_cohorts ?? [])] } };
+  const finish = () => { result.case.header = header(result); return result; };
+  if (until === "detect") return finish();
 
   // 2. Investigate. The sentence is the Warden's, stored. The receipt under it is counted here
   //    from what its read tools returned.
@@ -715,6 +757,8 @@ export function replayCase(recording) {
     text: finding.summary,
     evidence: `${named.length} named queries · ${thousands(rows)} rows · window ${clock(span.from)} to ${clock(span.to)}`,
   });
+  result.case.classification = finding.classification;
+  if (until === "investigate") return finish();
 
   // 3. Draft. The Warden filled in a typed change; code compiles it, simulates it and writes the
   //    sentence a person reads.
@@ -723,12 +767,19 @@ export function replayCase(recording) {
   const compiled = compileChange({ type: draft.type, params: draft.params, expires: draft.expires }, policy, { id });
   if (!compiled.ok) throw new Error(`the recorded draft does not compile: ${compiled.errors.join("; ")}`);
   const simulation = simulateChange(compiled, policy, recorded.traffic_24h);
+  const ceiling = checkCeiling(simulation, policy);
+  if (!ceiling.ok) {
+    // Over the site's ceiling: no change exists, nobody is asked, and the case says why.
+    entry("draft", draft.at, { who: drafted_by === "warden" ? undefined : `${DRAFTERS[drafted_by] === "you" ? "you draft" : "your coding agent drafts"}, code compiles and simulates`, status: "refused", text: `${compiled.summary} Refused: ${ceiling.errors[0]}. It reaches nobody; the case stays open for a narrower draft.`, evidence: `reason ${ceiling.code} · simulated on the last 24 hours · no change drafted` });
+    return finish();
+  }
   const check = checkEnvelope(compiled, simulation, policy, recorded.agent_state ?? {});
   const tests = [{ kind: "success", expr: draft.success, source: "change" }, { kind: "harm", expr: draft.harm, source: "change" }];
   // At L2 the envelope's own revert conditions are harm tests on every unattended change.
   if (check.outcome === "fits") for (const expr of policy.autonomy.envelope.verify?.revert_if ?? []) if (!tests.some((t) => t.expr === expr)) tests.push({ kind: "harm", expr, source: "envelope" });
   const after_windows = policy.autonomy?.envelope?.verify?.after_windows ?? 3;
   entry("draft", draft.at, {
+    who: drafted_by === "warden" ? undefined : `${DRAFTERS[drafted_by] === "you" ? "you draft" : "your coding agent drafts"}, code compiles and simulates`,
     text: `${compiled.summary} Simulated on the last 24 hours: ${percent(simulation.affected_share)} of sessions affected, ${thousands(simulation.signed_in_affected)} signed-in.`,
     evidence: `diff +${compiled.diff.added} −${compiled.diff.removed} against policy v${base.version} · success: ${describeTest(draft.success)} · harm: ${describeTest(draft.harm)}`,
   });
@@ -736,26 +787,26 @@ export function replayCase(recording) {
   // The change as spec/openapi.yaml's Change schema describes it.
   const change = {
     id, case_id: recording.case.id, type: compiled.change.type, params: compiled.change.params, expires: compiled.change.expires,
-    summary: compiled.summary, reason: draft.reason, state: "awaiting_approval", drafted_at: draft.at, drafted_by: "warden", base_version: base.version,
+    summary: compiled.summary, reason: draft.reason, state: "awaiting_approval", drafted_at: draft.at, drafted_by, base_version: base.version,
     diff: { added: compiled.diff.added, removed: compiled.diff.removed, text: compiled.diff.lines.map((l) => `${l}\n`).join("") },
     simulation, tests: tests.map((t) => ({ ...t, after_windows, result: "pending" })), envelope: check,
     approver: null, keep: null, workflow: null, applied_version: null, applied_at: null, expires_at: null, verdict: null, reverted_version: null, reverted_at: null, revert_reason: null,
   };
-  const versions = [{ ...base }];
-  const result = { recording: recording.schema, sample_data: recording.sample_data === true, case: { ...recording.case, classification: finding.classification, state: "awaiting_approval", verdict: null, opened_at: d.at, closed_at: null, minutes_to_verified: null }, timeline, change, versions, verification: null, indicators: [], agent: { paused_cohorts: [...(recorded.agent_state?.paused_cohorts ?? [])] } };
-  const finish = () => { result.case.header = header(result); return result; };
+  result.change = change;
+  result.case.state = "awaiting_approval";
+  if (until === "draft") return finish();
 
   // 4. Apply. A person's recorded yes, or the envelope's limits. Otherwise nothing is applied.
   let approval = null;
   if (check.outcome === "fits") approval = envelopeApproval(check, compiled, draft.at);
-  else if (recorded.decision?.decision === "approve") approval = personApproval(recorded.decision, policy);
+  else if (answer?.decision === "approve") approval = personApproval(answer, policy);
   if (!approval) {
     const first = check.reasons.find((r) => !r.code.startsWith("level_")) ?? check.reasons[0];
     const approvers = policy.autonomy?.approvers ?? [];
-    if (recorded.decision?.decision === "reject") {
+    if (answer?.decision === "reject") {
       change.state = "rejected";
       result.case.state = "open";
-      entry("apply", recorded.decision.at, { who: "you", actors: ["person"], status: "rejected", text: `Rejected by ${personName(recorded.decision.by)}. Nothing is applied; the standing rules carry on.`, evidence: `approver ${recorded.decision.by}@` });
+      entry("apply", answer.at, { who: "you", actors: ["person"], status: "rejected", text: `Rejected by ${personName(answer.by)}. Nothing is applied; the standing rules carry on.`, evidence: `approver ${answer.by}@` });
       return finish();
     }
     entry("apply", draft.at, {
@@ -767,12 +818,14 @@ export function replayCase(recording) {
   }
   const applied = applyChange({ compiled, base, approval, at: approval.at, workflow: recorded.workflow ?? null, case_id: recording.case.id });
   versions.push(applied);
-  Object.assign(change, { state: "applied", approver: applied.approver, keep: recorded.decision?.keep ?? (change.expires ? "temporary" : "permanent"), workflow: applied.workflow, applied_version: applied.version, applied_at: applied.published_at, expires_at: applied.expires_at });
+  Object.assign(change, { state: "applied", approver: applied.approver, keep: answer?.keep ?? (change.expires ? "temporary" : "permanent"), workflow: applied.workflow, applied_version: applied.version, applied_at: applied.published_at, expires_at: applied.expires_at });
   result.case.state = "applied";
   const expiry = change.expires ? ` with a ${durationWords(change.expires).replace(" ", "-").replace(/s$/, "")} expiry` : "";
   entry("apply", applied.published_at, approval.kind === "person"
-    ? { who: "you", actors: ["person"], text: `Approved by ${personName(approval.id)} in ${capital(approval.via)}. Published as policy v${applied.version}${expiry}.`, evidence: `approver ${approval.id}@ · workflow ${applied.workflow}` }
+    ? { who: "you", actors: ["person"], text: `Approved by ${personName(approval.id)} ${VIA_WORDS[approval.via] ?? `by ${approval.via}`}. Published as policy v${applied.version}${expiry}.`, evidence: `approver ${approval.id}@ · workflow ${applied.workflow}` }
     : { who: "your envelope", actors: ["envelope"], text: `Inside the envelope: rule ${approval.id} allows it. Published as policy v${applied.version}${expiry}.`, evidence: `approver envelope rule ${approval.id} · workflow ${applied.workflow}` });
+
+  if (until === "apply") return finish();
 
   // 5. Verify. Arithmetic over the windows since the version went live.
   const v = verifyChange({ tests, windows: recorded.windows_after_apply, baseline: recorded.baseline, after_windows, at_detect: d.ratio });
@@ -792,6 +845,8 @@ export function replayCase(recording) {
     text: verifyText,
     evidence: tripped.length ? `harm test tripped: ${tripped.map((h) => h.expr).join(" · ")}` : `success ${v.success.every((s) => s.holds) ? "met" : "not met"} · harm test clear`,
   });
+
+  if (until === "verify") return finish();
 
   // 6. Roll back. On a failed harm test at once; otherwise when the expiry is reached.
   const now = v.verdict === "harmful" ? v.at : applied.expires_at;
@@ -829,8 +884,13 @@ function header(r) {
   return `${c.id} · ${c.title} · ${tail}`;
 }
 
-/** The replay as a terminal timeline: one block per stage, wrapped at `width` columns. */
-export function formatTimeline(replay, { width = 96 } = {}) {
+/**
+ * The replay as a terminal timeline: one block per stage, wrapped at `width` columns. With no
+ * width it wraps at 96 and keeps the header on one line, as `npm run replay` prints it; a caller
+ * that passes a width gets every line inside it, the header included.
+ */
+export function formatTimeline(replay, { width: asked } = {}) {
+  const width = asked ?? 96;
   const wrap = (text, indent = "       ") => {
     const lines = [];
     let line = "";
@@ -840,14 +900,14 @@ export function formatTimeline(replay, { width = 96 } = {}) {
     if (line) lines.push(line);
     return lines.map((l) => indent + l);
   };
-  const out = [replay.case.header, ...wrap(`${replay.sample_data ? "Sample data. " : ""}The model's answers are read from the recording; code does the rest.`, ""), ""];
+  const out = [...(asked === undefined ? [replay.case.header] : wrap(replay.case.header, "")), ...wrap(`${replay.sample_data ? "Sample data. " : ""}The model's answers are read from the recording; code does the rest.`, ""), ""];
   for (const e of replay.timeline) {
     out.push(`${e.time}  ${e.label.padEnd(13)}${e.who}${e.status === "done" ? "" : ` · ${e.status}`}`, ...wrap(e.text));
     if (e.evidence) out.push(...wrap(e.evidence));
     out.push("");
   }
   const c = replay.change;
-  const foot = [`policy ${replay.versions.map((v) => `v${v.version}`).join(" → ")}`, `change ${c.type}`, c.state.replace(/_/g, " ")];
+  const foot = [`policy ${replay.versions.map((v) => `v${v.version}`).join(" → ")}`, ...(c ? [`change ${c.type}`, c.state.replace(/_/g, " ")] : ["no change drafted"])];
   if (replay.case.verdict) foot.push(`verdict ${replay.case.verdict.replace(/_/g, " ")}`);
   if (replay.case.verdict === "worked") foot.push(`${replay.case.minutes_to_verified} min from detect to verified`);
   out.push(...wrap(foot.join(" · "), ""));
@@ -855,7 +915,101 @@ export function formatTimeline(replay, { width = 96 } = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// From a terminal: node site/assets/caseloop.mjs [case-0214 | case-0217 | case-0031] [--json]
+// What the br CLI prints. Each function takes the object the API returns (spec/openapi.yaml: Case,
+// Change, AgentStatus) and returns text, so a terminal, a docs page and a test show the same lines.
+//   br cases list            formatCases(cases)        listCases
+//   br cases show CASE-0214  formatTimeline(replay, { width: 72 })   getCase
+//   br changes show          formatChanges(changes)    listChanges
+//   br changes show <id>     formatChange(change)      getChange; approve, reject and revert print it too
+//   br agent status          formatAgent(status)       getAgent; pause and resume print it too
+// ---------------------------------------------------------------------------------------------
+
+// The CLI's lists, receipts and status wrap at 72 columns: an 80-column terminal and a docs code
+// card both hold them. formatTimeline keeps its own default; `br cases show` passes this width.
+const PRINT_WIDTH = 72;
+const words = (v) => String(v).replace(/_/g, " ");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayClock = (at) => { const d = new Date(ms(at)); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${clock(at)}`; };
+const columns = (head, rows) => {
+  const all = [head, ...rows];
+  const widths = head.map((_, i) => Math.max(...all.map((r) => r[i].length)));
+  return all.map((r) => r.map((cell, i) => (i === r.length - 1 ? cell : cell.padEnd(widths[i]))).join("  ")).join("\n");
+};
+const wrapText = (text, width, indent = "") => {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    if (line && indent.length + line.length + 1 + word.length > width) { lines.push(line); line = word; } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) lines.push(line);
+  return lines.map((l, i) => (i ? indent : "") + l);
+};
+const LEVEL_LABEL = { explain: "L0 Explain", approve: "L1 Approve", envelope: "L2 Envelope" };
+
+/** The case inbox, newest first: a line of facts and a line for the title, for each case. */
+export function formatCases(cases, { width = PRINT_WIDTH } = {}) {
+  const verdict = (c) => (c.verdict ? words(c.verdict) : c.state === "closed" ? "no change" : "none yet");
+  const facts = columns(["CASE", "OPENED", "TYPE", "STATE", "VERDICT"], cases.map((c) => [c.id, dayClock(c.opened_at), words(c.type), words(c.state), verdict(c)])).split("\n");
+  const indent = " ".repeat(11);
+  // The classification is printed when the Warden's finding disagrees with what opened the case.
+  const title = (c) => `${c.title}${c.classification && c.classification !== c.type ? ` · classified ${words(c.classification)}` : ""}`;
+  return [facts[0], ...cases.flatMap((c, i) => [facts[i + 1], ...wrapText(title(c), width - indent.length).map((l) => indent + l)])].join("\n");
+}
+
+/** A list of changes, newest first: a line of facts and the sentence a person reads, for each. */
+export function formatChanges(changes, { width = PRINT_WIDTH } = {}) {
+  const versions = (c) => [c.base_version, c.applied_version, c.reverted_version].filter((v) => v != null).map((v) => `v${v}`).join(" → ");
+  const facts = columns(["CHANGE", "CASE", "TYPE", "STATE", "POLICY"], changes.map((c) => [c.id, c.case_id, c.type, words(c.state), versions(c)])).split("\n");
+  const indent = " ".repeat(12);
+  return [facts[0], ...changes.flatMap((c, i) => [facts[i + 1], ...wrapText(c.summary ?? "", width - indent.length).map((l) => indent + l)])].join("\n");
+}
+
+/**
+ * One change as its receipt: who drafted it, what the simulation found, the two tests it declared,
+ * what the envelope said, who approved it, the versions it published, its verdict and its diff.
+ * A line is printed only once its fact exists, so a draft is short and a closed change is whole.
+ */
+export function formatChange(change, { width = PRINT_WIDTH } = {}) {
+  const c = change;
+  const rows = [];
+  const row = (label, text) => rows.push(...wrapText(text, width, " ".repeat(11)).map((l, i) => (i ? l : label.padEnd(11) + l)));
+  if (c.drafted_at) row("drafted", `${clock(c.drafted_at)}${c.drafted_by ? ` by ${DRAFTERS[c.drafted_by] ?? c.drafted_by}` : ""}${c.base_version != null ? `, against policy v${c.base_version}` : ""}`);
+  row("change", [...Object.entries(c.params ?? {}).map(([k, v]) => `${k} ${typeof v === "object" ? JSON.stringify(v) : v}`), ...(c.expires ? [`expires ${c.expires}`] : [])].join(" · "));
+  if (c.simulation) row("simulated", `last 24 hours · ${thousands(c.simulation.sessions_affected)} of ${thousands(c.simulation.sessions_evaluated)} sessions affected (${percent(c.simulation.affected_share)}) · ${thousands(c.simulation.signed_in_affected)} signed-in`);
+  const shown = (t, x) => (/(share|rate)$/.test(t.metric ?? parseTest(t.expr).metric) ? percent(x) : String(x));
+  for (const t of c.tests ?? []) {
+    const settled = t.observed === undefined || t.observed === null || t.result === "not_evaluated" ? "" : ` at ${shown(t, t.observed)}${t.kind === "harm" ? `, limit ${shown(t, t.threshold)}` : ""}`;
+    row(t.kind, `${t.expr} · ${words(t.result ?? "pending")}${settled}${t.source === "envelope" ? " · from the envelope" : ""}`);
+  }
+  if (c.envelope) row("envelope", c.envelope.outcome === "fits" ? `fits rule ${c.envelope.rule}: applied without waiting` : `needs a person: ${c.envelope.reasons.map((r) => r.text).join("; ")}`);
+  if (c.approver) row("approved", c.approver.kind === "person" ? `${clock(c.approver.at)} by ${c.approver.id} ${VIA_WORDS[c.approver.via] ?? ""}${c.keep ? ` · ${c.keep}` : ""}${c.workflow ? ` · workflow ${c.workflow}` : ""}`.replace("  ", " ") : `${clock(c.approver.at)} by envelope rule ${c.approver.id}${c.workflow ? ` · workflow ${c.workflow}` : ""}`);
+  if (c.applied_version != null) row("applied", `${clock(c.applied_at)} as policy v${c.applied_version}${c.expires_at ? ` · expires ${clock(c.expires_at)}` : ""}`);
+  if (c.verdict) row("verdict", `${clock(c.verdict.at)} ${words(c.verdict.verdict)}, after ${c.verdict.windows} window${c.verdict.windows === 1 ? "" : "s"}`);
+  if (c.reverted_version != null) row("reverted", `${clock(c.reverted_at)} as policy v${c.reverted_version} · ${{ expiry: "expiry reached", harm_test: "harm test failed", person: "a person asked" }[c.revert_reason] ?? c.revert_reason}`);
+  if (c.state === "rejected") row("rejected", "nothing is applied; the standing rules carry on");
+  const out = [...wrapText(`${c.id} · ${c.case_id} · ${c.type} · ${words(c.state)}`, width), ...wrapText(c.summary ?? "", width), "", ...rows];
+  if (c.diff?.text) out.push("", `diff +${c.diff.added} −${c.diff.removed}${c.base_version != null ? ` against policy v${c.base_version}` : ""}`, ...c.diff.text.trimEnd().split("\n"));
+  return out.join("\n");
+}
+
+/** The Warden's status: running or paused, its level, its model, its key and what waits. */
+export function formatAgent(status, { width = PRINT_WIDTH } = {}) {
+  const s = status;
+  const rows = [];
+  const row = (label, text) => rows.push(...wrapText(text, width, " ".repeat(11)).map((l, i) => (i ? l : label.padEnd(11) + l)));
+  if (s.state === "paused") row("paused", [`${dayClock(s.paused_at)} by ${s.paused_by?.id ?? "a person"}${s.paused_by?.via ? ` ${VIA_WORDS[s.paused_by.via]}` : ""}`, ...(s.pause_reason ? [s.pause_reason.replace(/\.$/, "")] : []), `${s.cancelled_investigations ?? 0} investigations cancelled`].join(" · "));
+  if (s.model) row("model", `${s.model.name} · ${s.model.source === "local" ? "a local model" : "your own key"} · ${s.model.reachable ? "answering" : "not answering: cases queue"}`);
+  row("key", `${s.credential ?? "agentKey"}, read-only · ${s.tools.length} tools, none publishes`);
+  row("cases", `${s.open_cases} open · ${s.awaiting_approval} awaiting approval · ${s.queued_cases} queued · ${s.cases_today} opened today`);
+  row("cohorts", s.paused_cohorts?.length ? `unattended changes paused for ${s.paused_cohorts.join(", ")}` : "no cohort paused");
+  if (s.last_window) row("last look", `${dayClock(s.last_window)}, the last five-minute window`);
+  const tail = s.state === "paused" ? ["", ...wrapText("Budgets, the challenge ladder and the policy file keep deciding every request.", width)] : [];
+  return [`${s.name} · ${s.state} · ${LEVEL_LABEL[s.level] ?? s.level}`, ...rows, ...tail].join("\n");
+}
+
+// ---------------------------------------------------------------------------------------------
+// From a terminal: node site/assets/caseloop.mjs [case-0214 | case-0217 | case-0031] [--change | --json]
+// --change prints the change's receipt, as `br changes show <id>` does, in place of the timeline.
 // A browser never enters this block: it has no process, and nothing above it touches Node.
 // ---------------------------------------------------------------------------------------------
 if (typeof process !== "undefined" && process.argv?.[1]) {
@@ -871,6 +1025,6 @@ if (typeof process !== "undefined" && process.argv?.[1]) {
       process.exit(1);
     }
     const replay = replayCase(recording);
-    console.log(args.includes("--json") ? JSON.stringify(replay, null, 2) : formatTimeline(replay));
+    console.log(args.includes("--json") ? JSON.stringify(replay, null, 2) : args.includes("--change") ? formatChange(replay.change) : formatTimeline(replay));
   }
 }
