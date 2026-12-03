@@ -1,12 +1,13 @@
 // One sample story in the console (/dashboard/): the counters tell the same days and the same
 // policy version as the cases.
-//   - the window is the 24 hours that end at the Warden's last window (the spec's AgentRunning
-//     example), and every view names that window;
+//   - the window is the 24 hours CASE-0217's recording counted, which end one five-minute window
+//     before the Warden's last window (the spec's AgentRunning example), and every view names it;
 //   - the policy is the version CASE-0217 is drafted against, published when its recording says;
 //     a decision carries the version in force when it was made;
 //   - the Policy view's file is the policy that recording carries, printed and never typed, and
 //     its version history is the recorded cases' and the spec's;
-//   - moving the window changed no count, share, reference or id: the seed's numbers are pinned.
+//   - the two seeded sample sites keep every count, share, reference and id: their numbers are
+//     pinned. The first site's counters are the recording's: test/console-traffic.test.mjs.
 // The static HTML is written by scripts/console.mjs (test/console-cases.test.mjs fails when it is
 // stale).
 import { test, after } from "node:test";
@@ -43,17 +44,18 @@ const view = (name) => page.split(`<!-- dash:${name} -->`)[1].split(`<!-- /dash:
 const HOUR = 3_600_000;
 const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 
-test("the window is the 24 hours that end at the Warden's last window, and the page says so in one way", () => {
-  assert.equal(iso(WINDOW_END), AGENT.last_window, "the counters end where the status strip's last window does");
+test("the window is the 24 hours CASE-0217's recording counted, one window before the Warden's last, and the page says so in one way", () => {
+  const T = REC.recorded.traffic_24h;
+  assert.deepEqual([iso(WINDOW_START), iso(WINDOW_END)], [T.from, T.to], "the counters cover the hours the recording counted");
   assert.equal(WINDOW_END - WINDOW_START, 24 * HOUR);
-  assert.equal(WINDOW_LABEL, "18 Nov 03:15 to 19 Nov 03:15 UTC");
+  assert.equal(Date.parse(AGENT.last_window) - WINDOW_END, 5 * 60_000, "the Warden's last window closes one five-minute window later");
+  assert.equal(WINDOW_LABEL, "18 Nov 03:10 to 19 Nov 03:10 UTC");
   assert.equal(text(page.match(/<p class="range mono" data-console="window">[^<]*<\/p>/)[0]), `Last 24 h · ${WINDOW_LABEL}`);
-  assert.match(view("cases"), /<dd data-agent="last_window">19 Nov 03:15 UTC<\/dd>/, "the status strip names the same moment");
-  // The newest case opens inside the window, and its own simulation replays the 24 hours before it opened.
-  const opened = Date.parse(R0217.case.opened_at);
-  assert.ok(opened > WINDOW_START && opened <= WINDOW_END, "CASE-0217 opens in the window");
-  assert.equal(Date.parse(R0217.change.simulation.window.to), opened);
-  assert.ok(WINDOW_END - opened <= 5 * 60_000, "one five-minute window before the counters end");
+  assert.match(view("cases"), /<dd data-agent="last_window">19 Nov 03:15 UTC<\/dd>/, "the status strip names the Warden's own last window");
+  assert.ok(text(view("overview")).includes("These counters cover the 24 hours to 19 Nov 03:10 UTC, the ones the simulation in CASE-0217 replays; the Warden's last window closed at 03:15."), "and the Overview says how the two moments relate");
+  // The newest case opens as the window closes, and its own simulation replays the same 24 hours.
+  assert.equal(Date.parse(R0217.case.opened_at), WINDOW_END, "CASE-0217 opens as the window closes");
+  assert.deepEqual(R0217.change.simulation.window, { from: T.from, to: T.to });
   for (const s of SITES) {
     const D = siteData(s.id);
     assert.deepEqual(D.simulation.window, { from: iso(WINDOW_START), to: iso(WINDOW_END) }, `${s.id}: the simulation replays the same window`);
@@ -62,10 +64,10 @@ test("the window is the 24 hours that end at the Warden's last window, and the p
     assert.equal(D.hours[23].t + HOUR, WINDOW_END);
     for (const d of D.decisions) assert.ok(d.t > WINDOW_START && d.t < WINDOW_END && d.ts === new Date(d.t).toISOString().replace(".000Z", "Z"), `${s.id} ${d.ref}: decided in the window`);
     for (const x of [...D.agent.items, ...D.agent.more]) if (/window: "24h"/.test(x.tool)) assert.equal(x.meta.window, WINDOW_LABEL, `${s.id}: "${x.q}" cites the window`);
-    for (const i of D.instances) assert.match(i.last_sync, /^03:14:\d\d$/, `${s.id}: instances synced in the last minute of the window`);
+    for (const i of D.instances) assert.match(i.last_sync, /^03:09:\d\d$/, `${s.id}: instances synced in the last minute of the window`);
   }
   // No view still tells the earlier days.
-  for (const name of ["overview", "decisions", "policy", "agent", "settings"]) assert.doesNotMatch(text(view(name)), /17 Nov 10:00|18 Nov 10:00|2026-11-17T/, `${name}: no trace of the earlier window`);
+  for (const name of ["overview", "decisions", "policy", "agent", "settings"]) assert.doesNotMatch(text(view(name)), /17 Nov 10:00|18 Nov 10:00|2026-11-17T|18 Nov 03:15/, `${name}: no trace of an earlier window`);
 });
 
 test("the policy version is the one CASE-0217 is drafted against, published when its recording says", () => {
@@ -100,7 +102,7 @@ test("every counter view names that version: sidebar, Decisions, Policy, the War
   assert.match(view("decisions"), new RegExp(`<p class="detail-sub">[^<]* · policy ${v}</p>`));
   assert.match(view("decisions"), new RegExp(`<dt class="mono">policy_version</dt><dd class="mono">${POLICY_VERSION}</dd>`));
   assert.match(view("policy"), new RegExp(`<span class="pill a-ok">${v} · current</span>`));
-  assert.equal([...view("policy").matchAll(new RegExp(`<th scope="col" class="num">${v}</th>`, "g"))].length, 2, "both simulation tables compare the draft with it");
+  assert.match(view("policy"), new RegExp(`<th scope="col" class="num">Draft on ${v}</th>`), "the simulation is of a draft on it");
   const metas = [...view("agent").matchAll(/<p class="meta mono">([^<]+)<\/p>/g)].map((m) => unesc(m[1]));
   assert.equal(metas.length, 3);
   for (const m of metas) assert.ok(m.includes(` · policy ${v} · `), m);
@@ -125,8 +127,9 @@ test("the Policy view's file is the policy CASE-0217's recording carries, printe
   // The counters charge what the file prices.
   assert.deepEqual(PATH_CLASSES, REC.policy.policy.path_classes.map(({ name, cost }) => ({ name, cost })));
   // The module the browser runs holds no copy of the file.
-  const mod = src("site/assets/dashboard-data.mjs");
-  assert.doesNotMatch(mod, /POLICY_YAML|refill_per_min|grant_decay|verified-bots/, "dashboard-data.mjs types no policy file");
+  // (Its recorded block, which scripts/console.mjs writes, carries the prices, rules and risk lines.)
+  const mod = src("site/assets/dashboard-data.mjs").replace(/\/\/ recorded:begin[\s\S]*\/\/ recorded:end/, "");
+  assert.doesNotMatch(mod, /POLICY_YAML|refill_per_min|grant_decay|verified-bots|Date\.UTC\(2026/, "dashboard-data.mjs types no policy file, version or window");
   assert.doesNotMatch(src("site/assets/dashboard.js"), /viewPolicy|fetch\(|with \{ type: "json" \}/, "and the browser renders neither the file nor its history, and loads no recording");
 });
 
@@ -165,7 +168,7 @@ test("the version history is the recorded cases' and the spec's: v16, v15, v14, 
   assert.doesNotMatch(list, /\(sample\)|ana|ravi/, "the made-up version list is gone");
   // A source that stops agreeing with the module stops the build.
   const S = sources();
-  assert.throws(() => story({ ...S, agent: { ...S.agent, last_window: "2026-11-19T03:20:00Z" } }), /console: the counters' window ends/);
+  assert.throws(() => story({ ...S, agent: { ...S.agent, last_window: "2026-11-19T03:20:00Z" } }), /console: the recorded block of site\/assets\/dashboard-data\.mjs is not current/);
   assert.throws(() => story({ ...S, published: { ...S.published, version: 14 } }), /console: policy v16 follows v15/);
   assert.throws(() => fillChrome("<p>no marks</p>", st.chrome), /console: the page has no data-console="policy"/);
 });
@@ -198,9 +201,10 @@ test("the Warden's sample answers and the Settings agree with that file", () => 
   assert.match(text(decisionDetail(risky)), /Rule risk-5 asks for a human check at 5 or more from a session that has sent no input, so the request/);
 });
 
-// What the seed gives, pinned: every count, share, reference and id of the three sample sites,
-// with the fields this package moved (times, policy versions, the version labels of the replay
-// answer) left out. The digests are the ones the module produced before the window moved.
+// What the seed gives, pinned: every count, share, reference and id of the two seeded sample
+// sites, with the fields the window and the version moved (times, policy versions, the version
+// labels of the replay answer) left out. The digests are the ones the module produced before the
+// window moved. The first site is not seeded: its counters are the recording's.
 const counts = (D) => ({
   requests: D.requests, sessionsActive: D.sessionsActive, sessionsNew: D.sessionsNew, botSessions: D.botSessions, spendTotal: D.spendTotal,
   tiers: D.tiers, signals: D.signals.map((s) => [s.key, s.n, s.share, s.add]),
@@ -211,14 +215,12 @@ const counts = (D) => ({
   instances: D.instances.map((i) => [i.id, i.framework]),
   answers: [...D.agent.items, ...D.agent.more].map((x) => [x.meta.rows, x.meta.answer_id, x.cols, x.tool.startsWith("replay(") ? x.rows.map((r) => r.slice(1)) : x.rows.map((r) => r.filter((c) => !/^\d\d:\d\d$/.test(c)))]),
 });
-const SEED = { site_123: "7ad270c656898bd7", site_tickets: "e5837fd7606b8703", site_news: "48f048c158254a86" };
+const SEED = { site_tickets: "e5837fd7606b8703", site_news: "48f048c158254a86" };
 
-test("moving the window changed no count, share, reference or id", () => {
-  for (const s of SITES) assert.equal(createHash("sha256").update(JSON.stringify(counts(siteData(s.id)))).digest("hex").slice(0, 16), SEED[s.id], s.id);
-  const D = siteData();
-  assert.deepEqual([D.sessionsActive, D.requests, D.tiers.powIssued + D.tiers.humanIssued, D.tiers.throttled + D.tiers.blocked], [55342, 2753892, 11742, 1457], "the four figures the Overview leads with");
-  assert.equal(D.decisions[0].ref, "BR-L4F4P6");
-  // The hourly curve still counts its hours from the seed's own clock.
+test("the two seeded sites keep every count, share, reference and id", () => {
+  assert.deepEqual(SITES.filter((s) => !s.recorded).map((s) => s.id), Object.keys(SEED));
+  for (const id of Object.keys(SEED)) assert.equal(createHash("sha256").update(JSON.stringify(counts(siteData(id)))).digest("hex").slice(0, 16), SEED[id], id);
+  // Their hourly curve still counts its hours from the seed's own clock.
   assert.match(src("site/assets/dashboard-data.mjs"), /const h = \(SEED_HOUR \+ i\) % 24;/);
 });
 
@@ -304,7 +306,7 @@ test("in a browser: every counter view shows the window and the version it was w
   for (const [w, h, phone] of SIZES) {
     const { ctx, p, errors } = await open(w, h, phone, "/dashboard/#overview");
     assert.equal(await p.locator(".range").textContent(), `Last 24 h · ${WINDOW_LABEL}`);
-    assert.equal(await p.locator(".dchart .tick[text-anchor=middle]").first().textContent(), "03:15", `${w}px: the chart starts where the window does`);
+    assert.equal(await p.locator(".dchart .tick[text-anchor=middle]").first().textContent(), "03:10", `${w}px: the chart starts where the window does`);
     for (const id of ["decisions", "agent", "settings", "overview"]) {
       await p.evaluate((x) => { location.hash = x; }, id);
       await p.waitForFunction((x) => document.querySelector(".view.on")?.id === x, id);

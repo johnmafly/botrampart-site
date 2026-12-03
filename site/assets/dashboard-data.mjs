@@ -1,8 +1,8 @@
 // Console preview: sample data and the views that render it.
-// Everything here is sample data, generated from a fixed seed per site, so the page reads the
-// same on every load and in the HTML written for readers without JavaScript (fillStatic below).
-// Field names and shapes follow spec/openapi.yaml: Decision, StateV1, Directive, AnswerV1 and
-// SimulationResult. The window and the policy version are the ones the Cases view tells (below).
+// Everything here is sample data, the same on every load and in the HTML written for readers
+// without JavaScript (fillStatic below). The first site's counters describe the site and the day of
+// CASE-0217's recording (the last section); the other two are generated from a fixed seed per site.
+// Field names and shapes follow spec/openapi.yaml: Decision, StateV1, Directive, AnswerV1, Change.
 // Nothing here talks to a network or stores anything.
 
 /* ---------- Seeded numbers ---------- */
@@ -35,31 +35,31 @@ const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 export const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /* ---------- The sample window and policy ---------- */
-// One sample story with the Cases view. The window is the 24 hours that end at the Warden's last
-// five-minute window (the spec's AgentRunning example, 19 Nov 03:15 UTC). The policy is version 16,
-// the one CASE-0217 is drafted against, published when its recording says (18 Nov 08:30 UTC).
-// They are typed here because the browser runs this module: scripts/console.mjs reads both sources
-// and refuses to write the page when one disagrees; test/console-align.test.mjs holds the same.
-export const WINDOW_END = Date.UTC(2026, 10, 19, 3, 15, 0);
+// One sample story with the Cases view. The window, the policy version and the path prices are read
+// from RECORDED: the facts of CASE-0217's recording, which scripts/console.mjs writes at the end of
+// this module (the browser runs this module and loads no recording). The window is the 24 hours
+// that recording counted, the ones its simulation replays. The Warden's last window (the spec's
+// AgentRunning example) closes one five-minute window later; scripts/console.mjs refuses to write
+// the page when it does not, and test/console-traffic.test.mjs holds the same.
+export const RECORDED = recordedFacts();
 const HOUR = 3_600_000;
-export const WINDOW_START = WINDOW_END - 24 * HOUR;
+export const WINDOW_END = Date.parse(RECORDED.window.to);
+export const WINDOW_START = Date.parse(RECORDED.window.from);
 export const WINDOW_LABEL = `${day(WINDOW_START)} ${hhmm(WINDOW_START)} to ${day(WINDOW_END)} ${hhmm(WINDOW_END)} UTC`;
-export const POLICY_VERSION = 16;
-export const POLICY_PUBLISHED = Date.UTC(2026, 10, 18, 8, 30, 0);
+export const POLICY_VERSION = RECORDED.policy.version;
+export const POLICY_PUBLISHED = Date.parse(RECORDED.policy.published_at);
 // A decision carries the version in force when it was made.
 export const versionAt = (ms) => (ms < POLICY_PUBLISHED ? POLICY_VERSION - 1 : POLICY_VERSION);
 // The sample replay answer compares the current file with the oldest version the recordings carry
 // whole (CASE-0214 starts from it). `rules` are the rules in which the two files differ.
 export const REPLAY_BASE = { version: 12, rules: ["risk-5"] };
-// The seed's own clock. The hourly curve was first generated for a window that began at 10:00 UTC;
-// it still counts its hours from there, so moving the window changes no count, share or bar.
+// The seed's own clock. The hourly curve of the two seeded sites was first generated for a window
+// that began at 10:00 UTC; it still counts its hours from there, so moving the window changes none
+// of their counts, shares or bars.
 const SEED_HOUR = 10;
 
-// The path classes of the policy file (version 16). Costs are units per request.
-export const PATH_CLASSES = [
-  { name: "static", cost: 0 }, { name: "general", cost: 1 }, { name: "search", cost: 5 },
-  { name: "login", cost: 10 }, { name: "checkout", cost: 20 },
-];
+// The path classes of the policy file in force, as the recording carries them: units per request.
+export const PATH_CLASSES = RECORDED.policy.path_classes;
 const SPEND_CLASSES = ["general", "search", "login", "checkout"];
 const PATHS = {
   static: ["/favicon.ico", "/img/hero.webp"], general: ["/", "/products/oak-desk", "/products/linen-sheets", "/about", "/articles/2026/11/winter-guide"],
@@ -69,9 +69,9 @@ const PATHS = {
 // The file itself is not typed here: scripts/console.mjs prints the policy CASE-0217's recording
 // carries into the Policy view, with the version history. The browser leaves both as written.
 /* ---------- Sites ---------- */
-// Three sample sites, each with its own seed. The first carries the id the recorded cases give it.
+// Three sample sites. The first is the site of the recorded cases; the others see what their seed says.
 export const SITES = [
-  { id: "site_123", domain: "shop.example.com", seed: 1201, base: 180_000, attack: { kind: "content_scraping", path_class: "search", network_class: "hosting", from: 1, to: 7, x: 4.6 } },
+  { id: RECORDED.site, domain: "shop.example.com", seed: 1201, recorded: true },
   { id: "site_tickets", domain: "tickets.example.org", seed: 4417, base: 64_000, attack: { kind: "credential_stuffing", path_class: "login", network_class: "hosting", from: 13, to: 18, x: 9.5 } },
   { id: "site_news", domain: "news.example.net", seed: 9083, base: 320_000, attack: { kind: "content_scraping", path_class: "general", network_class: "hosting", from: 5, to: 12, x: 1.9 } },
 ];
@@ -83,8 +83,8 @@ const cache = new Map();
 export function siteData(siteId = SITES[0].id) {
   if (cache.has(siteId)) return cache.get(siteId);
   const site = SITES.find((s) => s.id === siteId) || SITES[0];
-  const r = rng(site.seed);
-  const a = site.attack;
+  if (site.recorded) return cache.set(siteId, recordedSite(site)).get(siteId);
+  const r = rng(site.seed), a = site.attack;
 
   // Hourly requests and spend per path class over the 24 hours.
   const hours = [];
@@ -377,9 +377,9 @@ export function viewOverview(D) {
   const sesSeries = D.hours.map((h) => h.sessions);
   const decided = t.powIssued + t.humanIssued + t.throttled + t.blocked;
   const kpis = [
-    { k: "Sessions", v: fmt(D.sessionsActive), s: `${fmt(D.sessionsNew)} new`, sp: spark(sesSeries, "frost") },
-    { k: "Requests", v: compact(D.requests), s: `${fmt(D.requests)} in 24 h`, sp: spark(reqSeries) },
-    { k: "Challenges", v: fmt(t.powIssued + t.humanIssued), s: `${pct((t.powIssued + t.humanIssued) / D.sessionsActive)} of sessions`, sp: spark(D.hours.map((h) => h.req[D.site.attack.path_class]), "ember") },
+    { k: "Sessions", v: fmt(D.sessionsActive), s: D.recorded ? `${fmt(D.signedIn)} signed in` : `${fmt(D.sessionsNew)} new`, sp: spark(sesSeries, "frost") },
+    { k: "Requests", v: compact(D.requests), s: D.recorded ? `${fmt(D.pricedRequests)} on priced paths` : `${fmt(D.requests)} in 24 h`, sp: spark(reqSeries) },
+    { k: "Challenges", v: fmt(t.powIssued + t.humanIssued), s: D.recorded ? `${fmt(t.humanIssued)} human checks` : `${pct((t.powIssued + t.humanIssued) / D.sessionsActive)} of sessions`, sp: spark(D.hours.map((h) => h.req[D.site.attack.path_class]), "ember") },
     { k: "Throttled or blocked", v: fmt(t.throttled + t.blocked), s: `${pct((t.throttled + t.blocked) / decided)} of decisions`, sp: spark(D.hours.map((h) => (h.attacking ? 3 : 1) + (h.i % 5) / 10), "amber") },
   ];
   const legend = SPEND_CLASSES.map((c) => `<li><i class="${BAR_COLORS[c]}"></i>${c} <span class="mono">${PATH_CLASSES.find((p) => p.name === c).cost}u</span></li>`).join("");
@@ -394,7 +394,7 @@ export function viewOverview(D) {
   const cohortRows = D.cohorts.map((c) => `<tr><th scope="row"><span class="co-1">${esc(c.cohort.network_class)}</span><span class="co-2">${esc(c.cohort.session_age)} · ${esc(c.cohort.path_class)}</span></th><td class="num">${fmt(c.requests)}</td><td class="num${c.requests / c.requests_baseline > 2 ? " hot" : ""}">×${(c.requests / c.requests_baseline).toFixed(1)}</td><td class="num">${fmt(c.cost_spent)}</td><td class="num">${fmt(c.sessions_over_budget)}</td><td><span class="model">${esc(c.answer.intent)} <span class="att">${c.answer.attack.toFixed(2)}</span></span><span class="shadow">logged, not acted on</span></td></tr>`).join("");
   return `
   <div class="kpis">${kpis.map((x) => `<div class="kpi"><p class="kpi-k">${x.k}</p><p class="kpi-v">${x.v}</p><p class="kpi-s">${x.s}</p>${x.sp}</div>`).join("")}</div>
-  <div class="grid-2">
+  <div class="grid-2">${D.recorded ? standingOut(D) : ""}
     <figure class="dcard span-2 chart-card">
       ${caption("Spend by path class, per hour", `<span class="readout" data-readout aria-hidden="true">Units charged. Point at an hour for its numbers.</span>`)}
       ${spendChart(D)}
@@ -405,15 +405,15 @@ export function viewOverview(D) {
       <ol class="tiers">${tiers}</ol>
       <p class="card-foot">Tiers escalate on their own: when a session runs out of credit, <code>challenge(next_tier)</code> asks for the next one still worth passing. ${fmt(t.throttled)} sessions were throttled once no grant was left.</p>
     </figure>
-    <figure class="dcard">
+    <figure class="dcard${D.recorded ? " span-all sig-row" : ""}">
       ${caption("Risk signals seen")}
       <ul class="signals">${signals}</ul>
       <p class="card-foot">From the browser SDK, checked on the server. Event counts and timings only: no fingerprints, no keystroke content.</p>
     </figure>
-    <figure class="dcard span-2">
+    ${D.recorded ? cohortsRecorded(D) : `<figure class="dcard span-2">
       ${caption("Top cohorts by spend against baseline", `<span class="cap-x">The decision model runs in shadow mode</span>`)}
       ${regionTable("Top cohorts", `<table><thead><tr><th scope="col">Cohort</th><th scope="col" class="num">Requests</th><th scope="col" class="num">vs baseline</th><th scope="col" class="num">Units spent</th><th scope="col" class="num">Over budget</th><th scope="col">Model answer</th></tr></thead><tbody>${cohortRows}</tbody></table>`, " wide")}
-    </figure>
+    </figure>`}
   </div>`;
 }
 
@@ -428,7 +428,7 @@ export function viewDecisions(D, selectedRef) {
         <label class="sel"><span>Action</span><select data-filter><option value="">All</option><option>challenge</option><option>throttle</option><option>block</option><option>log</option></select></label>
       </div>
       ${regionTable("Decision records", `<table class="dec-table"><caption class="visually-hidden">Non-allow decisions in the last 24 hours, newest first (sample data)</caption><thead><tr><th scope="col">Reference</th><th scope="col">Time UTC</th><th scope="col">Action · tier</th><th scope="col">Rule</th><th scope="col">Path</th><th scope="col" class="num">Risk</th></tr></thead><tbody>${rows}</tbody></table>`, " wide")}
-      <p class="card-foot" data-count>${D.decisions.length} records · sample data · allow decisions are not listed</p>
+      <p class="card-foot" data-count>${D.decisions.length} records · sample data · allow decisions are not listed</p>${D.unlisted ? unlistedNote(D.unlisted) : ""}
     </div>
     <div class="dec-detail" data-detail aria-live="polite">${decisionDetail(sel)}</div>
   </div>`;
@@ -441,7 +441,7 @@ export function decisionDetail(d) {
     ["path_class", d.path_class], ["path", d.path], ["outcome", d.outcome], ["ai_answer_id", d.ai_answer_id ?? "null"], ["directive_id", d.directive_id ?? "null"],
   ];
   const parts = d.risk_parts.length
-    ? d.risk_parts.map((p) => `<tr><td class="mono">${esc(p.when)}</td><td class="num">+${p.add}</td></tr>`).join("")
+    ? d.risk_parts.map((p) => `<tr><td class="mono">${esc(p.when).replace(/[._]/g, "$&<wbr>")}</td><td class="num">+${p.add}</td></tr>`).join("")
     : `<tr><td class="mono">no scorecard lines matched</td><td class="num">0</td></tr>`;
   const tl = d.timeline.map((m) => `<tr><td class="mono">${m.minute}</td><td class="num">${fmt(m.requests)}</td><td class="num">${fmt(m.spend)}</td></tr>`).join("");
   return `
@@ -458,14 +458,14 @@ export function decisionDetail(d) {
         ${regionTable(`risk scorecard for ${d.ref}`, `<table><thead><tr><th scope="col">risk_parts.when</th><th scope="col" class="num">add</th></tr></thead><tbody>${parts}</tbody></table>`)}
         ${regionTable(`session timeline for ${d.ref}`, `<table><thead><tr><th scope="col">minute</th><th scope="col" class="num">requests</th><th scope="col" class="num">spend</th></tr></thead><tbody>${tl}</tbody></table>`)}
       </div>
-      ${d.ai_answer_id ? `<p class="shadow-note">Model answer <span class="mono">${d.ai_answer_id}</span>: logged, not acted on (shadow mode).</p>` : ""}
+      ${d.facts ? ruleTrace(d) : ""}${d.ai_answer_id ? `<p class="shadow-note">Model answer <span class="mono">${d.ai_answer_id}</span>: logged, not acted on (shadow mode).</p>` : ""}
     </div>
     <details class="fields"><summary>Decision record fields</summary><dl>${fields.map(([k, v]) => `<div><dt class="mono">${k}</dt><dd class="mono">${esc(v)}</dd></div>`).join("")}</dl></details>
   </article>`;
 }
 
 // The simulation card: the one part of the Policy view the browser renders again (for another site).
-export function policySimulation(D) {
+export function policySimulation(D) { if (D.recorded) return simulationRecorded(D); // the draft of the newest case
   const S = D.simulation, v = `v${S.current_version}`;
   const cmp = (label, cur, dr) => `<tr><th scope="row">${label}</th><td class="num">${pct(cur, 2)}</td><td class="num${dr > cur ? " hot" : ""}">${pct(dr, 2)}</td></tr>`;
   return `<h3 id="sim-h" class="card-h">Simulation · ${esc(S.draft)}</h3>
@@ -641,3 +641,434 @@ export function fillStatic(html, siteId = SITES[0].id, extra = {}) {
     return `${open}${view.replace(/\n\s*/g, "\n")}\n${close}`;
   });
 }
+
+/* ---------- The first sample site: the site and the day of CASE-0217's recording ---------- */
+// Read from RECORDED (below) and never typed: the window, the sessions, the eight groups (cohort,
+// signed-in, the units a session spent per path class), the two windows that opened the case, the
+// decision model's answers, the simulation of the drafted change, and the policy's prices, rules
+// and risk lines. What the recording does not fix is sample data from the site's seed, kept in
+// proportion to its sessions: static requests, the hourly shape, challenges by tier, throttles and
+// blocks, the signals beyond the recorded group, and the decision rows. MOCK_FIGURES.md lists them.
+// No decision row carries the decision model's answer: a directive is in force from the sync after
+// the second window that agrees (directiveFrom below), and for this case that is where the 24 hours end.
+
+// A rule's condition, read over what a decision row shows. This is the policy file's grammar as far
+// as the file in force uses it: a field, !field, a comparison with a number or another field, and
+// `in [...]`, joined by && and ||. A condition or a field it cannot read stops the build.
+const factOf = (facts, path) => {
+  const v = path.split(".").reduce((o, k) => (o === null || o === undefined ? undefined : o[k]), facts);
+  if (v === undefined) throw new Error(`console: a decision row shows no ${path}`);
+  return v;
+};
+export function holds(when, facts) {
+  return when.split("||").some((all) => all.split("&&").every((raw) => {
+    const s = raw.trim();
+    let m;
+    if (s === "true") return true;
+    if ((m = /^(!?)([a-z][\w.]*)$/.exec(s))) return Boolean(factOf(facts, m[2])) !== Boolean(m[1]);
+    if ((m = /^([a-z][\w.]*) in \[(.*)\]$/.exec(s))) return m[2].split(",").map((x) => x.trim().replace(/^'|'$/g, "")).includes(factOf(facts, m[1]));
+    if ((m = /^([a-z][\w.]*) (>=|<=|>|<) (\S+)$/.exec(s))) {
+      const a = factOf(facts, m[1]), b = /^\d+(\.\d+)?$/.test(m[3]) ? Number(m[3]) : factOf(facts, m[3]);
+      if (a === null || b === null) return false; // a field nothing has set compares as false
+      return m[2] === ">=" ? a >= b : m[2] === "<=" ? a <= b : m[2] === ">" ? a > b : a < b;
+    }
+    throw new Error(`console: a rule condition this preview cannot read: ${s}`);
+  }));
+}
+// The first rule of the file in force that matches: the rule a decision record carries.
+export const firstRule = (facts, rules = RECORDED.policy.rules) => rules.find((r) => holds(r.when, facts));
+// The fields a condition reads, in the order it names them.
+const fieldsOf = (when) => [...new Set(when.match(/[a-z][a-z_]*\.[a-z_0-9]+/g) ?? [])];
+// Whether a rule reads the decision model's answer.
+export const readsModel = (rule) => fieldsOf(rule.when).some((f) => f.startsWith("ai."));
+// Two windows must agree. The decision model answers once per five-minute window; its answer for a
+// cohort becomes a directive at the sync after the second consecutive window that gives the same
+// answer, and the ai.* fields of that cohort's sessions are unset until then. `at` is the end of
+// that second window; null when no two windows agree.
+const FIVE_MINUTES = 300_000;
+export function directiveFrom(answers = RECORDED.answers) {
+  for (let k = 1; k < answers.length; k++) {
+    const a = answers[k - 1], b = answers[k];
+    if (Date.parse(b.window_to) - Date.parse(a.window_to) === FIVE_MINUTES && a.intent === b.intent && a.action === b.action) return { at: Date.parse(b.window_to), answer_id: b.answer_id };
+  }
+  return null;
+}
+
+// Whole numbers that share `total` in proportion to `weights` and add up to it exactly.
+function spread(total, weights) {
+  const sum = weights.reduce((s, w) => s + w, 0);
+  const raw = weights.map((w) => (total * w) / sum);
+  const out = raw.map(Math.floor);
+  const order = raw.map((x, i) => [x - Math.floor(x), i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]);
+  for (let k = 0, left = total - out.reduce((s, n) => s + n, 0); k < left; k++) out[order[k][1]]++;
+  return out;
+}
+
+function recordedSite(site0) {
+  const R = RECORDED, r = rng(site0.seed), c = R.case;
+  const costOf = Object.fromEntries(PATH_CLASSES.map((p) => [p.name, p.cost]));
+  const priced = PATH_CLASSES.filter((p) => p.cost > 0).map((p) => p.name);
+  const units = (g, k) => g.sessions * (g.spend[k] ?? 0);
+  const total = (f) => R.groups.reduce((s, g) => s + f(g), 0);
+  // The sessions the drafted change touches: the same test the simulation in caseloop.mjs runs.
+  const cap = R.change.params.budget_factor * R.policy.grant_pow;
+  const touched = R.groups.filter((g) => g.cohort === R.change.params.cohort && (g.spend[c.path_class] ?? 0) > cap);
+  const hotSessions = touched.reduce((s, g) => s + g.sessions, 0);
+  const hotUnits = touched.reduce((s, g) => s + units(g, c.path_class), 0);
+  if (hotSessions !== R.change.simulation.sessions_affected) throw new Error(`console: the recorded groups put ${hotSessions} sessions over the drafted cap, the simulation counts ${R.change.simulation.sessions_affected}`);
+
+  // Hours. Each path class's units over the 24 hours are the recording's (sessions times units per
+  // session); how they fall across the hours is sample data: a daily curve that peaks where the
+  // window ends, with the units of the case's sessions in the hour of the windows that opened it.
+  const inCase = (t) => R.detect_windows.some((w) => Date.parse(w.to) > t && Date.parse(w.from) < t + HOUR);
+  const curve = Array.from({ length: 24 }, (_, i) => 0.6 + 0.4 * Math.cos(((i - 23) / 24) * 2 * Math.PI));
+  const shape = () => curve.map((x) => x * (0.93 + r() * 0.14));
+  const caseHours = curve.map((_, i) => (inCase(WINDOW_START + i * HOUR) ? 1 : 0));
+  if (!caseHours.includes(1)) throw new Error("console: the windows that opened the case are outside the counters' window");
+  const perHour = {};
+  for (const k of priced) {
+    const all = total((g) => units(g, k));
+    const own = k === c.path_class ? hotUnits : 0;
+    if (all % costOf[k] || own % costOf[k]) throw new Error(`console: the recorded ${k} units are not a whole number of requests at ${costOf[k]} units each`);
+    const base = spread((all - own) / costOf[k], shape()), extra = spread(own / costOf[k], caseHours);
+    perHour[k] = base.map((n, i) => n + extra[i]);
+  }
+  const pricedRequests = priced.reduce((s, k) => s + perHour[k].reduce((x, n) => x + n, 0), 0);
+  perHour.static = spread(Math.round((pricedRequests * 3) / 7), shape());
+  const sessionsPerHour = spread(R.sessions - hotSessions, shape()).map((n, i) => n + spread(hotSessions, caseHours)[i]);
+  const hours = curve.map((_, i) => {
+    const req = Object.fromEntries(PATH_CLASSES.map((p) => [p.name, perHour[p.name][i]]));
+    const spend = Object.fromEntries(PATH_CLASSES.map((p) => [p.name, req[p.name] * p.cost]));
+    return { t: WINDOW_START + i * HOUR, i, requests: PATH_CLASSES.reduce((s, p) => s + req[p.name], 0), req, spend, attacking: caseHours[i] === 1, sessions: sessionsPerHour[i] };
+  });
+  const sum = (f) => hours.reduce((s, x) => s + f(x), 0);
+
+  // Sessions, from the groups. A session counted in a new-sessions cohort was under ten minutes old.
+  const sessionsActive = R.sessions;
+  const signedIn = total((g) => (g.signed_in ? g.sessions : 0));
+  const sessionsNew = total((g) => (g.cohort.startsWith("new-sessions/") ? g.sessions : 0));
+
+  // Challenges by tier, throttles and blocks: sample data. Every group in the recording holds tier 1,
+  // so each new session passed a proof-of-work at least once; the human-check pass rate is set to
+  // the baseline the case's harm test compares against.
+  const powPassed = sessionsNew + Math.round((sessionsActive - sessionsNew) * (0.33 + r() * 0.04));
+  const powIssued = Math.round(powPassed / (0.968 + r() * 0.008));
+  const humanIssued = Math.round(sessionsActive * (0.05 + r() * 0.004));
+  const humanPassed = Math.round((humanIssued * R.baseline.human_check.passed) / R.baseline.human_check.issued);
+  const throttled = Math.round(sessionsActive * (0.0014 + r() * 0.0004));
+  const blocked = Math.round(sessionsActive * (0.0055 + r() * 0.001));
+  const tiers = { provisional: sessionsNew, powIssued, powPassed, humanIssued, humanPassed, throttled, blocked };
+
+  // Risk signals. The recorded groups carry one line; sessions beyond them are sample data.
+  const seen = (when) => total((g) => (g.risk_lines.includes(when) ? g.sessions : 0));
+  const signals = [
+    { key: "automation_flag", label: "Automation flag", sub: "The browser reported it is driven by automation", extra: 0.0011 },
+    { key: "no_input_after_30_requests", label: "No input after 30 requests", sub: "30 requests in, no pointer, touch or key events", extra: 0.0042 },
+    { key: "pow_ms_implausible", label: "Implausible proof-of-work timing", sub: "Solved faster than the device class allows", extra: 0.0006 },
+  ].map(({ extra, ...x }) => {
+    const line = R.policy.risk_score.find((l) => l.when === `signals.${x.key}`);
+    const n = seen(line.when) + Math.round(sessionsActive * extra);
+    return { ...x, n, add: line.add, share: n / sessionsActive };
+  });
+
+  // Cohorts over the 24 hours, from the groups: sessions, signed-in sessions and units per path class.
+  const cohortRows = [...new Set(R.groups.map((g) => g.cohort))].map((name) => {
+    const gs = R.groups.filter((g) => g.cohort === name);
+    const spend = Object.fromEntries(priced.map((k) => [k, gs.reduce((s, g) => s + units(g, k), 0)]));
+    return { cohort: name, words: R.cohorts[name], sessions: gs.reduce((s, g) => s + g.sessions, 0), signed_in: gs.reduce((s, g) => s + (g.signed_in ? g.sessions : 0), 0), spend, units: priced.reduce((s, k) => s + spend[k], 0) };
+  }).sort((x, y) => y.units - x.units);
+
+  const decisions = recordedDecisions(r);
+  // The case's own sessions, read by the same rules. Their ai.* fields are unset inside the window
+  // (above), they spent units, so the file took them for a browser, and they had more credits at
+  // every request than they have left. The first rule that matches allows them: none is listed.
+  if (touched.length !== 1) throw new Error("console: the note under the decision records describes one recorded group");
+  const [g] = touched;
+  const allowedBy = firstRule({
+    net: { verified_bot: null }, ua: { is_browser: true, browser_age_years: 2 }, risk: { score: g.risk },
+    signals: { any_input: !g.risk_lines.includes("signals.no_input_after_30_requests") }, ai: { attack: null, confidence: null },
+    request: { path_class: c.path_class, cost: costOf[c.path_class] }, session: { credits: g.credits_left },
+  });
+  if (allowedBy.then !== "allow") throw new Error(`console: the case's sessions match ${allowedBy.id}, so their decisions belong in the list`);
+  const directive = directiveFrom();
+  if (!directive || directive.at !== Date.parse(c.opened_at)) throw new Error("console: the case does not open at the end of the second window that agrees");
+  const unlisted = { case_id: c.id, sessions: hotSessions, path_class: c.path_class, risk: g.risk, credits_left: g.credits_left, cost: costOf[c.path_class], rule_id: allowedBy.id, from: directive.at };
+  // The drafted change's simulation, as its replay computed it, in the shape the other sites use.
+  const simulation = { draft: R.change.id, current_version: POLICY_VERSION, ...R.change.simulation };
+  const instances = Array.from({ length: 3 }, (_, k) => ({ id: `inst_${hex(r, 6)}`, framework: ["Express", "Express", "Next.js"][k], last_sync: hhmmss(WINDOW_END - 4_000 - k * 9_000), policy_version: POLICY_VERSION }));
+  const data = {
+    recorded: true, site: { ...site0, attack: { kind: R.answers.at(-1).intent, path_class: c.path_class, network_class: c.network_class } },
+    hours, requests: sum((x) => x.requests), pricedRequests, sessionsActive, sessionsNew, signedIn, botSessions: hotSessions, hot: { sessions: hotSessions, units: hotUnits },
+    tiers, signals, cohorts: [], cohortRows, decisions, unlisted, directive, simulation, instances,
+    spendTotal: sum((x) => SPEND_CLASSES.reduce((s, k) => s + x.spend[k], 0)),
+  };
+  data.agent = recordedThread(data, r);
+  return data;
+}
+
+// Decision records of the recorded site, newest first: sample rows, each built as what a request
+// showed (the fields the rules read) and then stamped with the first rule of the file in force that
+// matches it, and with what that rule does. No row shows ai.* fields: no directive is in force
+// before the window ends, so the rule that reads them (ai-escalation, mode: log) matches none.
+const UAS = [
+  { ua: "python-requests/2.32", is_browser: false, browser_age_years: null }, { ua: "Go-http-client/2.0", is_browser: false, browser_age_years: null },
+  { ua: "curl/8.7", is_browser: false, browser_age_years: null }, { ua: "Chrome 96 (5 years old)", is_browser: true, browser_age_years: 5 },
+];
+// Browsers released two years before the sample's days.
+const BROWSERS = ["Chrome 131", "Chrome 130", "Firefox 132", "Safari 18"];
+function recordedDecisions(r) {
+  const R = RECORDED;
+  const costOf = Object.fromEntries(PATH_CLASSES.map((p) => [p.name, p.cost]));
+  const line = (key) => {
+    const l = R.policy.risk_score.find((x) => x.when === key);
+    if (!l) throw new Error(`console: the policy file has no risk line ${key}`);
+    return { when: l.when, add: l.add };
+  };
+  const NO_INPUT = "signals.no_input_after_30_requests", FLAG = "signals.automation_flag", POW = "signals.pow_ms_implausible", MINT = "net.mint_pressure";
+  const directive = directiveFrom();
+  if (directive && directive.at < WINDOW_END) throw new Error("console: a directive is in force inside the counters' window, and the sample decisions carry none");
+  const out = [];
+  let t = WINDOW_END - 9_000;
+  for (let k = 0; k < 28; k++) {
+    t -= 1000 * Math.round(60 + r() * 2_400);
+    const x = r();
+    const kind = x < 0.2 ? "not_a_browser" : x < 0.36 ? "risk" : x < 0.5 ? "throttle" : "budget";
+    const path_class = pick(r, ["search", "search", "search", "search", "general", "general", "checkout", "login"]);
+    const cost = costOf[path_class];
+    const network_class = pick(r, ["consumer_broadband", "mobile", "hosting"]);
+    const client = kind === "not_a_browser" ? pick(r, UAS) : { ua: pick(r, BROWSERS), is_browser: true, browser_age_years: 2 };
+    let keys, credits, next_tier = null;
+    if (kind === "not_a_browser") { keys = []; credits = R.policy.provisional; }
+    else if (kind === "risk") { keys = pick(r, [[NO_INPUT, FLAG], [NO_INPUT, MINT, POW], [NO_INPUT, FLAG, MINT], [NO_INPUT, FLAG, POW]]); credits = cost + Math.round(40 + r() * 200); }
+    else {
+      keys = pick(r, [[], [], [POW], [MINT], [NO_INPUT], [NO_INPUT, POW], [MINT, POW], [NO_INPUT, MINT]]);
+      credits = Math.floor(r() * cost);
+      next_tier = kind === "throttle" ? null : keys.length > 1 || r() < 0.4 ? "human" : "pow";
+    }
+    const risk_parts = keys.map(line);
+    const risk_score = Math.min(10, risk_parts.reduce((s, p) => s + p.add, 0));
+    // What the rules read. No directive is in force yet: the ai.* fields are unset.
+    const facts = {
+      net: { verified_bot: null }, ua: { is_browser: client.is_browser, browser_age_years: client.browser_age_years },
+      risk: { score: risk_score }, signals: { any_input: !keys.includes(NO_INPUT) && kind !== "not_a_browser" },
+      ai: { attack: null, confidence: null },
+      request: { path_class, cost }, session: { credits },
+    };
+    const rule = firstRule(facts);
+    const tier = /^challenge\((\w+)\)/.exec(rule.then)?.[1] ?? null;
+    const does = rule.mode === "log" ? { action: "log", tier, outcome: "served" }
+      : rule.then === "block" ? { action: "block", tier: null, outcome: "served" }
+      : tier === "next_tier" ? (next_tier ? { action: "challenge", tier: next_tier, outcome: pick(r, ["failed", "abandoned", "abandoned", "passed"]) } : { action: "throttle", tier: null, outcome: "served" })
+      : tier ? { action: "challenge", tier, outcome: pick(r, ["failed", "abandoned", "pending"]) } : null;
+    if (!does) throw new Error(`console: a sample decision matched ${rule.id}, which this preview does not list`);
+    const rec = {
+      ts: iso(t), t, ref: refOf(r), sid_hash: hex(r, 12), uid_hash: path_class === "login" && r() < 0.3 ? hex(r, 12) : null, ...does, rule_id: rule.id,
+      policy_version: versionAt(t), risk_score, risk_parts, credits, cost, path_class, path: pick(r, PATHS[path_class]),
+      ai_answer_id: null, directive_id: null, ua: client.ua, network_class, facts,
+    };
+    rec.timeline = Array.from({ length: 5 }, (_, m) => {
+      const reqs = Math.max(1, Math.round((6 + r() * 16) / Math.sqrt(Math.max(1, cost))));
+      return { minute: hhmm(t - (4 - m) * 60_000), requests: reqs, spend: reqs * Math.max(1, cost) };
+    });
+    out.push(rec);
+  }
+  return out;
+}
+
+const upper = (s) => s[0].toUpperCase() + s.slice(1);
+function recordedThread(D, r) {
+  const R = RECORDED, c = R.case, t = D.tiers;
+  const ans = () => `a_01JD${ulid(r)}`;
+  const first = D.decisions.find((d) => d.rule_id === "over-budget" && d.action === "challenge");
+  const block = D.decisions.find((d) => d.rule_id === "not-a-browser");
+  if (!first || !block) throw new Error("console: the sample decisions hold no over-budget challenge or no not-a-browser block");
+  const spendBy = SPEND_CLASSES.map((k) => ({ c: k, v: D.hours.reduce((s, h) => s + h.spend[k], 0) })).sort((x, y) => y.v - x.v);
+  const own = spendBy.find((s) => s.c === c.path_class);
+  const peak = D.hours.reduce((m, h) => (h.requests > m.requests ? h : m), D.hours[0]);
+  const last = R.detect_windows.at(-1), answer = R.answers.at(-1);
+  const base = R.baseline.human_check;
+  const cohort = R.cohorts[c.cohort];
+  const matches = R.rule_matches["ai-escalation"];
+  const items = [
+    {
+      q: `Why was ${first.ref} challenged?`,
+      a: explain(first),
+      tool: `explain_decision(ref: "${first.ref}")`,
+      cols: ["minute", "requests", "spend", "rule"],
+      rows: first.timeline.map((m, k) => [m.minute, fmt(m.requests), fmt(m.spend), k === 4 ? first.rule_id : "default"]),
+      meta: { rows: 5, window: `${first.timeline[0].minute} to ${hhmm(first.t)} UTC`, policy_version: first.policy_version, answer_id: ans() },
+    },
+    {
+      q: "What were the pass rates in the last 24 hours?",
+      a: `Proof-of-work passed ${pct(t.powPassed / t.powIssued)} of ${fmt(t.powIssued)} issued. Human checks passed ${pct(t.humanPassed / t.humanIssued)} of ${fmt(t.humanIssued)}, level with the baseline of ${pct(base.passed / base.issued, 0)} that the harm test of ${c.id} compares against.`,
+      tool: `metric(name: "pass_rates", window: "24h")`,
+      cols: ["tier", "issued", "passed", "rate"],
+      rows: [["1 · pow", fmt(t.powIssued), fmt(t.powPassed), pct(t.powPassed / t.powIssued)], ["2 · human", fmt(t.humanIssued), fmt(t.humanPassed), pct(t.humanPassed / t.humanIssued)]],
+      meta: { rows: 2, window: WINDOW_LABEL, policy_version: POLICY_VERSION, answer_id: ans() },
+    },
+    {
+      q: "Did the model flag anything?",
+      a: `Yes, one cohort: ${cohort} on ${c.path_class}, ${(last.cohort.cost_spent / last.cohort.cost_baseline).toFixed(1)} times its baseline in the five minutes to ${hhmm(Date.parse(last.to))} UTC. The model answered intent ${answer.intent}, attack ${answer.attack.toFixed(2)}, action ${answer.action}. It runs in shadow mode: rule ai-escalation would act on that answer and is staged with mode: log. Replayed on these 24 hours, the rule's condition holds for ${fmt(matches.sessions)} sessions, ${matches.signed_in ? `${fmt(matches.signed_in)} of them` : "none"} signed in. The two windows agreed at ${hhmm(D.directive.at)} UTC, where the 24 hours end, so no decision in them carries the answer. ${c.id} is open on this cohort.`,
+      tool: `metric(name: "shadow_answers", window: "24h")`,
+      cols: ["window to", "answer", "intent", "attack", "status"],
+      rows: R.answers.map((a) => [hhmm(Date.parse(a.window_to)), `${a.answer_id} · cache ${a.cache}`, a.intent, a.attack.toFixed(2), "logged, not acted on"]),
+      meta: { rows: R.answers.length, window: WINDOW_LABEL, policy_version: POLICY_VERSION, answer_id: ans() },
+    },
+  ];
+  const more = [
+    {
+      q: "Where did the spend go?",
+      a: `${upper(spendBy[0].c)} took ${pct(spendBy[0].v / D.spendTotal, 0)} of ${fmt(D.spendTotal)} units spent; ${spendBy[1].c} ${pct(spendBy[1].v / D.spendTotal, 0)}. ${upper(c.path_class)} took ${pct(own.v / D.spendTotal)}: ${fmt(D.hot.units)} of its ${fmt(own.v)} units came from the ${fmt(D.hot.sessions)} sessions ${c.id} is about. The busiest hour started at ${hhmm(peak.t)} UTC with ${fmt(peak.requests)} requests. Static files cost 0 and are left out.`,
+      tool: `metric(name: "spend_by_path_class", window: "24h")`,
+      cols: ["path class", "units", "share"],
+      rows: spendBy.map((s) => [s.c, fmt(s.v), pct(s.v / D.spendTotal)]),
+      meta: { rows: 4, window: WINDOW_LABEL, policy_version: POLICY_VERSION, answer_id: ans() },
+    },
+    {
+      q: `Explain ${block.ref}`,
+      a: explain(block),
+      tool: `explain_decision(ref: "${block.ref}")`,
+      cols: ["field", "value"],
+      rows: [["ua", block.ua], ["rule_id", block.rule_id], ["action", block.action], ["path", block.path]],
+      meta: { rows: 4, window: `${hhmm(block.t)} UTC`, policy_version: block.policy_version, answer_id: ans() },
+    },
+    {
+      q: `Replay ${first.sid_hash.slice(0, 6)}… against version ${REPLAY_BASE.version}`,
+      a: `Under version ${REPLAY_BASE.version} the same session would have spent the same units on ${first.path_class} and hit over-budget at the same minute. Path prices and budgets are the same in both files. They differ in one rule, ${REPLAY_BASE.rules.join(", ")}, which in version ${POLICY_VERSION} also asks that the session has sent no input; that does not alter what this session was asked.`,
+      tool: `replay(sid_hash: "${first.sid_hash}", version: ${REPLAY_BASE.version})`,
+      cols: ["version", "decision", "tier"],
+      rows: [[String(first.policy_version), first.action, first.tier || "none"], [String(REPLAY_BASE.version), first.action, first.tier || "none"]],
+      meta: { rows: 2, window: `${first.timeline[0].minute} to ${hhmm(first.t)} UTC`, policy_version: REPLAY_BASE.version, answer_id: ans() },
+    },
+  ];
+  return { items, more };
+}
+
+/* ---------- The recorded site's own cards ---------- */
+const caseLink = (id) => `<a href="#${id.toLowerCase()}">${id}</a>`;
+const clockSpan = (from, to) => `${hhmm(Date.parse(from))} to ${hhmm(Date.parse(to))}`;
+
+// Overview, first card: what stands out is what the newest case is about.
+function standingOut() {
+  const R = RECORDED, c = R.case;
+  const rows = R.detect_windows.map((w) => {
+    const a = R.answers.find((x) => x.window_to === w.to);
+    return `<tr><th scope="row" class="mono">${clockSpan(w.from, w.to)}</th><td class="num hot">×${(w.cohort.cost_spent / w.cohort.cost_baseline).toFixed(1)}</td><td class="num">${fmt(w.cohort.cost_spent)}</td><td class="num">${fmt(w.cohort.cost_baseline)}</td><td>${a ? `<span class="model">${esc(a.intent)} <span class="att">${a.attack.toFixed(2)}</span></span><span class="shadow">${esc(a.answer_id)} · logged, not acted on</span>` : "none"}</td></tr>`;
+  }).join("");
+  return `
+    <figure class="dcard span-all ov-hot" data-standout>
+      ${caption(`Standing out: ${esc(c.path_class)} spend from ${esc(R.cohorts[c.cohort])}`, `<span class="cap-x">The decision model runs in shadow mode</span>`)}
+      <p class="ov-lead">${esc(c.detected)} ${caseLink(c.id)} is open on it: ${esc(c.state.replace(/_/g, " "))}.</p>
+      ${regionTable("The windows that opened the case", `<table><thead><tr><th scope="col">Window UTC</th><th scope="col" class="num">vs baseline</th><th scope="col" class="num">Units spent</th><th scope="col" class="num">Baseline</th><th scope="col">Model answer</th></tr></thead><tbody>${rows}</tbody></table>`)}
+      <p class="card-foot">${esc(c.waiting)} These counters cover the 24 hours to ${day(WINDOW_END)} ${hhmm(WINDOW_END)} UTC, the ones the simulation in ${caseLink(c.id)} replays; the Warden's last window closed at ${hhmm(Date.parse(R.last_window))}.</p>
+    </figure>`;
+}
+
+// Overview, last card: the recorded groups by cohort.
+function cohortsRecorded(D) {
+  const R = RECORDED, c = R.case;
+  const cell = (row, k) => `<td class="num${row.cohort === c.cohort && k === c.path_class ? " hot" : ""}">${fmt(row.spend[k])}</td>`;
+  const rows = D.cohortRows.map((x) => `<tr><th scope="row"><span class="co-1">${esc(x.cohort).replace("/", "/<wbr>")}</span><span class="co-2">${esc(x.words)}</span></th><td class="num">${fmt(x.sessions)}</td><td class="num">${fmt(x.signed_in)}</td>${SPEND_CLASSES.map((k) => cell(x, k)).join("")}<td class="num">${fmt(x.units)}</td></tr>`).join("");
+  const all = (f) => D.cohortRows.reduce((s, x) => s + f(x), 0);
+  const foot = `<tr class="co-sum"><th scope="row">All sessions</th><td class="num">${fmt(all((x) => x.sessions))}</td><td class="num">${fmt(all((x) => x.signed_in))}</td>${SPEND_CLASSES.map((k) => `<td class="num">${fmt(all((x) => x.spend[k]))}</td>`).join("")}<td class="num">${fmt(all((x) => x.units))}</td></tr>`;
+  return `<figure class="dcard span-all" data-cohorts>
+      ${caption("Cohorts over the 24 hours, by units spent", `<span class="cap-x">${fmt(R.sessions)} sessions in ${R.groups.length} recorded groups</span>`)}
+      ${regionTable("Cohorts over the 24 hours", `<table><thead><tr><th scope="col">Cohort</th><th scope="col" class="num">Sessions</th><th scope="col" class="num">Signed in</th>${SPEND_CLASSES.map((k) => `<th scope="col" class="num">${k}</th>`).join("")}<th scope="col" class="num">Units spent</th></tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table>`, " wide")}
+      <p class="card-foot">The sessions ${caseLink(c.id)} counted, by the cohort each was in: a group's sessions times the units one of them spent on each path class. Static files cost 0 and are left out.</p>
+    </figure>`;
+}
+
+// Policy, the simulation card: the drafted change of the newest case, as its replay simulated it.
+function simulationRecorded() {
+  const R = RECORDED, ch = R.change, s = ch.simulation;
+  const from = Date.parse(s.window.from), to = Date.parse(s.window.to);
+  const row = (k, v) => `<tr><th scope="row">${k}</th><td class="num">${v}</td></tr>`;
+  return `<h3 id="sim-h" class="card-h">Simulation · ${esc(ch.id)}</h3>
+        <p class="sim-sub">The change ${caseLink(ch.case_id)} drafted against v${POLICY_VERSION}, replayed on ${day(from)} ${hhmm(from)} to ${day(to)} ${hhmm(to)} UTC. Sample data.</p>
+        <p class="sim-what">${esc(ch.summary)}</p>
+        ${regionTable("Simulation of the drafted change", `<table><thead><tr><th scope="col">Sessions</th><th scope="col" class="num">Draft on v${POLICY_VERSION}</th></tr></thead><tbody>${row("Evaluated", fmt(s.sessions_evaluated))}${row("Would meet a challenge or throttle they did not meet", fmt(s.sessions_affected))}${row("Share of sessions", pct(s.affected_share))}${row("Signed-in among them", fmt(s.signed_in_affected))}</tbody></table>`)}
+        <p class="sim-warn"><b>${fmt(s.signed_in_affected)}</b> signed-in sessions would newly be challenged. The draft is ${esc(ch.state.replace(/_/g, " "))}: nothing is published.</p>`;
+}
+
+// Decisions, under the list: why the newest case's sessions are not in it.
+function unlistedNote(u) {
+  return `
+      <p class="card-foot dec-note" data-unlisted>The ${fmt(u.sessions)} sessions ${caseLink(u.case_id)} is about are not in this list. Version ${POLICY_VERSION} allowed their ${esc(u.path_class)} requests: risk ${u.risk}, ${fmt(u.credits_left)} credits left, ${u.cost} units a request, so the first rule to match was <span class="mono">${esc(u.rule_id)}</span>. Rule <span class="mono">ai-escalation</span> reads the decision model's answer once two windows agree: from the sync after ${hhmm(u.from)} UTC, where these 24 hours end.</p>`;
+}
+
+// Decisions, in the detail: the rules of the file in force in order, down to the first that matches,
+// with the fields each one read. It is computed here from the row, not stored with it.
+function ruleTrace(d) {
+  const rules = RECORDED.policy.rules, at = rules.findIndex((r) => holds(r.when, d.facts));
+  const show = (v) => (v === null ? "unset" : String(v));
+  const rows = rules.slice(0, at + 1).map((r, k) => `<li${k === at ? ' class="on"' : ""}><p class="rt-h"><span class="mono">${esc(r.id)}</span>${r.mode ? `<span class="rt-mode mono">mode: ${esc(r.mode)}</span>` : ""}<span class="rt-r">${k === at ? "match" : "no"}</span></p><p class="rt-fs mono">${fieldsOf(r.when).map((f) => `<span class="rt-f">${esc(f)} <b>${esc(show(factOf(d.facts, f)))}</b></span>`).join(" ")}</p></li>`).join("");
+  return `<p class="q-label" id="rt-${d.ref}">Rules read, in file order</p>
+      <ol class="rule-trace" aria-labelledby="rt-${d.ref}">${rows}</ol>`;
+}
+
+/* ---------- The recorded facts ---------- */
+// recorded:begin
+// Written by scripts/console.mjs from site/assets/cases/case-0217.json (and its replay) and the spec's
+// AgentRunning example. Do not edit: change the recording, then run node scripts/console.mjs.
+function recordedFacts() {
+  return {
+    "source": "site/assets/cases/case-0217.json",
+    "site": "site_123",
+    "case": { "id": "CASE-0217", "title": "credential stuffing on /login · residential proxies", "state": "awaiting_approval", "opened_at": "2026-11-19T03:10:00Z", "cohort": "new-sessions/consumer-broadband", "path_class": "login", "session_age": "under_10m", "network_class": "consumer_broadband", "detected": "Login spend from new sessions on consumer broadband networks is 16 times its baseline for a second window. The decision model answers: automated, credential stuffing.", "waiting": "Outside the envelope: login always needs a person. Waiting for MK or ops-oncall; nothing is applied." },
+    "window": { "from": "2026-11-18T03:10:00Z", "to": "2026-11-19T03:10:00Z" },
+    "last_window": "2026-11-19T03:15:00Z",
+    "sessions": 22400,
+    "groups": [
+      { "cohort": "new-sessions/consumer-broadband", "signed_in": false, "tier": 1, "sessions": 230, "spend": {"login": 120}, "credits_left": 180, "risk": 2, "risk_lines": ["signals.no_input_after_30_requests"] },
+      { "cohort": "new-sessions/consumer-broadband", "signed_in": true, "tier": 1, "sessions": 2950, "spend": {"login": 10, "general": 24, "search": 15}, "credits_left": 251, "risk": 0, "risk_lines": [] },
+      { "cohort": "new-sessions/consumer-broadband", "signed_in": true, "tier": 1, "sessions": 410, "spend": {"login": 30, "general": 18}, "credits_left": 252, "risk": 0, "risk_lines": [] },
+      { "cohort": "new-sessions/consumer-broadband", "signed_in": false, "tier": 1, "sessions": 6890, "spend": {"search": 25, "general": 31}, "credits_left": 244, "risk": 0, "risk_lines": [] },
+      { "cohort": "new-sessions/mobile", "signed_in": false, "tier": 1, "sessions": 6400, "spend": {"search": 20, "general": 27}, "credits_left": 253, "risk": 0, "risk_lines": [] },
+      { "cohort": "new-sessions/hosting", "signed_in": false, "tier": 1, "sessions": 705, "spend": {"search": 40, "general": 22}, "credits_left": 238, "risk": 0, "risk_lines": [] },
+      { "cohort": "established/consumer-broadband", "signed_in": true, "tier": 1, "sessions": 3290, "spend": {"search": 310, "general": 140, "checkout": 40}, "credits_left": 96, "risk": 0, "risk_lines": [] },
+      { "cohort": "established/mobile", "signed_in": true, "tier": 1, "sessions": 1525, "spend": {"search": 165, "general": 88, "checkout": 20}, "credits_left": 141, "risk": 0, "risk_lines": [] },
+    ],
+    "cohorts": { "new-sessions/consumer-broadband": "new sessions on consumer broadband networks", "new-sessions/mobile": "new sessions on mobile networks", "new-sessions/hosting": "new sessions on hosting networks", "established/consumer-broadband": "established sessions on consumer broadband networks", "established/mobile": "established sessions on mobile networks" },
+    "rule_matches": { "ai-escalation": {"sessions": 230, "signed_in": 0} },
+    "detect_windows": [
+      { "from": "2026-11-19T03:00:00Z", "to": "2026-11-19T03:05:00Z", "cohort": {"cost_spent": 4860, "cost_baseline": 300} },
+      { "from": "2026-11-19T03:05:00Z", "to": "2026-11-19T03:10:00Z", "cohort": {"cost_spent": 5010, "cost_baseline": 300} },
+    ],
+    "answers": [
+      { "window_to": "2026-11-19T03:05:00Z", "answer_id": "a_01JDEQ", "cache": "miss", "attack": 0.97, "confidence": 0.97, "intent": "credential_stuffing", "action": "human_check" },
+      { "window_to": "2026-11-19T03:10:00Z", "answer_id": "a_01JDEQ", "cache": "hit", "attack": 0.97, "confidence": 0.97, "intent": "credential_stuffing", "action": "human_check" },
+    ],
+    "baseline": { "human_check": {"issued": 1200, "passed": 1128} },
+    "change": { "id": "chg_0217_1", "case_id": "CASE-0217", "type": "lower_cohort_budget", "params": {"cohort": "new-sessions/consumer-broadband", "path_class": "login", "budget_factor": 0.25}, "expires": "60m", "summary": "Lower the login budget for sessions under 10 minutes old on consumer broadband networks; expire in 60 minutes.", "state": "awaiting_approval", "simulation": {"window": {"from": "2026-11-18T03:10:00Z", "to": "2026-11-19T03:10:00Z"}, "sessions_evaluated": 22400, "sessions_affected": 230, "affected_share": 0.010267857142857143, "signed_in_affected": 0} },
+    "policy": {
+      "version": 16,
+      "published_at": "2026-11-18T08:30:00Z",
+      "path_classes": [
+        { "name": "static", "cost": 0 },
+        { "name": "general", "cost": 1 },
+        { "name": "search", "cost": 5 },
+        { "name": "login", "cost": 10 },
+        { "name": "checkout", "cost": 20 },
+      ],
+      "provisional": 30,
+      "grant_pow": 300,
+      "risk_score": [
+        { "when": "session.debt_ratio >= 1", "add": 2 },
+        { "when": "signals.automation_flag", "add": 4 },
+        { "when": "signals.no_input_after_30_requests", "add": 2 },
+        { "when": "signals.pow_ms_implausible", "add": 1 },
+        { "when": "net.mint_pressure", "add": 2 },
+        { "when": "session.network_changes_1h >= 5", "add": 2 },
+      ],
+      "rules": [
+        { "id": "verified-bots", "when": "net.verified_bot in ['search_engine', 'monitoring']", "then": "allow" },
+        { "id": "not-a-browser", "when": "!ua.is_browser || ua.browser_age_years > 3", "then": "block" },
+        { "id": "risk-5", "when": "risk.score >= 5 && !signals.any_input", "then": "challenge(human)" },
+        { "id": "ai-escalation", "when": "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']", "then": "challenge(human)", "mode": "log" },
+        { "id": "over-budget", "when": "session.credits < request.cost", "then": "challenge(next_tier) || throttle" },
+        { "id": "default", "when": "true", "then": "allow" },
+      ],
+    },
+  };
+}
+// recorded:end

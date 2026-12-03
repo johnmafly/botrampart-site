@@ -5,7 +5,8 @@
 // chart readouts and the Warden's sample questions. It stores nothing and sends nothing; the
 // selected view and case live in the URL hash only. The Cases view is never rendered here, nor the
 // policy file and its version history: scripts/console.mjs writes them into the page from the spec
-// and the recorded cases. Of the Policy view only the simulation card is rendered again.
+// and the recorded cases. Of the Policy view only the simulation card is rendered again. The first
+// sample site's counters are read from the recorded block of dashboard-data.mjs, not from a file.
 import { SITES, siteData, viewOverview, viewDecisions, decisionDetail, policySimulation, viewAgent, viewSettings } from "/assets/dashboard-data.mjs";
 import { cleanDomain } from "/assets/auth.js";
 

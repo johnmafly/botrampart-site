@@ -1,22 +1,26 @@
 // The console's static HTML: fills every <!-- dash:NAME --> block of site/dashboard/index.html, so
 // the console reads complete without JavaScript.
 //
-//   node scripts/console.mjs           write site/dashboard/index.html
-//   node scripts/console.mjs --check   exit 1 when the committed page is not current
+//   node scripts/console.mjs           write site/dashboard/index.html (and the recorded block of
+//                                      site/assets/dashboard-data.mjs when the recording changed)
+//   node scripts/console.mjs --check   exit 1 when either is not current
 //
 // The counters, decisions, the simulation, the Warden's answers, the benchmark grid and the settings
-// come from site/assets/dashboard-data.mjs (seeded sample data, the same module the browser runs).
+// come from site/assets/dashboard-data.mjs, the same module the browser runs. Its first sample site
+// describes the site and the day of the newest case's recording: this script first writes the
+// facts of that recording into the module's recorded block (scripts/console-recorded.mjs), then the
+// page. The other two sample sites are seeded.
 //
-// One sample story: the counters tell the same days and the same policy version as the cases.
-// story() reads, and never types:
-//   - the window's end: `last_window` of the spec's AgentRunning example (the status strip's);
+// One sample story: the counters tell the same days, the same policy version and the same traffic
+// as the cases. story() reads, and never types:
 //   - the policy file and its version: the policy CASE-0217's recording carries, printed as YAML;
 //   - the version history: that version, the spec's published example before it, and the versions
 //     the replay of CASE-0214 publishes.
-// dashboard-data.mjs types the window and the version (the browser runs it and cannot read the
-// spec); story() throws when one of its constants disagrees with these sources, so a page is never
-// written with two stories in it. The sidebar's policy line and the top bar's range are written
-// here too (data-console="policy", data-console="window").
+// It throws when the module's recorded block is not what the sources give, or when the counters'
+// window (the recording's 24 hours) ends more than one five-minute window before the Warden's last
+// window (the spec's AgentRunning example), so a page is never written with two stories in it. The
+// sidebar's policy line and the top bar's range are written here too (data-console="policy",
+// data-console="window").
 //
 // The Cases view is built here and nowhere else, from three sources that are read, not retyped:
 //   - the inbox: the `inbox` example of listCases in spec/openapi.yaml, six rows, newest first;
@@ -26,24 +30,28 @@
 // The approval choices are the ones of the Slack approval message (scripts/docs.mjs APPROVAL).
 // A case in the inbox with no recording shows its inbox entry and no timeline.
 // The browser never renders this view: dashboard.js only shows one case at a time and filters rows.
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseYaml } from "./yaml.mjs";
 import { APPROVAL } from "./docs.mjs";
-import { AUTONOMY_LEVELS, STAGES, describeTest, policyLines, replayCase } from "../site/assets/caseloop.mjs";
-import { PATH_CLASSES, POLICY_PUBLISHED, POLICY_VERSION, REPLAY_BASE, SITES, WINDOW_END, WINDOW_LABEL, WINDOW_START, esc, fillStatic, fmt } from "../site/assets/dashboard-data.mjs";
+import { AUTONOMY_LEVELS, STAGES, WINDOW_SECONDS, describeTest, policyLines, replayCase } from "../site/assets/caseloop.mjs";
+import { CURRENT_CASE, fillRecorded, recordedFacts } from "./console-recorded.mjs";
+import { POLICY_VERSION, RECORDED, REPLAY_BASE, SITES, WINDOW_END, WINDOW_LABEL, WINDOW_START, esc, fillStatic, fmt } from "../site/assets/dashboard-data.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const PAGE = `${root}site/dashboard/index.html`;
+const MODULE = `${root}site/assets/dashboard-data.mjs`;
 const read = (p) => readFileSync(`${root}${p}`, "utf8");
 
 /* ---------- Sources ---------- */
 // The recorded cases, in the order the "recorded cases" line names them.
-export const RECORDED = ["case-0217", "case-0214", "case-0031"];
+export const RECORDINGS = ["case-0217", "case-0214", "case-0031"];
 // The case the page opens on, with or without JavaScript: the one every other page tells.
 export const DEFAULT_CASE = "CASE-0214";
-// The case whose recording carries the policy in force: the newest in the inbox, drafted against it.
-export const CURRENT_CASE = "CASE-0217";
+// The case whose recording carries the policy in force and the day the counters describe: the newest
+// in the inbox (scripts/console-recorded.mjs names it).
+export { CURRENT_CASE, fillRecorded, recordedFacts };
 // Words the inbox table of the plan gives a row beyond the fields of the spec's example
 // (MOCK_FIGURES.md lists them): what loosened in CASE-0216, and what opened CASE-0212.
 export const INBOX_NOTES = {
@@ -60,8 +68,11 @@ export function sources() {
   const example0214 = spec.components.examples.Case0214.value;
   // The version a person published by hand between the two recorded cases (putPolicy's example).
   const published = spec.paths["/v1/policy"].put.responses["201"].content["application/json"].examples.v15.value;
-  const replays = new Map(RECORDED.map((name) => {
-    const r = replayCase(JSON.parse(read(`site/assets/cases/${name}.json`)));
+  const recordings = new Map();
+  const replays = new Map(RECORDINGS.map((name) => {
+    const recording = JSON.parse(read(`site/assets/cases/${name}.json`));
+    const r = replayCase(recording);
+    recordings.set(r.case.id, recording);
     return [r.case.id, { ...r, file: name }];
   }));
   // A recorded case that is also in the inbox says the same thing in both places.
@@ -72,7 +83,7 @@ export function sources() {
       if ((r.case[k] ?? null) !== (row[k] ?? null)) throw new Error(`console: ${row.id} ${k} is ${JSON.stringify(row[k])} in the spec's inbox and ${JSON.stringify(r.case[k])} in its recording`);
     }
   }
-  return { inbox, agent, example0214, published, replays };
+  return { inbox, agent, example0214, published, replays, recordings };
 }
 
 /* ---------- Words ---------- */
@@ -379,13 +390,13 @@ export function story(S = sources()) {
     must(v.site === chain[k + 1].site, `policy v${v.version} and v${chain[k + 1].version} belong to different sites`);
     must(Date.parse(v.published_at) > Date.parse(chain[k + 1].published_at), `policy v${v.version} is dated before v${chain[k + 1].version}`);
   });
-  // What dashboard-data.mjs types, held against what was just read.
-  const end = Date.parse(S.agent.last_window);
-  must(end === WINDOW_END, `the counters' window ends ${new Date(WINDOW_END).toISOString()}, the Warden's last window is ${S.agent.last_window}`);
+  // What the counters run on: the recorded block of dashboard-data.mjs is the one these sources give.
+  must(same(recordedFacts(S), RECORDED), "the recorded block of site/assets/dashboard-data.mjs is not current: run node scripts/console.mjs");
   must(current.site === SITES[0].id, `the first sample site is ${SITES[0].id}, the recorded cases belong to ${current.site}`);
   must(current.version === POLICY_VERSION, `the counters are stamped policy v${POLICY_VERSION}, ${CURRENT_CASE} is drafted against v${current.version}`);
-  must(Date.parse(current.published_at) === POLICY_PUBLISHED, `policy v${current.version} is published ${current.published_at} in the recording, ${new Date(POLICY_PUBLISHED).toISOString()} in the counters`);
-  must(same(current.policy.path_classes.map((c) => [c.name, c.cost]), PATH_CLASSES.map((c) => [c.name, c.cost])), "the counters price path classes differently from the policy file");
+  // The counters cover the 24 hours the recording counted; the Warden's last window is the next one.
+  const behind = Date.parse(S.agent.last_window) - WINDOW_END;
+  must(behind >= 0 && behind <= WINDOW_SECONDS * 1000, `the counters' window ends ${new Date(WINDOW_END).toISOString()}, the Warden's last window is ${S.agent.last_window}: more than one five-minute window apart`);
   // The sample replay answer: which rules differ between the file in force and the base it names.
   const base = chain.find((v) => v.version === REPLAY_BASE.version)?.policy;
   must(base, `policy v${REPLAY_BASE.version} is in no recording`);
@@ -410,7 +421,7 @@ export function story(S = sources()) {
     more: cases[k] && known.has(cases[k]) ? ` · <a href="#${anchor(cases[k])}" data-case-link="${cases[k]}">${cases[k]}</a>` : "" })).join("")}</ol>`;
   return {
     version: current.version, published_at: current.published_at, site: current.site,
-    window: { from: new Date(WINDOW_START).toISOString().replace(".000Z", "Z"), to: S.agent.last_window },
+    window: { from: new Date(WINDOW_START).toISOString().replace(".000Z", "Z"), to: new Date(WINDOW_END).toISOString().replace(".000Z", "Z") },
     yaml: policyLines(current.policy).join("\n"), history, chain, cases,
     model: { rules: ai.map((r) => r.id), live: live.map((r) => r.id) },
     // Outside the views: the sidebar's policy line and the top bar's range.
@@ -439,11 +450,23 @@ export function renderConsole(html, S = sources()) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const check = process.argv.includes("--check");
+  // First the recorded block of the module the page is written with. This process has already loaded
+  // that module, so after writing the block it starts again to write the page from the new facts.
+  const S = sources();
+  const mod = readFileSync(MODULE, "utf8");
+  const nextMod = fillRecorded(mod, recordedFacts(S));
+  if (nextMod !== mod) {
+    if (check) { console.error("site/assets/dashboard-data.mjs: the recorded block is not current: run node scripts/console.mjs"); process.exit(1); }
+    writeFileSync(MODULE, nextMod);
+    console.log("site/assets/dashboard-data.mjs: recorded block written");
+    process.exit(spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" }).status ?? 1);
+  }
   const html = readFileSync(PAGE, "utf8");
-  const next = renderConsole(html);
-  if (process.argv.includes("--check")) {
+  const next = renderConsole(html, S);
+  if (check) {
     if (next !== html) { console.error("site/dashboard/index.html is not current: run node scripts/console.mjs"); process.exit(1); }
-    console.log("site/dashboard/index.html is current");
+    console.log("site/assets/dashboard-data.mjs and site/dashboard/index.html are current");
   } else {
     writeFileSync(PAGE, next);
     console.log(next === html ? "site/dashboard/index.html unchanged" : "site/dashboard/index.html written");

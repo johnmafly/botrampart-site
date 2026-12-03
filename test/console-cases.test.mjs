@@ -18,7 +18,7 @@ import { homedir } from "node:os";
 import { extname, join } from "node:path";
 import { parseYaml } from "../scripts/yaml.mjs";
 import { APPROVAL } from "../scripts/docs.mjs";
-import { ACTOR_NAMES, DEFAULT_CASE, RECORDED, renderConsole, rowText, sources } from "../scripts/console.mjs";
+import { ACTOR_NAMES, DEFAULT_CASE, RECORDINGS, renderConsole, rowText, sources } from "../scripts/console.mjs";
 import { STAGES, describeTest, replayCase } from "../site/assets/caseloop.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -38,7 +38,7 @@ const spec = parseYaml(src("spec/openapi.yaml"));
 const INBOX = spec.paths["/v1/cases"].get.responses["200"].content["application/json"].examples.inbox.value.cases;
 const AGENT = spec.components.examples.AgentRunning.value;
 const replay = (name) => replayCase(JSON.parse(src(`site/assets/cases/${name}.json`)));
-const REPLAYS = RECORDED.map(replay);
+const REPLAYS = RECORDINGS.map(replay);
 const page = built("dashboard");
 const cases = page.split("<!-- dash:cases -->")[1].split("<!-- /dash:cases -->")[0];
 const fileOf = (id) => {
@@ -198,7 +198,7 @@ for (const r of REPLAYS) {
     }
     assert.deepEqual([...file.matchAll(/data-indicator="([^"]+)"/g)].map((m) => m[1]), r.indicators.map((i) => `${i.kind}:${i.value}`));
     for (const cohort of r.agent.paused_cohorts) assert.ok(t.includes(`Unattended changes are paused for ${cohort} until a person looks.`));
-    assert.ok(file.includes(`<a href="/assets/cases/${RECORDED.find((x) => x.endsWith(id.slice(5)))}.json">its recording</a>`), "the file links its recording");
+    assert.ok(file.includes(`<a href="/assets/cases/${RECORDINGS.find((x) => x.endsWith(id.slice(5)))}.json">its recording</a>`), "the file links its recording");
     assert.ok(existsSync(join(dist, "assets", "cases", `case-${id.slice(5)}.json`)), "which the site serves");
   });
 }
@@ -286,7 +286,7 @@ test("CASE-0217 waits for a person: the choices are shown switched off, and noth
 
 test("the views that were there stay: Overview one click away, deep links, sample tags, the Warden by name", () => {
   for (const id of ["overview", "decisions", "policy", "agent", "benchmark", "settings"]) assert.match(page, new RegExp(`<!-- dash:${id} -->[\\s\\S]+<!-- /dash:${id} -->`), id);
-  assert.match(page, /<div class="kpis"><div class="kpi"><p class="kpi-k">Sessions<\/p><p class="kpi-v">55,342<\/p>/, "the counters are the ones the home page quotes");
+  assert.match(page, /<div class="kpis"><div class="kpi"><p class="kpi-k">Sessions<\/p><p class="kpi-v">22,400<\/p>/, "the counters are there, with the sessions CASE-0217's simulation replays");
   const js = src("site/assets/dashboard.js");
   assert.match(js, /location\.hash\.match\(\/\^#site=/, "#site= from sign-up still works");
   assert.match(page, /<p class="app-banner" role="note"><span class="pill sample-pill">Sample data · preview<\/span>/, "the banner stays");
@@ -409,7 +409,7 @@ test("in a browser: earlier views and deep links still work, and the sign-up lin
   assert.equal(await s.p.locator("[data-cases]").isVisible(), true, "the sample cases stand in for the first sample site, which the domain replaces");
   await s.p.locator('.side-nav a[href="#overview"]').click();
   await s.p.waitForFunction(() => document.querySelector(".view.on")?.id === "overview");
-  assert.equal(await s.p.locator("#overview .kpi-v").first().textContent(), "55,342", "and the counters are one click away");
+  assert.equal(await s.p.locator("#overview .kpi-v").first().textContent(), "22,400", "and the counters are one click away");
   assert.deepEqual(s.errors, []);
   await s.ctx.close();
 });
