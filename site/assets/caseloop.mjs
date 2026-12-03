@@ -348,7 +348,10 @@ const mintLimit = (limit, bucket) => (typeof limit === "number" ? limit : Number
  * `traffic.groups` are disjoint groups of sessions that behaved alike: their cohort, tier, whether
  * a login ID was attached, the units each spent per path class while in that cohort, the lowest
  * balance each reached, and the risk scorecard lines each matched. `traffic.mint` buckets network
- * keys by how many sessions they minted in 10 minutes. This is the same arithmetic over the same
+ * keys by how many sessions they minted in 10 minutes. `traffic.rule_matches` is a replay count,
+ * not a log of decisions: per rule in log mode, the sessions of the window that the rule's
+ * condition holds for under the answer the two detect windows agreed on. It is what the
+ * promote_rule simulation reads. This is the same arithmetic over the same
  * rollups that simulatePolicy runs in Core; the reference keeps it to what the typed changes need.
  */
 export function simulateChange(compiled, policy, traffic) {

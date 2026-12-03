@@ -102,7 +102,7 @@ Flags carry the operation's own parameters, under the same names: `br cases list
 ### Cases {#cases}
 
 ```shell op=listCases title="br cases list (sample data)"
-br cases list
+br cases list --limit 6
 
 CASE       OPENED        TYPE            STATE              VERDICT
 CASE-0217  19 Nov 03:10  attack          awaiting approval  none yet
@@ -118,6 +118,8 @@ CASE-0212  15 Nov 07:00  drift           open               none yet
 CASE-0198  12 Nov 14:05  attack          closed             worked
            slow scrape on /api/search · hosting networks
 ```
+
+`--limit 6` asks for the newest six. `--cursor` takes the `next` value from the JSON and reads the older cases.
 
 `br cases show` prints the case file as a timeline, one block per stage of [the loop](/docs/agent/#loop). CASE-0217 stops at Apply: login is outside the envelope, so the draft waits for a person.
 

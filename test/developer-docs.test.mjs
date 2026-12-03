@@ -270,6 +270,11 @@ test("mcp: every br command of the brief is listed with its operation and the cr
 test("mcp: each command's printed output is what the code prints for the spec's examples and the recordings", () => {
   const inbox = content("/v1/cases", "get", "200", "inbox").cases;
   assert.equal(terminal("mcp", "br cases list (sample data)").output, formatCases(inbox));
+  // The inbox example is one page of six with a cursor, so the command that prints it asks for six.
+  const page = spec.paths["/v1/cases"].get.responses["200"].content["application/json"].examples.inbox;
+  assert.equal(typeof page.value.next, "string");
+  assert.equal(terminal("mcp", "br cases list (sample data)").command, `br cases list --limit ${/limit=(\d+)/.exec(page.summary)[1]}`);
+  assert.match(section("mcp", "cases"), /`--cursor` takes the `next` value from the JSON and reads the older cases\./);
   // br cases show prints the timeline at the CLI's 72 columns; npm run replay keeps its own 96.
   assert.equal(terminal("mcp", "br cases show CASE-0217").output, formatTimeline(r17, { width: 72 }));
   assert.equal(terminal("mcp", "br changes show (sample data)").output, formatChanges([r17.change]));

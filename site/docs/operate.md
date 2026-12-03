@@ -68,8 +68,9 @@ A visitor who meets a challenge sees a reference such as `BR-9Q2X`. When support
 Support     @BotRampart a customer quotes BR-9Q2X. Why were they challenged?
 
 BotRampart  Rule risk-5, policy v15. The browser reported its automation flag (+4), and the
-            session made 34 requests with no pointer, touch or key input (+2): risk 6. It was
-            asked for the human check and has not passed it.
+            session changed network five times in the hour (+2): risk 6. Its 34 requests came
+            with pointer and key input, which this rule does not read. It was asked for the
+            human check and has not passed it.
             query explain_decision · 4 rows · window 16:16–16:21 · policy v15
 ```
 

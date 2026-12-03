@@ -249,7 +249,7 @@ The architecture design and the user guide reuse the same made-up case, CASE-021
 | Page | Figure | What it stands for | Selector | Source file:line |
 | --- | --- | --- | --- | --- |
 | `/docs/operate/` | CASE-0214 as a case file and its approval message | the same components as `/docs/cases/` and `/docs/autonomy/` | `figure.casefile[data-mock]`, `figure.approval[data-mock]` | `site/assets/cases/case-0214.json` (replayed), `APPROVAL` in `scripts/docs.mjs` |
-| `/docs/operate/` | BR-9Q2X: rule `risk-5`, policy v15, +4 and +2, risk 6, 34 requests, 4 rows, window 16:16–16:21 (17 Nov, the day CASE-0216 opens); filed as CASE-0216 | the Slack answer by reference, beside "Sample conversation. Session BR-9Q2X is made up to show the format." | the code block under `#why` | `site/docs/operate.md` (`#why`), the same conversation as `site/index.html` |
+| `/docs/operate/` | BR-9Q2X: rule `risk-5`, policy v15, +4 and +2 (the automation flag, five network changes in the hour), risk 6, 34 requests with pointer and key input, 4 rows, window 16:16–16:21 (17 Nov, the day CASE-0216 opens); filed as CASE-0216 | the Slack answer by reference, beside "Sample conversation. Session BR-9Q2X is made up to show the format." | the code block under `#why` | `site/docs/operate.md` (`#why`), the same conversation as `site/index.html` |
 | `/docs/operate/` | `chg_0214_1`, CASE-0031 | ids in the CLI samples | code samples | `site/docs/operate.md` |
 | `/docs/architecture/` | v13 published 10:12 by core-workflow, approver mk via slack, expires 11:12; v14 published 11:12, reverts v13, reason expiry; run `w_8831` | what the workflow run of CASE-0214 left on the policy versions, in a block titled "(sample data)" | the code block under `#workflow` | `site/docs/architecture.md` (`#workflow`); `versions` of the replay |
 | `/docs/architecture/` | `a_01JD7K`, CASE-0214, `chg_0214_1`, diff +6 −0, v12 → v13 → v14, `cases/2026/11/16/CASE-0214.json` | the case data flow diagram, annotated and captioned "sample data" | `#case-flow figure.diagram` | `site/assets/docs/warden-case-flow.svg` |
@@ -292,7 +292,7 @@ The first-screen console and the gate that the "First screen and top bar (2026-1
 | `/` | Slack: 10:07 drafted · Approve for 60 min · 10:12 approved · 10:27 published as policy v13 | the approval message in Slack, the same case | `#stage-apply .slk`, `#work .w-slack` | site/index.html |
 | `/`, `/agent/` | pull request: +6 −0 · compiles against policy v12 · last 24 hours: 1.9% of sessions, 0 signed-in · expires 60 minutes after merge | the same change as a pull request on the policy file | `.w-pr .art`, `.if-pr .art` | site/index.html, site/agent/index.html |
 | `/`, `/agent/` | CASE-0217 · CASE-0216 · BR-9Q2X · rule risk-5 · CASE-0215 · checkout traffic x4 · CASE-0214 · 22 min · CASE-0212 · 30 days · CASE-0198 | the console's case inbox, newest first | `.inbox`, `.cases-t` | site/index.html, site/agent/index.html |
-| `/agent/` | BR-9Q2X · 16:40 · challenged at 16:21 · risk-5 · policy v15 · (+4) · 34 requests · (+2) · risk 6 · 4 rows · window 16:16–16:21 · CASE-0216 | the Slack answer for BR-9Q2X, now filed as CASE-0216 | `.if-slack .art` | site/agent/index.html |
+| `/agent/` | BR-9Q2X · 16:40 · challenged at 16:21 · risk-5 · policy v15 · (+4) · five network changes in the hour (+2) · risk 6 · 34 requests with pointer and key input · 4 rows · window 16:16–16:21 · CASE-0216 | the Slack answer for BR-9Q2X, now filed as CASE-0216 | `.if-slack .art` | site/agent/index.html |
 
 ### The Warden benchmark
 
