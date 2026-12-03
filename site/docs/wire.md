@@ -81,9 +81,9 @@ The SDK is kept light so it never slows your app: it holds each live session's b
 POST https://core.internal:8787/v1/sync
 Authorization: Bearer <instance key>
 
-{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823500,
+{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823300,
   "sessions": [{ "sid": "7c1e09a4b2d3", "path_class": "search", "n": 41, "cost": 205, "tier": 1, "credits": 12 }],
-  "events": [{ "ts": 1794823561, "type": "decision", "ref": "BR-7F3K2Q", "action": "challenge", "tier": "human", "rule": "over-budget" }] }
+  "events": [{ "ts": 1794823361, "type": "decision", "ref": "BR-7F3K2Q", "action": "challenge", "tier": "human", "rule": "over-budget" }] }
 
 200 OK
 { "policy": null, "directives": [], "revoked": ["a41b77c2d9e0"], "next_sync_ms": 5000 }
@@ -238,7 +238,7 @@ proxy_hide_header BR-Decision;
 curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
   "https://core.internal:8787/v1/decisions/BR-7F3K2Q"
 
-{ "ref": "BR-7F3K2Q", "ts": "2026-11-16T10:12:41Z", "action": "challenge", "tier": "human",
+{ "ref": "BR-7F3K2Q", "ts": "2026-11-16T10:02:41Z", "action": "challenge", "tier": "human",
   "rule_id": "over-budget", "policy_version": 12, "credits": 3, "cost": 5, "path_class": "search" }
 ```
 

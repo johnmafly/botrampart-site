@@ -110,9 +110,9 @@ The only regular conversation between your app and Core. Each instance posts cou
 ```http op=syncInstance cap="One sync exchange"
 POST /v1/sync
 Authorization: Bearer <instance key>
-{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823500,
+{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823300,
   "sessions": [ { "sid": "7c1e09a4b2d3", "path_class": "search", "n": 41, "cost": 205, "s2xx": 40, "s4xx": 1, "tier": 1, "credits": 12 } ],
-  "events":   [ { "ts": 1794823561, "type": "decision", "ref": "BR-7F3K2Q", "action": "challenge", "tier": "human", "rule": "over-budget" } ],
+  "events":   [ { "ts": 1794823361, "type": "decision", "ref": "BR-7F3K2Q", "action": "challenge", "tier": "human", "rule": "over-budget" } ],
   "mint":     [ { "key": "prefix:203.0.113.0/24", "n": 14 } ] }
 
 200 OK

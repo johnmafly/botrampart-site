@@ -128,7 +128,7 @@ on challenge passed(session, tier):
           <pre><code data-op="getDecision">curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
   "https://core.internal:8787/v1/decisions/BR-7F3K2Q?include=answer"
 
-{ "ref": "BR-7F3K2Q", "ts": "2026-11-16T10:12:41Z", "action": "challenge", "tier": "human",
+{ "ref": "BR-7F3K2Q", "ts": "2026-11-16T10:02:41Z", "action": "challenge", "tier": "human",
   "rule_id": "over-budget", "policy_version": 12, "risk_score": 1,
   "credits": 3, "cost": 5, "path_class": "search", "ai_answer_id": null }</code></pre>
           <p>An agent with read-only access to the same log answers in Slack, in the console or by email. Named queries cover the common questions, read-only SQL covers the rest, and it attaches the query and rows to every answer. It suggests policy changes as a diff with a simulation, and a person approves each one. That separation matters, because stored log text can carry instructions aimed at a model: injected log entries steered LLM log analysis up to 88.2% of the time in one 2026 study.{{c:loginject}}</p>
