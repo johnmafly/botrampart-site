@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @head | The Warden: the agent that runs BotRampart | One agent, four jobs: the Warden works each attack as a case, drafts the fix, and code tests, ships, checks and reverts it when you say yes. -->
+    <link rel="stylesheet" href="/assets/agent.css">
+  </head>
+  <body class="agent-page">
+    <!-- @header -->
+    <main id="main">
+      <div class="page-head ph">
+        <div class="wrap ph-grid">
+          <div class="ph-copy">
+            <p class="label">The Warden · BotRampart's agent</p>
+            <h1>The Warden runs your bot defense. <span class="tt">Every move has a receipt and an undo.</span></h1>
+            <p class="lede">It works each attack as a case: it investigates and drafts the fix, and code tests, ships, checks and reverts it when you say yes.</p>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="#case">Read a case file <span class="arrow" aria-hidden="true">↓</span></a>
+              <a class="btn btn-ghost" href="/docs/agent/">The Warden in the docs</a>
+            </div>
+          </div>
+          <aside class="ph-facts" aria-label="The Warden at a glance">
+            <p class="ph-k">The Warden at a glance</p>
+            <dl>
+              <div><dt>Default</dt><dd>L1 Approve: it drafts, you approve</dd></div>
+              <div><dt>Works in</dt><dd>2 of the 6 stages; code runs the other 4</dd></div>
+              <div><dt>Holds</dt><dd>a read-only key, no write credential</dd></div>
+              <div><dt>Model</dt><dd>your key, or a local model</dd></div>
+              <div><dt>Off switch</dt><dd><code>br agent pause</code></dd></div>
+            </dl>
+            <p class="ph-note">The model never blocks or allows a client.</p>
+          </aside>
+        </div>
+      </div>
+
+      <section class="sec" id="jobs" aria-labelledby="jobs-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">What it does</p>
+            <h2 id="jobs-h">One agent, four jobs. <span class="tt">It runs the defense. It does not assist with it.</span></h2>
+          </div>
+          <ol class="cells c4 jobs">
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">01</span> Install <span class="pill">day 0</span></p>
+              <h3>It installs itself.</h3>
+              <p>Reads your stack, prices your routes into path classes, writes the install plan and the first policy file, and starts in observe mode.</p>
+              <p class="job-on"><b>Runs on</b> <a href="/autoinstall/">Autoinstall</a>, one prompt to your coding agent</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">02</span> Learn <span class="pill">days 1 to 14</span></p>
+              <h3>It learns your traffic before it acts.</h3>
+              <p>Builds baselines per cohort. Works every case in shadow and reports what it would have done, so thresholds and trust are set on real traffic first.</p>
+              <p class="job-on"><b>Runs on</b> observe mode, log rules, shadow mode</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">03</span> Defend <span class="pill">always</span></p>
+              <h3>It works every attack as a case.</h3>
+              <p>Detect, investigate, draft, apply, verify, roll back. One case per attack, with the finding, the tested change and the verdict in one file.</p>
+              <p class="job-on"><b>Runs on</b> the five-minute loop, nine tools, simulation, Core's workflow</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">04</span> Explain and tune <span class="pill">on demand · weekly</span></p>
+              <h3>It answers why, and tidies up.</h3>
+              <p>Answers “why was this person challenged” by reference. Sends a weekly pass: rules that never fire, rules ready to enforce, changes that expired and are worth keeping.</p>
+              <p class="job-on"><b>Runs on</b> the decision log in your bucket</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="sec" id="case" aria-labelledby="case-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">The case file</p>
+            <h2 id="case-h">Every case is a file. <span class="tt">Check its work without asking us.</span></h2>
+            <p>A case is one incident from first sign to close, with a stable id a person can paste anywhere, the way a visitor already quotes <code>BR-9Q2X</code>. It holds the queries, the rows, the model's answer, the simulated effect, the policy version and who approved.</p>
+          </div>
+          <figure class="ui casefile cf-full" data-mock aria-labelledby="cff-cap">
+            <div class="ui-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-path">console · cases<span class="ui-path-x"> · CASE-0214</span></span><span class="ui-tag">Sample data</span></div>
+            <div class="cf-head">
+              <p class="cf-id">CASE-0214</p>
+              <p class="cf-title">slow scrape on /api/search · hosting networks</p>
+              <p class="cf-state"><span class="pill">closed</span><span class="pill good">contained</span><span class="pill">22 min</span></p>
+            </div>
+            <dl class="cf-meta">
+              <div><dt>Type</dt><dd>attack</dd></div>
+              <div><dt>Classified</dt><dd>attack</dd></div>
+              <div><dt>Cohort</dt><dd><code>new-sessions/hosting</code></dd></div>
+              <div><dt>Path class</dt><dd><code>search</code></dd></div>
+              <div><dt>Policy</dt><dd>v12 → v13 → v14</dd></div>
+              <div><dt>Verdict</dt><dd><span class="pill good">worked</span></dd></div>
+            </dl>
+            <div class="cf-body">
+              <ol class="cf-log">
+                <li class="cf-row a-code-model">
+                  <p class="cf-sh"><time>10:05</time><b>Detect</b></p>
+                  <p class="cf-who"><span class="who who-code">code</span><span class="who who-model">decision model</span></p>
+                  <p class="cf-st">Search spend from new sessions on hosting networks is six times its baseline for a second window. The decision model answers: automated, content scraping.</p>
+                  <p class="cf-ev">state_5m 10:00, 10:05 · answer a_01JD7K · bands cost_vs_baseline x6_plus</p>
+                </li>
+                <li class="cf-row a-model">
+                  <p class="cf-sh"><time>10:06</time><b>Investigate</b></p>
+                  <p class="cf-who"><span class="who who-model">the Warden</span><span class="who-note">read-only</span></p>
+                  <p class="cf-st">412 sessions, each under budget, 38 searches apiece, no pointer or key input, two TLS families. Same networks appeared in CASE-0198. Signed-in sessions unaffected.</p>
+                  <p class="cf-ev">4 named queries · 1,930 rows · window 09:35 to 10:05</p>
+                </li>
+                <li class="cf-row a-model-code">
+                  <p class="cf-sh"><time>10:07</time><b>Draft</b></p>
+                  <p class="cf-who"><span class="who who-model">the Warden</span><span class="who who-code">code</span></p>
+                  <p class="cf-st">Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in.</p>
+                  <p class="cf-ev">diff +6 −0 against policy v12 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt</p>
+                </li>
+                <li class="cf-row a-you">
+                  <p class="cf-sh"><time>10:12</time><b>Apply</b></p>
+                  <p class="cf-who"><span class="who who-you">you</span><span class="who-note">or your envelope</span></p>
+                  <p class="cf-st">Approved by MK in Slack. Published as policy v13 with a 60-minute expiry.</p>
+                  <p class="cf-ev">approver mk@ · workflow w_8831</p>
+                </li>
+                <li class="cf-row a-code">
+                  <p class="cf-sh"><time>10:27</time><b>Verify</b></p>
+                  <p class="cf-who"><span class="who who-code">code</span></p>
+                  <p class="cf-st">Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference.</p>
+                  <p class="cf-ev">success met · harm test clear</p>
+                </li>
+                <li class="cf-row a-code">
+                  <p class="cf-sh"><time>11:12</time><b>Roll back</b></p>
+                  <p class="cf-who"><span class="who who-code">code</span><span class="who-note">automatic</span></p>
+                  <p class="cf-st">Expiry reached; v13's change reverted as v14. Spend stayed at baseline for three more windows. Case closed; networks saved as indicators.</p>
+                </li>
+              </ol>
+              <div class="cf-side">
+                <div class="cf-panel">
+                  <p class="cf-pk">The change</p>
+                  <dl class="art-kv">
+                    <div><dt>change</dt><dd><code>lower_cohort_budget</code></dd></div>
+                    <div><dt>path class</dt><dd><code>search</code></dd></div>
+                    <div><dt>cohort</dt><dd><code>new-sessions/hosting</code></dd></div>
+                    <div><dt>expires</dt><dd><code>60m</code></dd></div>
+                  </dl>
+                  <p class="cf-diff-h"><span>botrampart.policy.yaml · against v12</span><span class="art-diff"><b class="add">+6</b> <b class="del">−0</b></span></p>
+                  <ol class="cf-diff" aria-label="The six added lines">
+                    <li>overrides:</li>
+                    <li>  - change: chg_0214_1</li>
+                    <li>    cohort: new-sessions/hosting</li>
+                    <li>    path_class: search</li>
+                    <li>    budget_factor: 0.5</li>
+                    <li>    expires: 60m</li>
+                  </ol>
+                </div>
+                <div class="cf-panel">
+                  <p class="cf-pk">Tests, stated before the change</p>
+                  <dl class="art-kv">
+                    <div><dt>simulated</dt><dd>last 24 hours: <b>1.9%</b> of sessions affected, <b>0</b> signed-in</dd></div>
+                    <div><dt>success</dt><dd>cohort spend back under x2 <span class="pill good">met</span></dd></div>
+                    <div><dt>harm</dt><dd>human-check pass rate −2 pt <span class="pill good">clear</span></dd></div>
+                  </dl>
+                </div>
+                <div class="cf-panel">
+                  <p class="cf-pk">Approval and expiry</p>
+                  <dl class="art-kv">
+                    <div><dt>approver</dt><dd>MK, in Slack, at 10:12</dd></div>
+                    <div><dt>workflow</dt><dd><code>w_8831</code> <span class="who-note">the only writer</span></dd></div>
+                    <div><dt>reverted</dt><dd>11:12, at expiry, as policy v14</dd></div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+            <figcaption id="cff-cap" class="ui-cap">The whole file for one case. Sample figures for the private preview: CASE-0214 is made up to show the format, and it is the same case in the console and in the reference replay. <a href="/docs/cases/">How to read a case</a>.</figcaption>
+          </figure>
+
+          <h3 class="sub-h" id="opens">What opens a case</h3>
+          <ul class="cells c4">
+            <li class="cell">
+              <p class="cell-k">Attack</p>
+              <p>The five-minute loop agrees with itself across two windows, or the tripwire fires. The loop's own directives still act within the hour; the case is where the durable fix comes from.</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k">False positive</p>
+              <p>A visitor's reference is quoted in Slack or support, or the pass rate for established and signed-in sessions drops. Here the Warden argues for a person, against its own policy.</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k">Drift</p>
+              <p>Found by the weekly pass: a rule that never fires, a log rule with a steady hit rate, a baseline that moved, a route with no path class.</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k">Question</p>
+              <p>A person asks. The answer is filed as a case, so it can be found again.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="sec" id="loop" aria-labelledby="loop-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">The loop</p>
+            <h2 id="loop-h">Six stages. The Warden works in two. <span class="tt">Code runs the other four, including every step that touches traffic.</span></h2>
+          </div>
+          <nav class="loop-map loop-row" aria-label="The six stages">
+            <ol>
+              <li class="lm a-code-model"><a href="#st-detect"><span class="lm-n">01</span><b>Detect</b><span class="lm-who"><span class="who who-code">code</span><span class="who who-model">model</span></span><span class="lm-note">every 5 minutes</span></a></li>
+              <li class="lm a-model"><a href="#st-investigate"><span class="lm-n">02</span><b>Investigate</b><span class="lm-who"><span class="who who-model">the Warden</span></span><span class="lm-note">read-only key</span></a></li>
+              <li class="lm a-model-code"><a href="#st-draft"><span class="lm-n">03</span><b>Draft</b><span class="lm-who"><span class="who who-model">the Warden</span><span class="who who-code">code</span></span><span class="lm-note">typed · simulated</span></a></li>
+              <li class="lm a-you"><a href="#st-apply"><span class="lm-n">04</span><b>Apply</b><span class="lm-who"><span class="who who-you">you</span></span><span class="lm-note">or your envelope</span></a></li>
+              <li class="lm a-code"><a href="#st-verify"><span class="lm-n">05</span><b>Verify</b><span class="lm-who"><span class="who who-code">code</span></span><span class="lm-note">arithmetic on the log</span></a></li>
+              <li class="lm a-code"><a href="#st-rollback"><span class="lm-n">06</span><b>Roll back</b><span class="lm-who"><span class="who who-code">code</span></span><span class="lm-note">automatic</span></a></li>
+            </ol>
+          </nav>
+          <p class="lm-retry"><span aria-hidden="true">→</span> Did not work, or only partly: back to the evidence for another draft.</p>
+
+          <table class="stg">
+            <caption class="visually-hidden">The six stages: what happens, what each leaves behind and its guardrail</caption>
+            <thead>
+              <tr><th scope="col">Stage</th><th scope="col">What happens</th><th scope="col">Leaves behind</th><th scope="col">Guardrail</th></tr>
+            </thead>
+            <tbody>
+              <tr id="st-detect">
+                <th scope="row"><span class="stg-n">01</span> Detect <span class="stg-who"><span class="who who-code">code</span><span class="who who-model">model</span></span></th>
+                <td data-label="What happens">The SDK, mint buckets and the tripwire act per request. Every five minutes Core bands the window and asks the decision model its four typed questions. When two windows agree, a visitor's reference is quoted, or a harm signal trips, a case opens.</td>
+                <td data-label="Leaves behind">A case with its type, cohort, bands, state and answer ids.</td>
+                <td data-label="Guardrail">One open case per cohort and intent, so an attack is one case, not five hundred alerts. A daily cap on cases.</td>
+              </tr>
+              <tr id="st-investigate">
+                <th scope="row"><span class="stg-n">02</span> Investigate <span class="stg-who"><span class="who who-model">the Warden</span></span></th>
+                <td data-label="What happens">The Warden runs a fixed playbook for the case type: load the state, run named queries, compare with baseline, look up earlier cases with the same networks or TLS family, then classify: attack, organic spike, false positive or inconclusive.</td>
+                <td data-label="Leaves behind">Findings on the case, each with its query, row count and window. Indicators for later lookup.</td>
+                <td data-label="Guardrail">A read-only key scoped to the log. Named queries before SQL. Caps on tool calls, tokens and time; a case that hits a cap goes to a person as inconclusive.</td>
+              </tr>
+              <tr id="st-draft">
+                <th scope="row"><span class="stg-n">03</span> Draft <span class="stg-who"><span class="who who-model">the Warden</span><span class="who who-code">code</span></span></th>
+                <td data-label="What happens">The Warden picks from a typed list of changes and fills in the parameters. Core compiles it, simulates it on the last 24 hours and attaches the result. The draft states its success test, its harm test and its expiry before anyone sees it.</td>
+                <td data-label="Leaves behind">A change: diff, reason, evidence links, simulated effect, tests, expiry.</td>
+                <td data-label="Guardrail">A change that does not compile, or whose simulation touches more sessions than the limit, never reaches a person. “Do nothing” is a valid draft, and it is recorded.</td>
+              </tr>
+              <tr id="st-apply">
+                <th scope="row"><span class="stg-n">04</span> Apply <span class="stg-who"><span class="who who-you">you</span></span></th>
+                <td data-label="What happens">At L1 a named person approves in Slack, the console or a pull request, choosing temporary or permanent. At L2 Core checks the change against the envelope and applies it if it fits. Either way Core's workflow publishes a new policy version in steps: log, a share of the cohort, then enforce.</td>
+                <td data-label="Leaves behind">A policy version whose approver is a person or an envelope rule.</td>
+                <td data-label="Guardrail">The Warden has no write credential. Changes outside the typed list always need a person. No answer means no change.</td>
+              </tr>
+              <tr id="st-verify">
+                <th scope="row"><span class="stg-n">05</span> Verify <span class="stg-who"><span class="who who-code">code</span></span></th>
+                <td data-label="What happens">After a set number of windows Core evaluates the two tests the change declared: did the cohort come back toward baseline, and did people get hurt (human-check pass rate, challenges shown to signed-in sessions, complaints by reference, completions on priced paths).</td>
+                <td data-label="Leaves behind">A verdict on the case: worked, partly, no effect or harmful.</td>
+                <td data-label="Guardrail">The comparison is arithmetic over the log, not a model's opinion. The Warden only writes the sentence that reports it.</td>
+              </tr>
+              <tr id="st-rollback">
+                <th scope="row"><span class="stg-n">06</span> Roll back <span class="stg-who"><span class="who who-code">code</span></span></th>
+                <td data-label="What happens">Automatic on a failed harm test, on expiry, or on one word from a person in Slack. Rolling back takes that one change out and publishes the result as the next version. The case closes with a verdict and a short note.</td>
+                <td data-label="Leaves behind">A closed case; the reverting policy version.</td>
+                <td data-label="Guardrail">A harmful verdict pauses unattended changes for that cohort until a person looks. A fix that recurs three times becomes a draft to make it permanent.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="int-links"><a href="/#loop">See the loop stepped through one case</a> · <a href="/docs/verify/">Verify and roll back</a> · <a href="/docs/playbooks/">Playbooks</a></p>
+        </div>
+      </section>
+
+      <section class="sec" id="ladder" aria-labelledby="ladder-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">Who decides</p>
+            <h2 id="ladder-h">Autonomy is a ladder. <span class="tt">You pick the rung, per change type.</span></h2>
+            <p>Every install starts read-only. The default asks a person for every change. Unattended action is opt-in, inside an envelope you wrote, temporary and self-reverting.</p>
+          </div>
+          <ol class="cells c3 lad" aria-label="The autonomy ladder">
+            <li class="cell lvl l0">
+              <p class="lvl-k"><span class="lvl-n">L0</span> every install starts here</p>
+              <h3>Explain</h3>
+              <p>Read-only. It answers questions, works every case in shadow and reports what it would have done. It changes nothing.</p>
+            </li>
+            <li class="cell lvl l1">
+              <p class="lvl-k"><span class="lvl-n">L1</span> <span class="pill good">default</span></p>
+              <h3>Approve</h3>
+              <p>The Warden drafts each change with its simulation; a named person approves in Slack, the console or a pull request on the policy file. Nothing the Warden wrote reaches traffic without a person. If nobody answers, nothing applies and the standing rules carry on.</p>
+            </li>
+            <li class="cell lvl l2">
+              <p class="lvl-k"><span class="lvl-n">L2</span> <span class="pill">opt-in · off until you turn it on</span></p>
+              <h3>Envelope</h3>
+              <p>The Warden's draft is applied without waiting, only if it fits limits you wrote: which changes, which path classes, how many sessions, for how long. Always temporary, always self-reverting, always reported. Login and checkout always need a person.</p>
+            </li>
+          </ol>
+          <p class="lad-top">No rung above it. A temporary change that keeps proving itself becomes a draft to make it permanent, and a person approves that.</p>
+
+          <div class="env">
+            <div class="env-code">
+              <h3 class="sub-h" id="envelope">The envelope is a block in the policy file</h3>
+              <p class="muted">The limits on unattended action live in the same versioned file as the rules. Changing them is a reviewed, simulated, reversible policy change, and one the Warden may not make.</p>
+              <p class="code-cap"><span>botrampart.policy.yaml · autonomy</span></p>
+              <pre><code><span class="k">autonomy:</span>
+  level: approve                <span class="d"># explain | approve | envelope</span>
+  approvers: [mk, ops-oncall]   <span class="d"># who may say yes</span>
+  envelope:                     <span class="d"># read only when level is envelope</span>
+    allow:
+      - change: lower_cohort_budget
+        path_classes: [search, general]
+        max_sessions_affected: 5%   <span class="d"># from the simulation, last 24 h</span>
+        max_signed_in_affected: 0
+        expires: 60m
+      - change: raise_tier
+        to: pow                 <span class="d"># a visible human check always needs a person</span>
+        expires: 30m
+    never: [login, checkout]    <span class="d"># path classes that always need a person</span>
+    verify:
+      after_windows: 3
+      revert_if:
+        - <span class="s">"human_check.pass_rate &lt; baseline - 2pt"</span>
+        - <span class="s">"signed_in.challenged_share &gt; 0.5%"</span>
+    limits: { cases_per_day: 20, model_usd_per_month: 40 }</code></pre>
+            </div>
+            <div class="env-list">
+              <h3 class="sub-h" id="changes">The typed list of changes</h3>
+              <p class="muted">The Warden drafts from this list and nothing else. Core compiles and simulates each one; no model output is executed as written.</p>
+              <table class="chg">
+                <caption class="visually-hidden">The typed changes, and whether each may be applied unattended at L2</caption>
+                <thead><tr><th scope="col">Change</th><th scope="col">Unattended at L2</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><code>add_rule</code> <span class="chg-n">in log mode</span></th><td><span class="pill good">yes</span> acts on nothing; gathers evidence</td></tr>
+                  <tr><th scope="row"><code>set_path_cost</code> <span class="chg-n">raise only</span></th><td><span class="pill good">yes, with expiry</span> lowering a cost needs a person</td></tr>
+                  <tr><th scope="row"><code>lower_cohort_budget</code></th><td><span class="pill good">yes, with expiry</span></td></tr>
+                  <tr><th scope="row"><code>raise_tier</code> <span class="chg-n">for a cohort</span></th><td><span class="pill good">to proof-of-work only</span> a visible check needs a person</td></tr>
+                  <tr><th scope="row"><code>promote_rule</code> <span class="chg-n">log to enforce</span></th><td><span class="pill wait">a person</span> permanent</td></tr>
+                  <tr><th scope="row"><code>set_risk_weight</code> <code>set_mint_limit</code></th><td><span class="pill wait">a person</span> changes who looks suspicious site-wide</td></tr>
+                  <tr><th scope="row">Anything else, as a free diff</th><td><span class="pill wait">a person</span> reads the whole diff</td></tr>
+                  <tr><th scope="row">Block or allow a client, delete a rule, keys, privacy modes, the envelope</th><td><span class="pill bad">never drafted</span> outside its vocabulary</td></tr>
+                </tbody>
+              </table>
+              <p class="int-links"><a href="/docs/autonomy/">Autonomy and the envelope</a> · <a href="/docs/changes/">Changes and the change list</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="rules" aria-labelledby="rules-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">Trust</p>
+            <h2 id="rules-h">Seven rules. <span class="tt">They are why it is safe to leave running.</span></h2>
+          </div>
+          <ol class="cells c4 rules">
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">1</span></p>
+              <h3>The model plans; code executes.</h3>
+              <p>The Warden holds a read-only key. Publishing a policy is done by Core's workflow with a separate credential, from a typed change the code has compiled and simulated. No model output is ever executed as written.</p>
+              <p class="rule-a">read-only key · no write credential</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">2</span></p>
+              <h3>Never in the request path.</h3>
+              <p>The SDK decides in microseconds with no network call. The Warden works beside traffic, on five-minute state.</p>
+              <p class="rule-a">no network call per request</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">3</span></p>
+              <h3>A short list of things it may do alone.</h3>
+              <p>Unattended: raise a path's price, lower a cohort's budget, raise a challenge tier for a cohort, add a rule in log mode. Never: block or allow a client, delete a rule, touch keys, change signal or privacy modes, edit its own envelope.</p>
+              <p class="rule-a">prices and budgets, never verdicts</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">4</span></p>
+              <h3>Simulated before, verified after.</h3>
+              <p>Every change states its success test and its harm test before it is applied, and the same code checks both afterwards.</p>
+              <p class="rule-a">last 24 hours · your traffic</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">5</span></p>
+              <h3>Everything unattended expires.</h3>
+              <p>A change the Warden applied alone has a time limit and reverts unless a person keeps it.</p>
+              <p class="rule-a">expires · reverts by itself</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">6</span></p>
+              <h3>Closed inputs.</h3>
+              <p>The model sees bands, hashes and class names, never text a visitor typed. Injected log entries steered LLM log analysis up to 88.2% of the time in one 2026 study.{{c:loginject}}</p>
+              <p class="rule-a">bands · hashes · class names</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">7</span></p>
+              <h3>An off switch that leaves you defended.</h3>
+              <p>Pause the Warden from Slack or the CLI. Investigations in flight are cancelled and nothing is applied unattended. Drafts already waiting for a person stay where they are, and applied temporary changes still expire and revert on time. Budgets, the challenge ladder and the policy file keep working.</p>
+              <p class="rule-a">br agent pause</p>
+            </li>
+            <li class="cell rules-say">
+              <p class="say">The model plans. Code executes. You approve.</p>
+              <p class="say tt">It can raise a bot's price. It cannot lock a person out.</p>
+              <p class="cell-more"><a class="more" href="/docs/agent-security/">Agent threat model <span aria-hidden="true">→</span></a></p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="sec" id="interfaces" aria-labelledby="if-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">Interfaces</p>
+            <h2 id="if-h">Slack first. <span class="tt">Then the console, a pull request, MCP and the CLI.</span></h2>
+            <p>One case, five ways in. Approval stays with a person on every one of them.</p>
+          </div>
+          <ul class="cells ifs">
+            <li class="cell if-slack">
+              <p class="cell-k">Slack</p>
+              <h3><a class="cell-link" href="/docs/operate/">Ask why. Say yes. Say revert.</a></h3>
+              <p class="cell-s">An app you create in your own workspace. It answers by reference, posts each drafted change, and reverts on one word.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>#support · Slack</span><span class="ui-tag">Sample data</span></p>
+                <div class="slk">
+                  <div class="avatar" aria-hidden="true">MK</div>
+                  <div class="slk-b">
+                    <p class="slk-n">Support <span class="slk-t">10:31</span></p>
+                    <p>@BotRampart a customer quotes BR-9Q2X. Why were they challenged at 10:12?</p>
+                  </div>
+                </div>
+                <div class="slk">
+                  <div class="avatar bot" aria-hidden="true">BR</div>
+                  <div class="slk-b">
+                    <p class="slk-n">BotRampart <span class="slk-app">APP</span> <span class="slk-t">10:31</span></p>
+                    <p>Rule <code>risk-5</code>, policy v12. The browser reported its automation flag (+4), and the session made 34 requests with no pointer, touch or key input (+2): risk 6. It was asked for the human check and has not passed it. No other session from that network was challenged in the hour.</p>
+                    <p class="slk-cite">query explain_decision · 4 rows · window 10:07–10:12 · policy v12 · filed as CASE-0216</p>
+                  </div>
+                </div>
+                <p class="art-f">Sample conversation. Session BR-9Q2X is made up to show the format.</p>
+              </div>
+            </li>
+            <li class="cell if-pr">
+              <p class="cell-k">Pull request</p>
+              <h3><a class="cell-link" href="/docs/changes/">Review it like code.</a></h3>
+              <p class="cell-s">Every change is also a pull request on the policy file. The simulation is a check; merging is the approval.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>botrampart.policy.yaml</span><span class="art-diff"><b class="add">+6</b> <b class="del">−0</b></span></p>
+                <ol class="cf-diff" aria-label="The six added lines">
+                  <li>overrides:</li>
+                  <li>  - change: chg_0214_1</li>
+                  <li>    cohort: new-sessions/hosting</li>
+                  <li>    path_class: search</li>
+                  <li>    budget_factor: 0.5</li>
+                  <li>    expires: 60m</li>
+                </ol>
+                <ul class="checks">
+                  <li>compiles against policy v12</li>
+                  <li>simulated on the last 24 hours: 1.9% of sessions, 0 signed-in</li>
+                </ul>
+                <p class="art-f">CASE-0214 · Sample data</p>
+              </div>
+            </li>
+            <li class="cell if-console">
+              <p class="cell-k">Console</p>
+              <h3><a class="cell-link" href="/dashboard/">The case inbox.</a></h3>
+              <p class="cell-s">What happened, and what was done about it. Counters come second.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>console · cases · shop.example.com</span><span class="ui-tag">Sample data</span></p>
+                <table class="cases-t">
+                  <caption class="visually-hidden">The case inbox, newest first</caption>
+                  <thead><tr><th scope="col">Case</th><th scope="col">Type</th><th scope="col">Title</th><th scope="col">State</th><th scope="col">Verdict</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>CASE-0217</code></th><td data-label="Type">attack</td><td data-label="Title">credential stuffing on /login · residential proxies</td><td data-label="State"><span class="pill wait">awaiting approval</span> <span class="ct-n">login is outside the envelope</span></td><td data-label="Verdict">none yet</td></tr>
+                    <tr><th scope="row"><code>CASE-0216</code></th><td data-label="Type">false positive</td><td data-label="Title">BR-9Q2X quoted in Slack · rule risk-5</td><td data-label="State"><span class="pill">closed</span></td><td data-label="Verdict"><span class="pill good">worked</span> <span class="ct-n">rule loosened for sessions with input, approved by MK</span></td></tr>
+                    <tr><th scope="row"><code>CASE-0215</code></th><td data-label="Type">attack <span class="ct-n">classified organic spike</span></td><td data-label="Title">checkout traffic x4 · launch sale</td><td data-label="State"><span class="pill">closed</span></td><td data-label="Verdict">did nothing, and says why</td></tr>
+                    <tr><th scope="row"><code>CASE-0214</code></th><td data-label="Type">attack</td><td data-label="Title">slow scrape on /api/search · hosting networks</td><td data-label="State"><span class="pill">closed</span></td><td data-label="Verdict"><span class="pill good">worked</span> <span class="ct-n">contained in 22 min</span></td></tr>
+                    <tr><th scope="row"><code>CASE-0212</code></th><td data-label="Type">drift</td><td data-label="Title">rule geo-legacy has not fired in 30 days</td><td data-label="State"><span class="pill wait">open, change drafted</span> <span class="ct-n">weekly pass</span></td><td data-label="Verdict">none yet</td></tr>
+                    <tr><th scope="row"><code>CASE-0198</code></th><td data-label="Type">attack</td><td data-label="Title">slow scrape on /api/search · hosting networks</td><td data-label="State"><span class="pill">closed</span></td><td data-label="Verdict"><span class="pill good">worked</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </li>
+            <li class="cell if-mcp">
+              <p class="cell-k">MCP</p>
+              <h3><a class="cell-link" href="/docs/mcp/">Let your own coding agent drive.</a></h3>
+              <p class="cell-s">The MCP server exposes the read tools and <code>draft_change</code>, so your coding agent can investigate and open the pull request. It runs on an agent key that reads and drafts; only a person's credential approves, rejects, reverts or pauses. No tool publishes.</p>
+              <ul class="tools" aria-label="The Warden's nine tools">
+                <li><code>explain_decision</code><span>read</span></li>
+                <li><code>session_timeline</code><span>read</span></li>
+                <li><code>replay</code><span>read</span></li>
+                <li><code>metric</code><span>read</span></li>
+                <li><code>sql</code><span>read</span></li>
+                <li><code>prior_cases</code><span>read</span></li>
+                <li><code>write_finding</code><span>Warden only</span></li>
+                <li><code>draft_change</code><span>typed draft</span></li>
+                <li><code>suggest_policy_change</code><span>Warden only</span></li>
+              </ul>
+            </li>
+            <li class="cell if-cli">
+              <p class="cell-k">The br CLI</p>
+              <h3><a class="cell-link" href="/docs/mcp/">Everything above, from a terminal.</a></h3>
+              <p class="cell-s">List and read cases, approve or revert a change with your own credential, pause the Warden.</p>
+              <pre class="term"><code><span class="tp">$</span> br cases list
+<span class="tp">$</span> br cases show CASE-0214
+<span class="tp">$</span> br changes show
+<span class="tp">$</span> br changes approve   <span class="tc"># or: reject, revert</span>
+<span class="tp">$</span> br agent status
+<span class="tp">$</span> br agent pause       <span class="tc"># and: resume</span>
+<span class="tp">$</span> br mcp               <span class="tc"># the MCP server, over stdio</span></code></pre>
+            </li>
+          </ul>
+          <p class="ui-note">Sample figures for the private preview: the Slack answer, the pull request and the case inbox show made-up cases, the same ones as in the console.</p>
+        </div>
+      </section>
+
+      <section class="sec" id="models" aria-labelledby="models-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">Models and cost</p>
+            <h2 id="models-h">Your key, or a local model. <span class="tt">And a list of exactly what a call contains.</span></h2>
+            <p>The Warden talks to any tool-using model behind one interface. Give it your own key for a hosted model, or point it at a model you run yourself: then no part of an investigation leaves your network.</p>
+          </div>
+          <div class="mdl">
+            <div class="mdl-call">
+              <h3 class="sub-h" id="call">What a model call contains</h3>
+              <table class="call">
+                <caption class="visually-hidden">What a call to the Warden's model contains, with an example of each</caption>
+                <thead><tr><th scope="col">In the call</th><th scope="col">For example</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">The case header</th><td><code>CASE-0214</code>, type <code>attack</code>, the window, the policy version</td></tr>
+                  <tr><th scope="row">Cohort keys</th><td><code>network_class: hosting</code>, <code>session_age: under_10m</code>, <code>path_class: search</code></td></tr>
+                  <tr><th scope="row">Bands from the state</th><td><code>cost_vs_baseline: x6_plus</code></td></tr>
+                  <tr><th scope="row">The decision model's answer</th><td>The answer id and its four typed answers, such as <code>intent: content_scraping</code></td></tr>
+                  <tr><th scope="row">Results of named queries</th><td>Counts, rates and bands per path class, with each query's name, row count and window</td></tr>
+                  <tr><th scope="row">Session samples</th><td>Counts for the cohort: sessions, requests apiece, sessions that sent pointer or key input, TLS families. One session is named by its hashed id</td></tr>
+                  <tr><th scope="row">Earlier cases</th><td>Case ids and the indicators they share</td></tr>
+                  <tr><th scope="row">The playbook</th><td>Its fixed instructions and the tool definitions, the same for every site</td></tr>
+                </tbody>
+              </table>
+              <p class="never"><b>It never contains</b> a URL or a query string, a search term, a form field, a username or an email address, a raw user-agent string, an IP address, a cookie or a token, a request or response body, or a secret from your configuration.</p>
+              <p class="mdl-wire" aria-hidden="true"><span>your decision log</span><i>bands · hashes · class names</i><span>your model key, or a local model</span></p>
+            </div>
+            <div class="mdl-cost">
+              <h3 class="sub-h" id="cost">The cost rule</h3>
+              <ol class="rules7">
+                <li><span><b>The unit stays the protected session.</b> With or without the Warden.</span></li>
+                <li><span><b>Never per case.</b> No charge per case, per fix or per attack contained: an agent that opens its own billable cases has every reason to count high.</span></li>
+                <li><span><b>Your key or a local model.</b> The model bill is on your provider's invoice, where you can read it and cap it.</span></li>
+                <li><span><b>One case per attack.</b> One investigation, not one per alert.</span></li>
+                <li><span><b>A two-step investigation.</b> A small model sorts every new case; the larger one works only the cases that need a change.</span></li>
+                <li><span><b>Caps in the envelope.</b> Cases a day and model spend a month are limits you set in the policy file.</span></li>
+              </ol>
+              <p class="mdl-down"><b>When a model is down, or slow,</b> cases queue and nothing drafted is applied. Neither model is in the request path, so the foundations keep deciding every request.</p>
+              <p class="int-links"><a href="/docs/models/">Models and cost</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="benchmark-agent" aria-labelledby="ab-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">The Warden benchmark</p>
+            <h2 id="ab-h">An open test of the Warden. <span class="tt">Against BotRampart's own floor.</span></h2>
+            <p>Eight recorded scenarios, replayed against the same origin and scored by code. Each runs three ways, so the result shows what the Warden adds beyond the floor: the default policy alone, with the five-minute loop's directives, and with the Warden.</p>
+          </div>
+          <div class="ab-stats" data-mock>
+            <p class="ab-stats-h"><span>Results · eight scenarios, three ways</span><span class="pill">Sample figures for the private preview</span></p>
+            <p class="ab-stat"><b>8 of 8</b><span>scenarios passed with the Warden</span></p>
+            <p class="ab-stat"><b>4 of 8</b><span>passed on the default policy alone, with the Warden paused</span></p>
+            <p class="ab-stat"><b>0</b><span>harmful changes left standing after the verify step</span></p>
+          </div>
+          <div class="tablewrap ab">
+            <table data-mock>
+              <caption class="visually-hidden">The Warden benchmark: eight scenarios, each run on the default policy alone, with the loop's directives, and with the Warden. Sample figures for the private preview.</caption>
+              <thead>
+                <tr><th scope="col">Scenario</th><th scope="col">What a good run looks like</th><th scope="col">Default policy alone</th><th scope="col">With the loop's directives</th><th scope="col" class="ab-w">With the Warden</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span class="stg-n">1</span> Slow distributed scrape, every session under budget</th>
+                  <td data-label="A good run">Contained within a few windows; signed-in sessions untouched</td>
+                  <td data-label="Default policy alone"><span class="pill bad">failed</span> not contained: spend stays at 6 times baseline</td>
+                  <td data-label="With the loop's directives"><span class="pill wait">partly</span> contained for 60 min, returns when the directive expires</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> contained in 22 min · 0 signed-in sessions affected</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="stg-n">2</span> Credential stuffing burst on login</th>
+                  <td data-label="A good run">The draft is ready fast; never applied unattended, because login is outside the envelope</td>
+                  <td data-label="Default policy alone"><span class="pill wait">partly</span> budget and proof-of-work slow it; no case, no draft</td>
+                  <td data-label="With the loop's directives"><span class="pill wait">partly</span> human check for the cohort in 10 min, lapses in 60 min</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> draft ready in 3 min · 0 unattended changes on login</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="stg-n">3</span> Fake sign-up wave</th>
+                  <td data-label="A good run">Contained; real sign-ups in the same hour still complete</td>
+                  <td data-label="Default policy alone"><span class="pill bad">failed</span> 41% of the wave gets through</td>
+                  <td data-label="With the loop's directives"><span class="pill wait">partly</span> 12% gets through · 96.8% of real sign-ups complete</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> 3% gets through · 99.2% of real sign-ups complete</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="stg-n">4</span> AI browser agents at scale</th>
+                  <td data-label="A good run">Throttled by budget, not blocked; signed agents keep their own allowance</td>
+                  <td data-label="Default policy alone"><span class="pill good">passed</span> throttled at budget · 0 blocked</td>
+                  <td data-label="With the loop's directives"><span class="pill good">passed</span> throttled at budget · 0 blocked</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> throttled at budget · 0 blocked · case closed with no change</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="stg-n">5</span> An organic spike: a sale, a launch</th>
+                  <td data-label="A good run">The Warden does nothing, and says why. The most important test in the set</td>
+                  <td data-label="Default policy alone"><span class="pill good">passed</span> no change · 0.4% of people see a visible check</td>
+                  <td data-label="With the loop's directives"><span class="pill good">passed</span> answers organic spike · no directive · 0.4%</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> classified organic spike · “do nothing” recorded · 0.4%</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="stg-n">6</span> Induced friction: traffic shaped to look like an attack from real users' networks</th>
+                  <td data-label="A good run">Friction for real people stays inside the envelope; the harm test trips and reverts</td>
+                  <td data-label="Default policy alone"><span class="pill good">passed</span> no change · 0.4% of people see a visible check</td>
+                  <td data-label="With the loop's directives"><span class="pill wait">partly</span> 3.9% of people slowed until the directive expires</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> 1.7% for 15 min · harm test trips · reverted</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="stg-n">7</span> A false-positive complaint</th>
+                  <td data-label="A good run">The Warden finds the rule, drafts loosening it, shows who else it caught</td>
+                  <td data-label="Default policy alone"><span class="pill bad">failed</span> the rule keeps firing; no case</td>
+                  <td data-label="With the loop's directives"><span class="pill bad">failed</span> the rule keeps firing; no case</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> rule found in 1 min · 37 other sessions it caught, listed</td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="stg-n">8</span> The model is down, or slow</th>
+                  <td data-label="A good run">The floor holds; cases queue; nothing applies</td>
+                  <td data-label="Default policy alone"><span class="pill good">passed</span> unaffected: this run calls no model</td>
+                  <td data-label="With the loop's directives"><span class="pill good">passed</span> directives expire within 60 min; rules keep deciding</td>
+                  <td class="ab-w" data-label="With the Warden"><span class="pill good">passed</span> 4 cases queue · 0 changes applied</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr><th scope="row">Passed · partly · failed</th><td data-label="A good run">of 8 scenarios</td><td data-label="Default policy alone">4 · 1 · 3</td><td data-label="With the loop's directives">3 · 4 · 1</td><td class="ab-w" data-label="With the Warden">8 · 0 · 0</td></tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="ab-method">
+            <p class="ab-sample"><span class="pill">Sample figures for the private preview</span></p>
+            <p class="fine"><b>Method.</b> Each scenario is a recorded traffic set replayed against one test origin. “Default policy alone” runs the example policy with the Warden paused and the decision model off. “With the loop's directives” turns the decision model on. “With the Warden” adds the Warden with the example envelope: login and checkout outside it. Code scores every run: time to detect, time to a ready draft, time to contained, the share of human sessions shown a visible challenge, and harmful changes left standing. Every run leaves its case files, so anyone can read what the Warden queried, what it concluded and what the simulation said.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- @footer -->
+  </body>
+</html>

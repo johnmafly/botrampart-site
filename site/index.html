@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- @head | BotRampart: bot defense for the age of AI agents | Open-source bot defense that spots scrapers, headless browsers and AI agents, decides on your own server and explains every decision. -->
+    <!-- @head | BotRampart: the bot defense that runs itself | Open-source bot defense run by an agent: the Warden investigates each attack, writes the fix, tests it, ships it on your yes and undoes it if people got caught. -->
+    <link rel="stylesheet" href="/assets/agent.css">
     <link rel="stylesheet" href="/assets/home.css">
     <link rel="stylesheet" href="/assets/picker.css">
   </head>
@@ -11,76 +12,91 @@
       <section class="fs" id="top" aria-labelledby="hero-h">
         <div class="wrap">
           <div class="fs-copy">
-            <div class="fs-news">
-              <a class="news-pill" href="/docs/changelog/#d2026-11-19"><span class="news-new">New</span><span class="news-t">Edge adapters protect an app with no code change</span><span class="news-t-s">Edge adapters, no code change</span><span class="news-more"><span class="news-more-t">Changelog</span> <span aria-hidden="true">→</span></span></a>
-              
-            </div>
-            <h1 id="hero-h" class="roll-h" data-roll><span class="visually-hidden">Stop AI bots, account takeovers and scrapers in your cloud, your application and your CDN.</span><span class="roll-vis" aria-hidden="true"><span class="roll-line">Stop <span class="slot slot-what"><span class="kw is-on">AI bots</span><span class="kw">Account takeovers</span><span class="kw">Scrapers</span></span></span> <span class="roll-line">in your <span class="slot slot-where"><span class="kw is-on"><svg class="kw-i" viewBox="0 0 24 24" focusable="false"><path d="M7 18.5h10.2a4.3 4.3 0 0 0 .6-8.56A6 6 0 0 0 6.3 9.1 4.7 4.7 0 0 0 7 18.5Z"/></svg>Cloud</span><span class="kw"><svg class="kw-i" viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M7 6.8h.01M9.5 6.8h.01"/></svg>Application</span><span class="kw"><svg class="kw-i" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z"/></svg>CDN</span></span></span></span></h1>
-            <p class="lede fs-sub">Open-source bot defense that spots scrapers, headless browsers and AI agents<span class="fs-sub-more">, then decides on your own server whether to allow, challenge, throttle or block each one. Every five minutes a decision model reviews each group of sessions and tightens their budgets when an attack starts</span>.</p>
+            <p class="label"><span><span class="fs-l-more">Open-source bot defense · </span>Run by an agent</span></p>
+            <h1 id="hero-h">The bot defense that runs itself.</h1>
+            <p class="lede fs-sub">BotRampart's agent, the Warden, investigates every attack, writes the fix, tests it on yesterday's traffic and ships it when you say yes.<span class="fs-sub-more"> Then it checks its own work, and undoes it if real people got caught. Open source, on your own servers.</span></p>
             <div class="fs-acts" data-copy-wrap>
               <div class="btn-row fs-actions">
-                <a class="btn btn-primary" href="/dashboard/">Open the console <span class="arrow" aria-hidden="true">→</span></a>
+                <a class="btn btn-primary" href="/agent/#case">Watch it work a case <span class="arrow" aria-hidden="true">→</span></a>
                 <a class="btn btn-ghost" href="/#autoinstall" data-copy-agent-prompt>Copy agent prompt</a>
                 <a class="btn btn-ghost fs-docs" href="/docs/">Docs <span class="arrow" aria-hidden="true">→</span></a>
               </div>
               <p class="copy-status" data-copy-status role="status" aria-live="polite"></p>
             </div>
-            <nav class="fs-caps" aria-label="Capabilities">
-              <a href="/docs/features/#detection">Bot detection</a>
-              <a href="/docs/integrations/#no-cookie">AI agent policy</a>
-              <a href="/docs/wire/#challenges">Challenges</a>
-              <a href="/docs/features/#budgets">Rate and abuse limits</a>
-              <a href="/docs/features/#explain">Analytics</a>
-            </nav>
           </div>
 
-          <figure class="fs-console" data-mock aria-labelledby="fs-cap">
-            <div class="fs-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>console · last 24 h · shop.example.com</span><span class="feed-tag">Sample data</span></div>
-            <ul class="fs-sum" aria-label="Sessions in the last 24 hours by verdict" data-sample-figures>
-              <li><b>55,342</b><span>sessions</span></li>
-              <li class="v-allow"><b>42,143</b><span>allowed</span></li>
-              <li class="v-challenge"><b>11,742</b><span>challenged</span></li>
-              <li class="v-rate"><b>766</b><span>throttled</span></li>
-              <li class="v-block"><b>691</b><span>blocked</span></li>
-            </ul>
-            <ol class="fs-rows" aria-label="Latest decisions">
-              <li><span class="fs-k">Human</span><span class="fs-w">Chrome on macOS · 22 inputs · proof-of-work in 380 ms</span><span class="fs-v v-allow">allow</span></li>
-              <li><span class="fs-k">Scraper</span><span class="fs-w">no JavaScript · 40 product pages in a minute</span><span class="fs-v v-block">block</span></li>
-              <li><span class="fs-k">Headless browser</span><span class="fs-w">Playwright · automation flag · no input after 30 requests</span><span class="fs-v v-challenge">challenge</span></li>
-              <li><span class="fs-k">AI agent</span><span class="fs-w">signed agent · over its search budget</span><span class="fs-v v-rate">throttle 429</span></li>
+          <figure class="ui casefile hero-case" data-case data-mock aria-labelledby="hc-cap">
+            <div class="ui-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-path">console · cases<span class="ui-path-x"> · shop.example.com</span></span><span class="cf-clock" data-case-clock>10:05 to 11:12</span><span class="ui-tag">Sample data</span></div>
+            <div class="cf-head">
+              <p class="cf-id">CASE-0214</p>
+              <p class="cf-title">slow scrape on /api/search · hosting networks</p>
+              <p class="cf-state"><span class="pill" data-case-state>closed</span><span class="pill good" data-case-end>contained</span><span class="pill" data-case-end>22 min</span></p>
+            </div>
+            <ol class="cf-stages">
+              <li class="cf-stage a-code-model" data-t="10:05" data-s="open">
+                <p class="cf-sh"><time>10:05</time><b>Detect</b></p>
+                <p class="cf-who"><span class="who who-code">code</span><span class="who who-model">model</span></p>
+                <p class="cf-st">Search spend from new sessions on hosting networks is six times its baseline for a second window. The decision model answers: automated, content scraping.</p>
+                <p class="cf-ev">state_5m 10:00, 10:05 · answer a_01JD7K · bands cost_vs_baseline x6_plus</p>
+              </li>
+              <li class="cf-stage a-model" data-t="10:06" data-s="investigating">
+                <p class="cf-sh"><time>10:06</time><b>Investigate</b></p>
+                <p class="cf-who"><span class="who who-model">the Warden</span><span class="who-note">read-only</span></p>
+                <p class="cf-st">412 sessions, each under budget, 38 searches apiece, no pointer or key input, two TLS families. Same networks appeared in CASE-0198. Signed-in sessions unaffected.</p>
+                <p class="cf-ev">4 named queries · 1,930 rows · window 09:35 to 10:05</p>
+              </li>
+              <li class="cf-stage a-model-code" data-t="10:07" data-s="awaiting approval">
+                <p class="cf-sh"><time>10:07</time><b>Draft</b></p>
+                <p class="cf-who"><span class="who who-model">the Warden</span><span class="who who-code">code</span></p>
+                <p class="cf-st">Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in.</p>
+                <p class="cf-ev">diff +6 −0 against policy v12 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt</p>
+              </li>
+              <li class="cf-stage a-you" data-t="10:12" data-s="applied · policy v13">
+                <p class="cf-sh"><time>10:12</time><b>Apply</b></p>
+                <p class="cf-who"><span class="who who-you">you</span><span class="who-note">or your envelope</span></p>
+                <p class="cf-st">Approved by MK in Slack. Published as policy v13 with a 60-minute expiry.</p>
+                <p class="cf-ev">approver mk@ · workflow w_8831</p>
+              </li>
+              <li class="cf-stage a-code" data-t="10:27" data-s="verified">
+                <p class="cf-sh"><time>10:27</time><b>Verify</b></p>
+                <p class="cf-who"><span class="who who-code">code</span></p>
+                <p class="cf-st">Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference.</p>
+                <p class="cf-ev">success met · harm test clear</p>
+              </li>
+              <li class="cf-stage a-code" data-t="11:12" data-s="closed">
+                <p class="cf-sh"><time>11:12</time><b>Roll back</b></p>
+                <p class="cf-who"><span class="who who-code">code</span><span class="who-note">automatic</span></p>
+                <p class="cf-st">Expiry reached; v13's change reverted as v14. Spend stayed at baseline for three more windows. Case closed; networks saved as indicators.</p>
+              </li>
             </ol>
-            <figcaption id="fs-cap" class="feed-cap">Each line is one verdict, made inside your app before your handler runs. Sample figures for the private preview, the same as in the console. <a href="/dashboard/">Open the console</a>.</figcaption>
+            <figcaption id="hc-cap" class="ui-cap">One case, from first sign to close: the Warden works two stages, code runs four, and a person says yes. Sample figures for the private preview, the same case as in the console. <a href="/agent/#case">Read the whole case file</a>.</figcaption>
           </figure>
         </div>
       </section>
 
-      <section class="sec gate-sec" id="gate" aria-labelledby="gate-h">
+      <section class="sec" id="before" aria-labelledby="before-h">
         <div class="wrap">
-          <div class="sec-head">
-            <p class="label">The gate</p>
-            <h2 id="gate-h">The bots learned to act human. <span class="tt">BotRampart learned to tell.</span></h2>
-            <p>Headless Chrome, Playwright and Puppeteer scripts, AI browser agents, AI crawlers and solver farms all load your pages the way people do. Every request meets the same check on your own server: a person passes without noticing it, and automation climbs the challenge ladder until it costs more than it earns.</p>
+          <div class="sec-head rise">
+            <p class="label">Before and with</p>
+            <h2 id="before-h">Bot defense as it is sold today. <span class="tt">And with the Warden.</span></h2>
+            <p>Today a person reads the alert, writes the rule and watches the graph. With BotRampart the Warden does that work, and you read a diff.</p>
           </div>
-          <figure class="gate" data-gate data-mock aria-labelledby="gate-cap">
-            <div class="gate-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="gate-path">your-site · POST /checkout</span><span class="feed-tag">Sample data</span></div>
-            <div class="gate-stage" aria-hidden="true">
-              <div class="gate-cols"><span>Visitor</span><span class="gc-gate">BotRampart · your server</span><span class="gc-vd">Verdict</span></div>
-              <ol class="gl-lanes">
-                <li class="gl-lane l-human pass"><span class="tok"><svg class="tok-i" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/></svg><span class="tok-n">Person</span><span class="tok-s">Safari on iPhone · real touch input</span></span><span class="wall"></span><span class="vd v-allow"><b>allow</b><span class="vd-s">proof-of-work passed unseen</span></span></li>
-                <li class="gl-lane l-head"><span class="tok"><svg class="tok-i" viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="5" width="17" height="13" rx="2"/><path d="m8 10 2.5 2L8 14m5 0h3"/></svg><span class="tok-n">Playwright</span><span class="tok-s">headless · automation flag · no input</span></span><span class="wall"></span><span class="vd v-challenge"><b>challenge</b><span class="vd-s">human check</span></span></li>
-                <li class="gl-lane l-scrape"><span class="tok"><svg class="tok-i" viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h10M4 18h7"/><path d="m16 15 4 4m-1.5-6.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z"/></svg><span class="tok-n">Scraper</span><span class="tok-s">no JavaScript · no cookie</span></span><span class="wall"></span><span class="vd v-block"><b>block</b><span class="vd-s">not a browser</span></span></li>
-                <li class="gl-lane l-agent"><span class="tok"><svg class="tok-i" viewBox="0 0 24 24" focusable="false"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9.5 13h.01M14.5 13h.01"/></svg><span class="tok-n">AI agent</span><span class="tok-s">signed agent · over its search budget</span></span><span class="wall"></span><span class="vd v-rate"><b>throttle</b><span class="vd-s">429 Retry-After</span></span></li>
-              </ol>
-            </div>
-            <ol class="visually-hidden">
-              <li>A person on Safari for iPhone, with real touch input, passes the gate: the proof-of-work runs unseen and the request is allowed.</li>
-              <li>A Playwright headless browser with an automation flag and no input is stopped at the gate and challenged with a human check.</li>
-              <li>A scraper with no JavaScript and no cookie is blocked: it is not a browser.</li>
-              <li>A signed AI agent over its search budget is throttled with 429 and Retry-After.</li>
-            </ol>
-            <figcaption id="gate-cap" class="feed-cap">Four visitors reach the same gate: the person passes, Playwright gets a human check, the scraper is blocked and the AI agent waits on a 429. Each verdict is made inside your app before your handler runs. Sample figures for the private preview. <a href="/docs/overview/#session">See the challenge ladder</a>.</figcaption>
-          </figure>
+          <table class="bw">
+            <caption class="visually-hidden">Six jobs: how bot defense is sold today, and what changes with the Warden</caption>
+            <thead>
+              <tr><th scope="col"><span class="visually-hidden">The job</span></th><th scope="col">Bot defense as it is sold today</th><th scope="col" class="bw-with">With the Warden</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Who writes the rules</th><td data-label="Today">You, in a dashboard, after reading the docs</td><td data-label="With the Warden">The Warden drafts them from your own traffic; you read a diff</td></tr>
+              <tr><th scope="row">An attack starts at 3 a.m.</th><td data-label="Today">An alert, then a person, then a rule</td><td data-label="With the Warden">A case with the finding and a tested fix waiting; a bounded temporary fix already on if you allowed it</td></tr>
+              <tr><th scope="row">“Why was this customer challenged?”</th><td data-label="Today">A score and a support ticket to the vendor</td><td data-label="With the Warden">An answer in Slack from your own log, with the query and the rows</td></tr>
+              <tr><th scope="row">Did the change work?</th><td data-label="Today">Watch a graph</td><td data-label="With the Warden">Checked against a test stated before the change; reverted if it hurt people</td></tr>
+              <tr><th scope="row">Tuning over time</th><td data-label="Today">Nobody's job</td><td data-label="With the Warden">A weekly pass: dead rules, noisy rules, log-mode rules ready to enforce</td></tr>
+              <tr><th scope="row">Install</th><td data-label="Today">A sales call and a proxy change</td><td data-label="With the Warden">One prompt to your coding agent</td></tr>
+            </tbody>
+          </table>
 
+          <p class="odds-k">What it is up against · sourced</p>
           <ul class="odds3" aria-label="The threat in four numbers">
             <li><b>53%</b><span>of the web traffic Thales observed in 2025 was automated.{{c:thales-automated}}</span></li>
             <li><b>100%</b><span>of reCAPTCHA v2 image challenges solved by published models, in a 2024 study.{{c:recaptcha-solved}}</span></li>
@@ -90,178 +106,356 @@
         </div>
       </section>
 
-      <section class="sec" id="products" aria-labelledby="products-h">
-        <div class="wrap">
-          <div class="sec-head rise">
-            <p class="label">Product</p>
-            <h2 id="products-h">One product, six parts. <span class="tt">One decision, made on your server.</span></h2>
-          </div>
-          <ul class="prod-grid">
-            <li><a class="prod" href="/meter/#core"><span class="prod-n">Core</span><b>Decides, never proxies.</b><span class="prod-s">The SDK decides inside your app with no network call per request; Core syncs counters every 5 to 10 seconds.</span></a></li>
-            <li><a class="prod" href="/autoinstall/"><span class="prod-n">Autoinstall</span><b>One prompt starts it.</b><span class="prod-s">Pick your stack: your coding agent runs the reference code, prices your routes and writes the install plan for your cloud and edge.</span></a></li>
-            <li><a class="prod" href="/docs/integrations/#edge"><span class="prod-n">Edge</span><b>Stop it earlier.</b><span class="prod-s">The Cloudflare Worker, CloudFront Lambda@Edge and the nginx module decide before traffic reaches your origin.</span></a></li>
-            <li><a class="prod" href="/#agent"><span class="prod-n">Agent</span><b>Answers with receipts.</b><span class="prod-s">Explains any decision in Slack or the console, with the query, the rows and the policy version it read.</span></a></li>
-            <li><a class="prod" href="/dashboard/"><span class="prod-n">Console</span><b>Every session, explained.</b><span class="prod-s">Sessions, challenges, blocks and spend by path for the last 24 hours, with policy editing and replay.</span></a></li>
-            <li><a class="prod" href="/own/#cloud"><span class="prod-n">Cloud</span><b>Hosted when wanted.</b><span class="prod-s">Core and the agent run for you; the SDKs still run in your app, billed by protected session.</span></a></li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="sec" id="detect" aria-labelledby="detect-h">
-        <div class="wrap">
-          <div class="sec-head rise">
-            <p class="label">Detection</p>
-            <h2 id="detect-h">A script can fake a browser. <span class="tt">It can<span class="ap">’</span>t fake being bored.</span></h2>
-            <p>The browser SDK reports how the page is used; your server checks it. Automation leaves traces a user-agent string can't hide: a flag the browser itself raises, thirty pages without a single tap or keystroke, a proof-of-work finished faster than the hardware allows.</p>
-          </div>
-          <div class="detect">
-            <div class="sig-grid">
-              <div class="tile sig">
-                <span class="sig-k">01 · Browser risk signals</span>
-                <h3>What the browser admits</h3>
-                <p>The automation flag browsers expose, the proof-of-work solve time, focus and visibility changes, viewport size class.</p>
-              </div>
-              <div class="tile sig">
-                <span class="sig-k">02 · Abnormal UI behaviour</span>
-                <h3>How the page is used</h3>
-                <p>Counts of pointer, touch and key events and time to first input. No input after 30 requests is a pattern people don't make.</p>
-              </div>
-              <div class="tile sig">
-                <span class="sig-k">03 · Checked server-side</span>
-                <h3>Decided where it can't be tampered with</h3>
-                <p>Signals are scored by your policy inside your app, against a session cookie signed with your key. Verifying it and charging the session took 1.79 µs at the median in our benchmark.{{c:exp-verify}}</p>
-              </div>
-              <div class="tile sig">
-                <span class="sig-k">04 · No fingerprinting</span>
-                <h3>Counts, never identities</h3>
-                <p>No canvas, WebGL or audio fingerprints, font lists, stable device IDs or keystroke content, in any mode.</p>
-              </div>
+      <section class="sec loop-sec" id="loop" aria-labelledby="loop-h">
+        <div class="wrap loop" data-loop>
+          <div class="loop-pin">
+            <div class="sec-head">
+              <p class="label">The loop</p>
+              <h2 id="loop-h">Six stages. The Warden works in two. <span class="tt">Code runs the other four.</span></h2>
+              <p>Every step that touches traffic is deterministic code, and every stage leaves something you can open.</p>
             </div>
-            <figure class="score" aria-labelledby="score-cap">
-              <div class="score-in">
-                <div class="score-h"><span>session BR-9Q2X</span><span class="feed-tag">Sample data</span></div>
-                <ol class="score-rows">
-                  <li><code>signals.automation_flag</code><span>+4</span></li>
-                  <li><code>signals.no_input_after_30_requests</code><span>+2</span></li>
-                  <li class="off"><code>signals.pow_ms_implausible</code><span>+0</span></li>
-                  <li class="off"><code>session.network_changes_1h &gt;= 5</code><span>+0</span></li>
+            <nav class="loop-map" aria-label="The six stages">
+              <ol>
+                <li class="lm a-code-model"><a href="#stage-detect"><span class="lm-n">01</span><b>Detect</b><span class="lm-who"><span class="who who-code">code</span><span class="who who-model">model</span></span><span class="lm-note">every 5 minutes</span></a></li>
+                <li class="lm a-model"><a href="#stage-investigate"><span class="lm-n">02</span><b>Investigate</b><span class="lm-who"><span class="who who-model">the Warden</span></span><span class="lm-note">read-only key</span></a></li>
+                <li class="lm a-model-code"><a href="#stage-draft"><span class="lm-n">03</span><b>Draft</b><span class="lm-who"><span class="who who-model">the Warden</span><span class="who who-code">code</span></span><span class="lm-note">typed · simulated</span></a></li>
+                <li class="lm a-you"><a href="#stage-apply"><span class="lm-n">04</span><b>Apply</b><span class="lm-who"><span class="who who-you">you</span></span><span class="lm-note">or your envelope</span></a></li>
+                <li class="lm a-code"><a href="#stage-verify"><span class="lm-n">05</span><b>Verify</b><span class="lm-who"><span class="who who-code">code</span></span><span class="lm-note">arithmetic on the log</span></a></li>
+                <li class="lm a-code"><a href="#stage-rollback"><span class="lm-n">06</span><b>Roll back</b><span class="lm-who"><span class="who who-code">code</span></span><span class="lm-note">automatic</span></a></li>
+              </ol>
+            </nav>
+            <p class="lm-retry"><span aria-hidden="true">→</span> Did not work, or only partly: back to the evidence for another draft.</p>
+            <p class="loop-legend"><span><span class="who who-model">model</span> plans</span><span><span class="who who-code">code</span> executes</span><span><span class="who who-you">you</span> approve</span></p>
+          </div>
+
+          <ol class="loop-steps">
+            <li class="ls" id="stage-detect">
+              <p class="ls-k"><span class="ls-n">01</span> Detect <span class="who who-code">code</span><span class="who who-model">decision model</span></p>
+              <h3>Something is always on watch.</h3>
+              <p>The SDK, mint buckets and the tripwire act on every request, as always. Every five minutes Core bands the window and asks the decision model four typed questions. When two windows agree, a visitor's reference is quoted, or a harm signal trips, a case opens.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>CASE-0214 · state_5m · cohort new-sessions/hosting</span><span class="ui-tag">Sample data</span></p>
+                <dl class="art-kv">
+                  <div><dt>window 10:00</dt><dd><code>cost_vs_baseline</code> <b>x6_plus</b></dd></div>
+                  <div><dt>window 10:05</dt><dd><code>cost_vs_baseline</code> <b>x6_plus</b> <span class="pill wait">second window</span></dd></div>
+                  <div><dt>answer a_01JD7K</dt><dd>automated, content scraping</dd></div>
+                </dl>
+                <p class="art-f">10:05 · case opened · type attack</p>
+              </div>
+              <dl class="ls-facts">
+                <div><dt>Leaves behind</dt><dd>A case with its type, cohort, bands, state and answer ids.</dd></div>
+                <div><dt>Guardrail</dt><dd>One open case per cohort and intent, so an attack is one case, not five hundred alerts. A daily cap on cases.</dd></div>
+              </dl>
+            </li>
+            <li class="ls" id="stage-investigate">
+              <p class="ls-k"><span class="ls-n">02</span> Investigate <span class="who who-model">the Warden</span><span class="who-note">read-only</span></p>
+              <h3>It reads your log before it says anything.</h3>
+              <p>The Warden runs a fixed playbook for the case type: load the state, run named queries, compare with baseline, look up earlier cases with the same networks or TLS family, then classify. Attack, organic spike, false positive or inconclusive.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>CASE-0214 · findings</span><span class="ui-tag">Sample data</span></p>
+                <ul class="art-list">
+                  <li>412 sessions, each under budget</li>
+                  <li>38 searches apiece, no pointer or key input</li>
+                  <li>two TLS families</li>
+                  <li>same networks appeared in CASE-0198</li>
+                  <li>signed-in sessions unaffected</li>
+                </ul>
+                <p class="art-f">4 named queries · 1,930 rows · window 09:35 to 10:05 · classified <b>attack</b></p>
+              </div>
+              <dl class="ls-facts">
+                <div><dt>Leaves behind</dt><dd>Findings on the case, each with its query, row count and window. Indicators for later lookup.</dd></div>
+                <div><dt>Guardrail</dt><dd>A read-only key scoped to the log. Named queries before SQL. Caps on tool calls, tokens and time; a case that hits a cap goes to a person as inconclusive.</dd></div>
+              </dl>
+            </li>
+            <li class="ls" id="stage-draft">
+              <p class="ls-k"><span class="ls-n">03</span> Draft <span class="who who-model">the Warden</span><span class="who who-code">code</span></p>
+              <h3>The fix arrives tested.</h3>
+              <p>The Warden picks from a typed list of changes and fills in the parameters. Core compiles it, simulates it on the last 24 hours and attaches the result. The draft states its success test, its harm test and its expiry before anyone sees it.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>CASE-0214 · change · diff +6 −0 against policy v12</span><span class="ui-tag">Sample data</span></p>
+                <dl class="art-kv">
+                  <div><dt>change</dt><dd><code>lower_cohort_budget</code></dd></div>
+                  <div><dt>path class</dt><dd><code>search</code></dd></div>
+                  <div><dt>cohort</dt><dd><code>new-sessions/hosting</code></dd></div>
+                  <div><dt>expires</dt><dd><code>60m</code></dd></div>
+                  <div><dt>simulated</dt><dd>last 24 hours: <b>1.9%</b> of sessions affected, <b>0</b> signed-in</dd></div>
+                  <div><dt>success test</dt><dd>cohort spend back under x2</dd></div>
+                  <div><dt>harm test</dt><dd>human-check pass rate −2 pt</dd></div>
+                </dl>
+              </div>
+              <dl class="ls-facts">
+                <div><dt>Leaves behind</dt><dd>A change: diff, reason, evidence links, simulated effect, tests, expiry.</dd></div>
+                <div><dt>Guardrail</dt><dd>A change that does not compile, or whose simulation touches more sessions than the limit, never reaches a person. “Do nothing” is a valid draft, and it is recorded.</dd></div>
+              </dl>
+            </li>
+            <li class="ls" id="stage-apply">
+              <p class="ls-k"><span class="ls-n">04</span> Apply <span class="who who-you">you</span><span class="who-note">or your envelope</span></p>
+              <h3>Nothing ships without a yes.</h3>
+              <p>A named person approves in Slack, the console or a pull request, choosing temporary or permanent. With an envelope turned on, Core checks the change against the limits you wrote and applies it if it fits. Either way Core's workflow publishes a new policy version in steps: log, a share of the cohort, then enforce.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>#site-defense · Slack</span><span class="ui-tag">Sample data</span></p>
+                <div class="slk">
+                  <div class="avatar bot" aria-hidden="true">BR</div>
+                  <div class="slk-b">
+                    <p class="slk-n">BotRampart <span class="slk-app">APP</span> <span class="slk-t">10:07</span></p>
+                    <p>The Warden drafted a change for <b>CASE-0214</b>: lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated: 1.9% of sessions affected, 0 signed-in.</p>
+                    <p class="slk-acts" aria-hidden="true"><span class="slk-btn yes">Approve for 60 min</span><span class="slk-btn">Approve and keep</span><span class="slk-btn">Reject</span><span class="slk-btn">Open the case</span></p>
+                  </div>
+                </div>
+                <p class="art-f">10:12 · approved by MK · published as policy v13 · workflow w_8831</p>
+              </div>
+              <dl class="ls-facts">
+                <div><dt>Leaves behind</dt><dd>A policy version whose approver is a person or an envelope rule.</dd></div>
+                <div><dt>Guardrail</dt><dd>The Warden has no write credential. Changes outside the typed list always need a person. No answer means no change.</dd></div>
+              </dl>
+            </li>
+            <li class="ls" id="stage-verify">
+              <p class="ls-k"><span class="ls-n">05</span> Verify <span class="who who-code">code</span></p>
+              <h3>It checks its own work.</h3>
+              <p>After a set number of windows Core evaluates the two tests the change declared: did the cohort come back toward baseline, and did people get hurt. It reads the human-check pass rate, challenges shown to signed-in sessions, complaints by reference and completions on priced paths.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>CASE-0214 · verify · three windows later</span><span class="ui-tag">Sample data</span></p>
+                <dl class="art-kv">
+                  <div><dt>success test</dt><dd>cohort spend at <b>1.2 times</b> baseline <span class="pill good">met</span></dd></div>
+                  <div><dt>harm test</dt><dd>human-check pass rate unchanged <span class="pill good">clear</span></dd></div>
+                  <div><dt>complaints</dt><dd>no new complaints by reference</dd></div>
+                </dl>
+                <p class="art-f">10:27 · verdict <b>worked</b> · contained in 22 min</p>
+              </div>
+              <dl class="ls-facts">
+                <div><dt>Leaves behind</dt><dd>A verdict on the case: worked, partly, no effect or harmful.</dd></div>
+                <div><dt>Guardrail</dt><dd>The comparison is arithmetic over the log, not a model's opinion. The Warden only writes the sentence that reports it.</dd></div>
+              </dl>
+            </li>
+            <li class="ls" id="stage-rollback">
+              <p class="ls-k"><span class="ls-n">06</span> Roll back <span class="who who-code">code</span><span class="who-note">automatic</span></p>
+              <h3>And it undoes it.</h3>
+              <p>Automatic on a failed harm test, on expiry, or on one word from a person in Slack. Rolling back takes that one change out and publishes the result as the next version. The case closes with a verdict and a short note.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>CASE-0214 · policy versions</span><span class="ui-tag">Sample data</span></p>
+                <ol class="art-vers">
+                  <li><b>v12</b><span>before the case</span></li>
+                  <li class="on"><b>v13</b><span>10:12 · budget lowered · expires in 60 min</span></li>
+                  <li><b>v14</b><span>11:12 · expiry reached · v13's change reverted</span></li>
                 </ol>
-                <div class="score-total"><span>risk.score</span><b>6</b></div>
-                <div class="score-bar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on hit"></i><i class="on hit"></i><i></i><i></i><i></i><i></i></div>
-                <p class="score-rule"><span>rule risk-5</span><span>risk.score &gt;= 5 → <b>human check</b></span></p>
+                <p class="art-f">Spend stayed at baseline for three more windows · case closed · networks saved as indicators</p>
               </div>
-              <figcaption id="score-cap" class="feed-cap">How one sample session's score adds up, with the weights from the example policy.</figcaption>
-            </figure>
-          </div>
-        </div>
-      </section>
-
-      <section class="sec" id="autopilot" aria-labelledby="auto-h">
-        <div class="wrap">
-          <div class="sec-head rise">
-            <p class="label">Autopilot challenges · custom policies</p>
-            <h2 id="auto-h">It escalates by itself. <span class="tt">You decide where the line is.</span></h2>
-            <p>You don't pick a challenge per route. When a session looks wrong or overspends, BotRampart asks for the next tier up, and a session that keeps coming back climbs the ladder. One check per session with no limit behind it adds latency, not limits.{{c:anubis-throughput}} Here each repeat costs more.</p>
-          </div>
-          <ol class="climb" aria-label="Challenge tiers">
-            <li class="tier t0"><span class="tn">Tier 0</span><h3>Provisional</h3><p>First visit. General pages only, on a small allowance.</p></li>
-            <li class="tier t1"><span class="tn">Tier 1</span><h3>Invisible proof-of-work</h3><p>The browser does a few small sums in the background. Plain HTTP clients can't.</p></li>
-            <li class="tier t2"><span class="tn">Tier 2</span><h3>Accessible human check</h3><p>One tick, scored on how it was ticked. Works with a keyboard and a screen reader.</p></li>
-            <li class="tier t3"><span class="tn">Tier 3</span><h3>Step-up</h3><p>An email link, a passkey or a challenge widget, for the moment a session must prove a person is behind it.</p></li>
+              <dl class="ls-facts">
+                <div><dt>Leaves behind</dt><dd>A closed case; the reverting policy version.</dd></div>
+                <div><dt>Guardrail</dt><dd>A harmful verdict pauses unattended changes for that cohort until a person looks. A fix that recurs three times becomes a draft to make it permanent.</dd></div>
+              </dl>
+            </li>
           </ol>
-          <div class="policy">
-            <div class="policy-copy">
-              <h3>Policies are a file you own</h3>
-              <p>Weights, thresholds and rules live in one YAML file in your repository. Conditions are CEL expressions over request, session and signal fields. Simulate a draft against yesterday's traffic, publish it as a new version, roll it back in one step.</p>
-              <ul class="ticks3">
-                <li><code>challenge(next_tier)</code> is the autopilot: it asks for one tier above what the session holds.</li>
-                <li>Rules run in your order. Nothing acts that you didn't write down.</li>
-                <li>New rules can run in <code>mode: log</code> first and act on nothing.</li>
+          <p class="loop-note ui-note">Sample figures for the private preview: one case, CASE-0214, the same in the console. <a href="/docs/cases/">How a case is filed</a> · <a href="/docs/verify/">Verify and roll back</a></p>
+        </div>
+      </section>
+
+      <section class="sec" id="trust" aria-labelledby="trust-h">
+        <div class="wrap">
+          <div class="sec-head rise">
+            <p class="label">Trust</p>
+            <h2 id="trust-h">The model plans. Code executes. You approve.</h2>
+            <p><b>It can raise a bot's price. It cannot lock a person out.</b> The model never blocks or allows a client. Alone, the Warden moves prices and budgets inside limits you wrote, and every one of those moves expires.</p>
+          </div>
+
+          <ol class="cells c3 lad" aria-label="The autonomy ladder">
+            <li class="cell lvl l0">
+              <p class="lvl-k"><span class="lvl-n">L0</span> every install starts here</p>
+              <h3>Explain</h3>
+              <p>Read-only. It answers questions, works every case in shadow and reports what it would have done. It changes nothing.</p>
+            </li>
+            <li class="cell lvl l1">
+              <p class="lvl-k"><span class="lvl-n">L1</span> <span class="pill good">default</span></p>
+              <h3>Approve</h3>
+              <p>The Warden drafts each change with its simulation; a named person approves in Slack, the console or a pull request. If nobody answers, nothing applies and the standing rules carry on.</p>
+            </li>
+            <li class="cell lvl l2">
+              <p class="lvl-k"><span class="lvl-n">L2</span> <span class="pill">opt-in · off until you turn it on</span></p>
+              <h3>Envelope</h3>
+              <p>A draft that fits limits you wrote is applied without waiting: which changes, which path classes, how many sessions, for how long. Always temporary, always self-reverting, always reported. Login and checkout always need a person.</p>
+            </li>
+          </ol>
+          <p class="lad-top">No rung above it. A temporary change that keeps proving itself becomes a draft to make it permanent, and a person approves that. <a href="/docs/autonomy/">Autonomy and the envelope</a></p>
+
+          <div class="cells c3 trust-cells">
+            <div class="cell">
+              <p class="cell-k">What it may do alone</p>
+              <h3>A short list, all of it reversible.</h3>
+              <p class="yn-h">Alone, inside your envelope</p>
+              <ul class="yn y">
+                <li>Raise a path's price</li>
+                <li>Lower a cohort's budget</li>
+                <li>Raise a cohort's challenge tier to proof-of-work</li>
+                <li>Add a rule in log mode</li>
               </ul>
-              <p><a class="more" href="/docs/policy/">Policy reference <span aria-hidden="true">→</span></a></p>
+              <p class="yn-h">Never</p>
+              <ul class="yn n">
+                <li>Block or allow a client</li>
+                <li>Delete a rule, touch keys, change privacy modes</li>
+                <li>Edit its own envelope</li>
+              </ul>
             </div>
-            <div class="policy-code">
-              <p class="code-cap"><span>botrampart.policy.yaml · excerpt of version 12</span></p>
-              <pre tabindex="0" role="region" aria-label="Code: policy file excerpt"><code><span class="k">risk_score:</span>
-  - { when: <span class="s">"signals.automation_flag"</span>, add: 4 }
-  - { when: <span class="s">"signals.no_input_after_30_requests"</span>, add: 2 }
-  - { when: <span class="s">"signals.pow_ms_implausible"</span>, add: 1 }
-<span class="k">rules:</span>
-  - id: not-a-browser
-    when: <span class="s">"!ua.is_browser || ua.browser_age_years &gt; 3"</span>
-    then: block
-  - id: risk-5
-    when: <span class="s">"risk.score &gt;= 5"</span>
-    then: <span class="s">"challenge(human)"</span>
-  - id: over-budget
-    when: <span class="s">"session.credits &lt; request.cost"</span>
-    then: <span class="s">"challenge(next_tier) || throttle"</span>
-  - { id: default, when: <span class="s">"true"</span>, then: allow }</code></pre>
+            <div class="cell">
+              <p class="cell-k">Seven rules, in brief</p>
+              <h3>What makes it safe to leave running.</h3>
+              <ol class="rules7">
+                <li>The model plans; code executes.</li>
+                <li>Never in the request path.</li>
+                <li>A short list of things it may do alone.</li>
+                <li>Simulated before, verified after.</li>
+                <li>Everything unattended expires.</li>
+                <li>Closed inputs: bands and hashes, never a visitor's text.</li>
+                <li>An off switch that leaves you defended.</li>
+              </ol>
+              <p class="cell-more"><a class="more" href="/agent/#rules">The seven rules in full <span aria-hidden="true">→</span></a></p>
+            </div>
+            <div class="cell">
+              <p class="cell-k">The off switch</p>
+              <h3>Pause it. You are still defended.</h3>
+              <p>Pause the Warden from Slack or the CLI. Investigations in flight are cancelled and nothing is applied unattended. Drafts already waiting for a person stay where they are, and applied temporary changes still expire and revert on time. Budgets, the challenge ladder and the policy file keep working.</p>
+              <pre class="term"><code><span class="tp">$</span> br agent pause
+<span class="to">Warden paused.</span>
+<span class="to">Investigations cancelled.</span>
+<span class="to">Drafts awaiting a person stay.</span>
+<span class="to">Still enforcing: policy file · budgets · challenge ladder</span></code></pre>
+              <p class="cell-more"><a class="more" href="/agent/#benchmark-agent">An open test against its own floor <span aria-hidden="true">→</span></a></p>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="sec agent-sec" id="agent" aria-labelledby="agent-h">
+      <section class="sec" id="foundations" aria-labelledby="found-h">
         <div class="wrap">
           <div class="sec-head rise">
-            <p class="label frost">Security specialist agent</p>
-            <h2 id="agent-h">The agent tells you why. <span class="tt">A score only says what.</span></h2>
-            <p>Every challenge and block carries a reference the visitor can quote. Paste it in Slack or the console, and BotRampart's agent answers from your own decision log, with the query and the rows it read.</p>
+            <p class="label">Foundations</p>
+            <h2 id="found-h">Foundations, built in. <span class="tt">They defend the site with the Warden paused.</span></h2>
+            <p>Detection signals and the risk score, the challenge ladder, budgets and path prices, the policy file and the decision log in your bucket are a complete defense alone. The Warden works beside traffic, never in it: verifying a session and charging its budget took 1.79 µs at the median in our benchmark.{{c:exp-verify}}</p>
           </div>
-          <div class="agent">
-            <div class="chat" data-chat aria-label="Sample conversation in Slack">
-              <div class="chat-msg">
-                <div class="avatar" aria-hidden="true">MK</div>
-                <div class="chat-body">
-                  <div class="chat-name">Support <span>10:31</span></div>
-                  <p>@BotRampart a customer quotes BR-9Q2X. Why were they challenged at 10:12?</p>
-                </div>
-              </div>
-              <div class="chat-msg">
-                <div class="avatar bot" aria-hidden="true">BR</div>
-                <div class="chat-body">
-                  <div class="chat-name">BotRampart <span>10:31</span></div>
-                  <p class="typed">Rule <code>risk-5</code>, policy v12. The browser reported its automation flag (+4), and the session made 34 requests with no pointer, touch or key input (+2): risk 6. It was asked for the human check and has not passed it. No other session from that network was challenged in the hour.</p>
-                  <p class="chat-cite">query explain_decision · 4 rows · window 10:07–10:12 · policy v12</p>
-                  <div class="chat-actions"><span>Show timeline</span><span>Replay with draft policy</span></div>
-                </div>
-              </div>
-              <p class="illus">Sample conversation. Session BR-9Q2X is made up to show the format.</p>
-            </div>
-            <ul class="agent-facts">
-              <li><b>Read-only, always.</b> It reads your decision log with a key scoped read-only. It can't change a policy, unblock anyone or write anywhere.</li>
-              <li><b>Shows its working.</b> Every answer carries the query, the row count, the time window and the policy version, so anyone can check it.</li>
-              <li><b>Where your team already is.</b> In Slack, as an app you create in your own workspace, and in the console. It uses your model key or a local model.</li>
-              <li><b>Questions it answers.</b> Explain a decision, show a session's timeline, replay a draft policy, report named metrics. It also runs read-only SQL, suggests policy changes for a person to approve, and sends a daily digest by email.</li>
-            </ul>
-          </div>
+          <ul class="cells c4 found">
+            <li class="cell">
+              <p class="cell-k">Detection signals</p>
+              <h3><a class="cell-link" href="/docs/features/#detection">Here is what it saw.</a></h3>
+              <p class="cell-s">What the browser admits and how the page is used, scored on your server into one risk score. The evidence every case cites.</p>
+              <div class="mini" aria-hidden="true"><p><code>signals.automation_flag</code><span>+4</span></p><p><code>signals.no_input_after_30_requests</code><span>+2</span></p><p class="mini-f"><code>risk.score &gt;= 5</code><span>human check</span></p></div>
+            </li>
+            <li class="cell">
+              <p class="cell-k">The challenge ladder</p>
+              <h3><a class="cell-link" href="/docs/features/#sessions">It asks for the smallest proof that works.</a></h3>
+              <p class="cell-s">Invisible proof-of-work first, an accessible human check next, step-up last. A session that keeps coming back climbs.</p>
+              <div class="mini mini-tiers" aria-hidden="true"><p><span>tier 0</span><span>provisional</span></p><p><span>tier 1</span><span>proof-of-work</span></p><p><span>tier 2</span><span>human check</span></p><p><span>tier 3</span><span>step-up</span></p></div>
+            </li>
+            <li class="cell">
+              <p class="cell-k">Budgets and path prices</p>
+              <h3><a class="cell-link" href="/meter/">The dial it turns, and the floor that holds without it.</a></h3>
+              <p class="cell-s">Every session gets a budget and every path a price. People reading at their own pace never notice; a script hammering search runs out.</p>
+              <div class="mini" aria-hidden="true"><p><code>general</code><span>1</span></p><p><code>search</code><span>5</span></p><p><code>login</code><span>10</span></p><p class="mini-f"><code>refill_per_min</code><span>20</span></p></div>
+            </li>
+            <li class="cell">
+              <p class="cell-k">The policy file</p>
+              <h3><a class="cell-link" href="/docs/policy/">Its changes arrive as a diff you can read.</a></h3>
+              <p class="cell-s">Weights, thresholds, rules and the envelope live in one versioned YAML file in your repository. Read it, edit it, revert it.</p>
+              <div class="mini mini-code" aria-hidden="true"><p><span class="k">version:</span> 13</p><p><span class="k">autonomy:</span></p><p>  level: approve</p><p>  approvers: [mk, ops-oncall]</p></div>
+            </li>
+          </ul>
+          <p class="found-note">One check per session with no limit behind it adds latency, not limits.{{c:anubis-throughput}} On the ladder each repeat costs more.</p>
+          <p class="int-links"><a href="/meter/">How budgets work</a> · <a href="/try/">Run a session in your browser</a> · <a href="/docs/choose/">All integration options</a></p>
         </div>
       </section>
 
-      <section class="sec" id="console" aria-labelledby="console-h">
+      <section class="sec" id="work" aria-labelledby="work-h">
         <div class="wrap">
           <div class="sec-head rise">
-            <p class="label frost">The console</p>
-            <h2 id="console-h">See every session it stopped. <span class="tt">And why it stopped it.</span></h2>
-            <p>Sessions, challenges and blocks for the last 24 hours, spend by path, challenges by tier, policy editing with replay, and the agent one click away. It reads the same log in your bucket.</p>
+            <p class="label">Where you work</p>
+            <h2 id="work-h">It works where you already do. <span class="tt">Slack first.</span></h2>
+            <p>Approval is one click on a plain sentence. The same case sits in the console's inbox, the same change is a pull request on the policy file, and the same tools are open to your own coding agent.</p>
           </div>
-          <figure class="shot" aria-labelledby="shot-cap">
-            <div class="shot-frame">
-              <div class="shot-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="shot-url">console · your-site</span></div>
-              <a class="shot-link" href="/dashboard/"><picture><source media="(max-width: 600px)" srcset="/assets/home/dashboard-phone.webp" width="780" height="1120"><img src="/assets/home/dashboard.webp" width="1440" height="833" alt="The BotRampart console overview with sample data: sessions, requests, challenges and throttled or blocked counts for the last 24 hours, spend by path class per hour, and challenges by tier." loading="lazy" decoding="async"></picture></a>
-            </div>
-            <figcaption id="shot-cap" class="feed-cap">Sample data. <a href="/dashboard/">Open the console</a>.</figcaption>
-          </figure>
+          <ul class="cells work">
+            <li class="cell w-slack">
+              <p class="cell-k">Slack</p>
+              <h3><a class="cell-link" href="/docs/operate/">Say yes in one click.</a></h3>
+              <p class="cell-s">The Warden posts the finding, the tested change and its expiry in your own workspace. One word in the thread reverts it.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>#site-defense · Slack</span><span class="ui-tag">Sample data</span></p>
+                <div class="slk">
+                  <div class="avatar bot" aria-hidden="true">BR</div>
+                  <div class="slk-b">
+                    <p class="slk-n">BotRampart <span class="slk-app">APP</span> <span class="slk-t">10:07</span></p>
+                    <p>The Warden drafted a change for <b>CASE-0214</b> · slow scrape on /api/search · hosting networks.</p>
+                    <p>Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in.</p>
+                    <p class="slk-acts" aria-hidden="true"><span class="slk-btn yes">Approve for 60 min</span><span class="slk-btn">Approve and keep</span><span class="slk-btn">Reject</span><span class="slk-btn">Open the case</span></p>
+                  </div>
+                </div>
+                <div class="slk slk-reply">
+                  <div class="avatar" aria-hidden="true">MK</div>
+                  <div class="slk-b">
+                    <p class="slk-n">MK <span class="slk-t">10:12</span></p>
+                    <p>Approved.</p>
+                  </div>
+                </div>
+                <div class="slk slk-reply">
+                  <div class="avatar bot" aria-hidden="true">BR</div>
+                  <div class="slk-b">
+                    <p class="slk-n">BotRampart <span class="slk-app">APP</span> <span class="slk-t">10:27</span></p>
+                    <p>Published as policy v13 with a 60-minute expiry. Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged.</p>
+                  </div>
+                </div>
+              </div>
+            </li>
+            <li class="cell w-inbox">
+              <p class="cell-k">Console</p>
+              <h3><a class="cell-link" href="/dashboard/">The case inbox.</a></h3>
+              <p class="cell-s">What happened, and what was done about it. Counters come second.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>console · cases</span><span class="ui-tag">Sample data</span></p>
+                <ul class="inbox">
+                  <li><code>CASE-0217</code><span class="ib-t">credential stuffing on /login · residential proxies</span><span class="pill wait">awaiting approval</span></li>
+                  <li><code>CASE-0216</code><span class="ib-t">BR-9Q2X quoted in Slack · rule risk-5</span><span class="pill good">worked</span></li>
+                  <li><code>CASE-0215</code><span class="ib-t">checkout traffic x4 · launch sale</span><span class="pill">did nothing</span></li>
+                  <li><code>CASE-0214</code><span class="ib-t">slow scrape on /api/search · hosting networks</span><span class="pill good">worked · 22 min</span></li>
+                  <li><code>CASE-0212</code><span class="ib-t">rule geo-legacy has not fired in 30 days</span><span class="pill wait">change drafted</span></li>
+                  <li><code>CASE-0198</code><span class="ib-t">slow scrape on /api/search · hosting networks</span><span class="pill good">worked</span></li>
+                </ul>
+              </div>
+            </li>
+            <li class="cell w-pr">
+              <p class="cell-k">Pull request</p>
+              <h3><a class="cell-link" href="/docs/changes/">Review it like code.</a></h3>
+              <p class="cell-s">Every change is also a pull request on the policy file, with its simulation as a check.</p>
+              <div class="art" data-mock>
+                <p class="art-h"><span>botrampart.policy.yaml</span><span class="art-diff"><b class="add">+6</b> <b class="del">−0</b></span></p>
+                <ul class="checks">
+                  <li>compiles against policy v12</li>
+                  <li>simulated on the last 24 hours: 1.9% of sessions, 0 signed-in</li>
+                  <li>expires 60 minutes after merge</li>
+                </ul>
+                <p class="art-f">CASE-0214 · Sample data</p>
+              </div>
+            </li>
+            <li class="cell w-cli">
+              <p class="cell-k">MCP and the br CLI</p>
+              <h3><a class="cell-link" href="/docs/mcp/">Hand it to your own coding agent.</a></h3>
+              <p class="cell-s">The read tools and <code>draft_change</code> over MCP, on an agent key that reads and drafts. Only a person's credential approves.</p>
+              <pre class="term"><code><span class="tp">$</span> br cases show CASE-0214
+<span class="tp">$</span> br agent status
+<span class="tp">$</span> br mcp  <span class="tc"># the MCP server, over stdio</span></code></pre>
+            </li>
+            <li class="cell w-model">
+              <p class="cell-k">Models</p>
+              <h3><a class="cell-link" href="/docs/models/">Your key, or a local model.</a></h3>
+              <p class="cell-s">A model call carries bands, hashes and class names. Never text a visitor typed.</p>
+              <div class="mini" aria-hidden="true"><p><code>cost_vs_baseline</code><span>x6_plus</span></p><p><code>top_path_class</code><span>search</span></p><p><code>network_class</code><span>hosting</span></p></div>
+            </li>
+          </ul>
+          <p class="ui-note">Sample figures for the private preview, from CASE-0214 and the console's case inbox.</p>
         </div>
       </section>
 
       <section class="sec" id="autoinstall" aria-labelledby="autoinstall-h">
         <div class="wrap">
           <div class="sec-head rise">
-            <p class="label">Autoinstall · one prompt for your coding agent</p>
-            <h2 id="autoinstall-h">Pick your stack. <span class="tt">Your coding agent does the legwork.</span></h2>
-            <p>Framework, where your app runs, your CDN and your cloud. Autoinstall writes one prompt: your agent runs BotRampart's tests, benchmark and budget engine, prices your routes and writes the install plan for your stack.</p>
+            <p class="label">Autoinstall · the Warden's first job</p>
+            <h2 id="autoinstall-h">It installs itself. <span class="tt">One prompt to your coding agent.</span></h2>
+            <p>Pick your framework, where your app runs, your CDN and your cloud. Autoinstall writes one prompt: your coding agent runs BotRampart's tests, benchmark and budget engine, prices your routes into path classes and writes the install plan for your stack.</p>
           </div>
           <div class="ex-home" data-ai>
             <div class="ex-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>autoinstall · your stack</span></div>
@@ -281,27 +475,6 @@
                 <pre class="ai-prompt" tabindex="0" role="region" aria-label="Code: your agent prompt"><code data-ai-prompt><!-- @ai-prompt --></code></pre>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="sec" id="integrations" aria-labelledby="int-h">
-        <div class="wrap">
-          <div class="sec-head rise">
-            <p class="label">Integrations</p>
-            <h2 id="int-h">Fits where your traffic goes. <span class="tt">In your app or at your edge.</span></h2>
-            <p>Backend SDKs for Node, Python, Ruby, PHP, Java and Go decide inside your app. Edge adapters decide before traffic reaches your origin. Both share one session budget and one Core.</p>
-          </div>
-          <ul class="ints">
-            <li class="tile int live"><a class="int-link" href="/docs/sdk/#backend"><span class="st-tag">In your app</span><h3>Backend SDKs</h3><p>Express, Fastify, Next.js, Django, FastAPI, Rails, Laravel, Spring Boot and Go. No network call per request.</p></a></li>
-            <li class="tile int live"><a class="int-link" href="/docs/sdk/#browser"><span class="st-tag">In the browser</span><h3>Browser SDK</h3><p>One script tag, served from your own origin at <code>/_br/sdk.js</code>. Runs the proof-of-work and reports signals.</p></a></li>
-            <li class="tile int live"><a class="int-link" href="/docs/inside/#core"><span class="st-tag">Your cloud</span><h3>Core</h3><p>Syncs counters and writes the log. Runs on Cloudflare Workers or as one container.</p></a></li>
-            <li class="tile int live"><a class="int-link" href="/docs/choose/#opt-nginx"><span class="st-tag">Edge</span><h3>nginx module</h3><p>Decisions in front of any backend, configured in nginx or ingress-nginx.</p></a></li>
-            <li class="tile int live"><a class="int-link" href="/docs/choose/#opt-worker"><span class="st-tag">Edge</span><h3>Cloudflare Worker</h3><p>Runs at Cloudflare's edge in your own account, in front of your origin.</p></a></li>
-            <li class="tile int live"><a class="int-link" href="/docs/choose/#opt-cloudfront"><span class="st-tag">Edge</span><h3>CloudFront Lambda@Edge</h3><p>For sites served through Amazon CloudFront, on viewer request and response.</p></a></li>
-          </ul>
-          <div class="int-cta">
-            <p class="int-links"><a href="/docs/choose/">All integration options</a> · <a href="/docs/wire/">Wire it in by hand</a></p>
           </div>
         </div>
       </section>
@@ -350,28 +523,16 @@
       <section class="sec" id="solutions" aria-labelledby="sol-h">
         <div class="wrap">
           <div class="sec-head rise">
-            <p class="label">Solutions</p>
+            <p class="label">Solutions · playbooks</p>
             <h2 id="sol-h">Built for the attack you have. <span class="tt">Four playbooks, one policy file.</span></h2>
+            <p>A playbook is what the Warden does when a case of that kind opens: what it reads, which changes it may draft, and what always waits for you.</p>
           </div>
           <ul class="prod-grid sol-grid">
-            <li><a class="prod" href="/solutions/commerce/"><span class="prod-n">Commerce</span><b>Drops stay fair.</b><span class="prod-s">Cart bots, scalpers and inventory hoarders pay a proof-of-work on every add-to-cart and meet a human check when they speed up.</span></a></li>
-            <li><a class="prod" href="/solutions/saas/"><span class="prod-n">SaaS</span><b>Free tiers survive.</b><span class="prod-s">Scripted signups, promo abuse and AI agents burning credits run out of budget before they reach your trial.</span></a></li>
-            <li><a class="prod" href="/solutions/publishers/"><span class="prod-n">Publishers</span><b>Content stays yours.</b><span class="prod-s">AI crawlers and scrapers get a price per page; verified search crawlers and readers never notice.</span></a></li>
-            <li><a class="prod" href="/solutions/accounts/"><span class="prod-n">Accounts</span><b>Logins stay human.</b><span class="prod-s">Credential stuffing and SMS pumping hit a budget on the login route and climb to step-up before an account is touched.</span></a></li>
+            <li><a class="prod" href="/solutions/commerce/"><span class="prod-n">Commerce</span><b>When a drop is being scalped.</b><span class="prod-s">The Warden opens one case on the cart path, drafts a lower cart budget for new sessions on the networks behind it, and shows you who it touches before it ships.</span></a></li>
+            <li><a class="prod" href="/solutions/saas/"><span class="prod-n">SaaS</span><b>When sign-ups turn fake.</b><span class="prod-s">It groups the wave by network and session age, drafts a tighter mint limit for you to approve, and checks that real sign-ups in the same hour still complete.</span></a></li>
+            <li><a class="prod" href="/solutions/publishers/"><span class="prod-n">Publishers</span><b>When a scraper empties the archive.</b><span class="prod-s">It finds the sessions that each stay under budget, lowers the budget for their cohort for an hour, and leaves verified search crawlers and signed-in readers alone.</span></a></li>
+            <li><a class="prod" href="/solutions/accounts/"><span class="prod-n">Accounts</span><b>When stolen passwords hit login.</b><span class="prod-s">The draft is ready fast and waits for you: login is outside every envelope, so nothing on that path applies without a person.</span></a></li>
           </ul>
-        </div>
-      </section>
-
-      <section class="sec addon" id="economics" aria-labelledby="eco-h">
-        <div class="wrap addon-in">
-          <div>
-            <p class="label frost">How it enforces · request budgets</p>
-            <h2 id="eco-h">Detection decides. <span class="tt">Budgets make it stick.</span></h2>
-          </div>
-          <div>
-            <p>Every session gets a budget and every path a price, so a search costs more than a product page. People reading at their own pace never notice. A session that detection marks as automated, or a script hammering search, runs out and meets the next challenge tier.</p>
-            <p class="int-links"><a href="/meter/">How budgets work</a> · <a href="/try/">Run a session in your browser</a></p>
-          </div>
         </div>
       </section>
 
@@ -381,13 +542,14 @@
             <p class="label">Pricing</p>
             <h2 id="price-h">All of it is free to run yourself. <span class="tt">Pay only for convenience.</span></h2>
             <p>Community is every part of BotRampart, self-hosted, free. Paid editions sell convenience around it, never a missing piece. DataDome's entry plan lists at $3,830 a month;{{c:dd-entry-price}} if Cloudflare's free Turnstile already does the job for you, keep it.{{c:cf-turnstile-free}}</p>
+            <p class="price-warden">The Warden is in every edition, Community included, with every rung of the ladder. It runs on your own model key or a local model, and the unit stays the protected session: never a price per case.</p>
           </div>
           <div class="plans">
             <a class="plan free" href="/own/#community">
               <span class="plan-k">Self-hosted</span>
               <h3>Community</h3>
               <p class="plan-p">Free</p>
-              <p>SDKs, edge adapters, Core, challenge tiers 0 to 3, policies, the agent and the console.</p>
+              <p>SDKs, edge adapters, Core, challenge tiers 0 to 3, policies, the Warden and the console.</p>
             </a>
             <a class="plan" href="/own/#white-label">
               <span class="plan-k">Self-hosted</span>
@@ -427,7 +589,7 @@
             <div class="gh-copy">
               <p class="label">Open source</p>
               <h2 id="src-h">Read the code that judges your traffic. <span class="tt">Nothing held back.</span></h2>
-              <p class="muted">The SDKs, edge adapters and log pack are Apache-2.0. Core, the agent and the console are AGPL-3.0, with a commercial licence in Enterprise. Nothing in the core is held back for a paid edition.</p>
+              <p class="muted">The SDKs, edge adapters and log pack are Apache-2.0. Core, the Warden and the console are AGPL-3.0, with a commercial licence in Enterprise. Nothing in the core is held back for a paid edition.</p>
               <p><a class="btn btn-ghost" href="https://github.com/johnmafly/botrampart-site">Read the code on GitHub <span class="arrow" aria-hidden="true">→</span></a></p>
             </div>
           </div>

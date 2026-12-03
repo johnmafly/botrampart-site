@@ -128,6 +128,79 @@ test("assets: CSS is minified, the home page loads no build.css, and the console
   assert.ok(statSync(site).size < src("site/assets/site.css").length * 0.9, "site.css is at least 10% smaller published");
   const home = html("");
   assert.doesNotMatch(home, /\/assets\/build\.[0-9a-f]{10}\.css/, "home does not load build.css");
-  assert.match(home, /<img src="\/assets\/home\/dashboard\.[0-9a-f]{10}\.webp"/, "dashboard.webp is fingerprinted");
+  // The home page's pictures are product UI written in markup since the agent-first page (2026-12):
+  // it loads no image at all. The console screenshots stay published, under hashed names only.
+  assert.doesNotMatch(home.split('<main id="main">')[1].split("</main>")[0], /<img\b|<picture\b/, "the home page's product UI is markup, not images");
+  const shots = readdirSync(join(dist, "assets", "home"));
+  assert.ok(shots.some((f) => /^dashboard\.[0-9a-f]{10}\.webp$/.test(f)), "dashboard.webp is fingerprinted");
   assert.ok(!existsSync(join(dist, "assets", "home", "dashboard.webp")), "and not published under its old name");
+  for (const page of [home, html("agent")]) assert.match(page, /<link rel="stylesheet" href="\/assets\/agent\.[0-9a-f]{10}\.css">/, "the Warden's stylesheet is fingerprinted");
+});
+
+// Agent-first chrome (2026-12, plan section 10): the Product menu opens with the Warden and Cases,
+// then the foundations, then how to run it; the footer carries the same lists; the phone menu the
+// same groups; the closing band and the footer line speak agent-first.
+const MENU = {
+  Agent: [["Warden", "/agent/"], ["Cases", "/agent/#case"], ["Autoinstall", "/autoinstall/"]],
+  Foundations: [["Detection", "/docs/features/#detection"], ["Challenges", "/docs/features/#sessions"], ["Budgets", "/meter/"], ["Policy", "/docs/policy/"]],
+  "Run it": [["Core", "/meter/#core"], ["Edge", "/docs/integrations/#edge"], ["Console", "/dashboard/"], ["Cloud", "/own/#cloud"]],
+};
+const SOLUTIONS = [["Commerce", "/solutions/commerce/"], ["SaaS", "/solutions/saas/"], ["Publishers", "/solutions/publishers/"], ["Accounts", "/solutions/accounts/"]];
+const items = (h) => [...h.matchAll(/<a href="([^"]+)"[^>]*><b>([^<]+)<\/b><span>([^<]+)<\/span><\/a>/g)].map((m) => ({ href: m[1], name: m[2], job: m[3] }));
+
+test("Product menu: the Warden and Cases first, then Foundations, then Run it; a one-word name and a 2 to 5 word job each", () => {
+  for (const { name, html: h } of pages) {
+    const product = h.match(/<details class="menu" name="main-menu" data-menu>\s*<summary>Product<\/summary>([\s\S]*?)<\/details>/)?.[1];
+    if (name === "404.html" && !product) continue;
+    assert.ok(product, `${name}: the Product menu`);
+    const groups = [...product.matchAll(/<div class="menu-group">\s*<p class="menu-h">([^<]+)<\/p>([\s\S]*?)<\/div>/g)].map((m) => [m[1], items(m[2])]);
+    assert.deepEqual(groups.map(([g]) => g), Object.keys(MENU), `${name}: three groups in order`);
+    for (const [g, list] of groups) assert.deepEqual(list.map((i) => [i.name, i.href]), MENU[g], `${name}: ${g}`);
+    assert.deepEqual(items(product).slice(0, 2).map((i) => i.name), ["Warden", "Cases"], `${name}: the menu opens with the Warden and Cases`);
+  }
+  const header = src("site/_partials/header.html");
+  const all = items(header);
+  assert.equal(all.length, 11 + 4, "eleven product items and four solutions");
+  for (const i of all) {
+    assert.match(i.name, /^[A-Z][A-Za-z]+$/, `${i.name}: a one-word name`);
+    const words = i.job.trim().split(/\s+/).length;
+    // Autoinstall's line is the owner's earlier wording, held word for word by ai-install.test.mjs.
+    if (i.name === "Autoinstall") { assert.equal(i.job, "One prompt for your coding agent"); continue; }
+    assert.ok(words >= 2 && words <= 5, `${i.name}: "${i.job}" is ${words} words`);
+  }
+  assert.deepEqual(items(header.split("<summary>Solutions</summary>")[1]).map((i) => [i.name, i.href]), SOLUTIONS);
+});
+
+test("phone menu: the same groups, in the same order, with every item's name and job", () => {
+  for (const route of ["", "agent", "own", "docs"]) {
+    const page = html(route);
+    const menu = page.match(/<details class="m-menu" data-phone-menu>([\s\S]*?)<\/details>/)[1];
+    const groups = [...menu.matchAll(/<div class="pm-group"><p class="pm-h">([^<]+)<\/p><div class="pm-list">([\s\S]*?)<\/div><\/div>/g)].map((m) => [m[1], items(m[2]).map((i) => [i.name, i.href])]);
+    assert.deepEqual(Object.fromEntries(groups), { ...MENU, Solutions: SOLUTIONS }, `/${route}: groups and items`);
+    assert.deepEqual(groups.map(([g]) => g), ["Agent", "Foundations", "Run it", "Solutions"], `/${route}: order`);
+    const desktop = items(page.match(/<nav class="nav" aria-label="Main">([\s\S]*?)<\/nav>/)[1]);
+    assert.deepEqual(items(menu).map((i) => i.job), desktop.map((i) => i.job), `/${route}: every job line is in the phone menu`);
+  }
+  assert.match(src("scripts/build.mjs"), /the phone menu carries \$\{got\} of the main menu's \$\{want\} links/, "the build fails if a main-menu link is missing from the phone menu");
+});
+
+test("the footer matches the menu, and the closing band and the footer line speak agent-first", () => {
+  for (const { name, html: h } of pages) {
+    const foot = h.match(/<footer class="foot">[\s\S]*?<\/footer>/)?.[0];
+    if (name === "404.html" && !foot) continue;
+    const cols = Object.fromEntries([...foot.matchAll(/<h2>([^<]+)<\/h2>\s*<ul>([\s\S]*?)<\/ul>/g)].map((m) => [m[1], [...m[2].matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((a) => [a[2], a[1]])]));
+    assert.deepEqual(Object.keys(cols), ["Product", "Foundations", "Solutions", "Developers", "Evaluate"], `${name}: footer columns`);
+    assert.deepEqual(cols.Product, [...MENU.Agent, ...MENU["Run it"]], `${name}: Product, the Warden and Cases first`);
+    assert.deepEqual(cols.Foundations, MENU.Foundations, `${name}: Foundations`);
+    assert.deepEqual(cols.Solutions, SOLUTIONS, `${name}: Solutions`);
+    // Menu and footer parity (the playbook gate): every page the main menu links to is in the footer.
+    const main = h.match(/<nav class="nav" aria-label="Main">([\s\S]*?)<\/nav>/)[1];
+    const footPaths = new Set([...foot.matchAll(/<a href="(\/[^"#]*)/g)].map((m) => m[1]));
+    for (const [, path] of main.matchAll(/<a href="(\/[^"#]*)/g)) assert.ok(footPaths.has(path), `${name}: the footer links ${path}`);
+    assert.match(foot, /<p class="fine">Open-source bot defense run by an agent, on your own servers\. The model plans\. Code executes\. You approve\.<\/p>/, `${name}: the footer line`);
+    const band = h.match(/<section class="cta-band"[\s\S]*?<\/section>/)[0];
+    assert.match(band, /<h2 id="cta-band-h">Put the Warden on watch\. <span class="tt">On your own servers\.<\/span><\/h2>/, `${name}: the closing band`);
+    assert.doesNotMatch(band + foot, /agentic/i, `${name}: never "agentic"`);
+  }
+  assert.match(src("site/_partials/head.html"), /og:image:alt" content="BotRampart: the bot defense that runs itself, on your own servers\."/);
 });

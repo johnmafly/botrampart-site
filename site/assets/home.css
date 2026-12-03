@@ -1,5 +1,7 @@
-/* Home page (v3): the threat, detection, autopilot, the agent, the console, integrations,
-   the benchmark, budgets as an add-on, pricing, source. Loaded only by /.
+/* Home page (agent-first, 2026-12): the hero case, before and with, the loop, trust, foundations,
+   where you work, Autoinstall, the benchmark, playbooks, pricing, source. The Warden's UI (case file,
+   artifacts, cells, the loop map) is agent.css. The solutions pages load this file too and still use
+   its older parts (the decision log, the chat, the policy file, integrations): those rules stay.
    Same rules as site.css: everything is visible and complete with no JS and with reduced
    motion; movement is added only inside @media (prefers-reduced-motion: no-preference). */
 
@@ -52,55 +54,12 @@
 @media (max-width: 860px) { .odds3 { grid-template-columns: 1fr 1fr; } .odds3 li:nth-child(3) { padding-left: 0; border-left: 0; } .odds3 li:nth-child(n+3) { border-top: 1px solid var(--line); margin-top: 1.2rem; } }
 @media (max-width: 480px) { .odds3 li { padding-right: .9rem; } .odds3 li + li { padding-left: .9rem; } .odds3 li:nth-child(3) { padding-left: 0; } .odds3 b { font-size: 1.75rem; } .odds3 span { font-size: .84rem; } }
 
-/* ---------- Detection ---------- */
-.detect { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 1.2rem; align-items: start; }
+/* ---------- Detection (solutions pages) ---------- */
 .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.tile.sig { grid-column: auto; }
 .sig-k { display: block; font: 500 .7rem/1.3 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ember); margin-bottom: 1.6rem; }
-.sig h3 { font-size: 1.45rem; }
-.score { margin: 0; position: sticky; top: 6rem; }
-.score-in { border-radius: 18px; border: 1px solid var(--line-2); background: var(--ink-1); padding: 1.3rem; box-shadow: 0 30px 80px -40px rgb(0 0 0 / .9); }
-.score-h { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font: 400 .78rem/1 var(--f-mono); color: var(--bone-3); margin-bottom: 1rem; }
-.score-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
-.score-rows li { display: flex; justify-content: space-between; gap: .8rem; align-items: center; padding: .6rem .75rem; border-radius: 10px; border: 1px solid rgb(253 172 83 / .3); background: rgb(253 172 83 / .06); }
-.score-rows li code { background: none; border: 0; padding: 0; font-size: .76rem; color: var(--bone); }
-.score-rows li span { font: 600 .9rem/1 var(--f-mono); color: var(--amber); }
-.score-rows li.off { border-color: var(--line); background: transparent; }
-.score-rows li.off code, .score-rows li.off span { color: var(--bone-3); }
-.score-total { display: flex; justify-content: space-between; align-items: baseline; margin: 1.2rem 0 .6rem; font: 400 .8rem/1 var(--f-mono); color: var(--bone-3); }
-.score-total b { font: 600 2.6rem/1 var(--f-mono); color: var(--amber); letter-spacing: -.04em; }
-.score-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 14px; margin-bottom: 1rem; }
-.score-bar i { border-radius: 2px; background: var(--ink-3); }
-.score-bar i.on { background: var(--amber); }
-.score-bar i.hit { background: var(--ember); box-shadow: 0 0 12px var(--glow-ember); }
-.score-rule { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; margin: 0; padding-top: .9rem; border-top: 1px dashed var(--line-2); font: 400 .78rem/1.4 var(--f-mono); color: var(--bone-2); }
-.score-rule b { color: var(--amber); }
-@media (max-width: 1000px) { .detect { grid-template-columns: 1fr; } .score { position: static; max-width: 34rem; } }
 @media (max-width: 600px) { .sig-grid { grid-template-columns: 1fr; } .sig-k { margin-bottom: 1rem; } }
 
-/* ---------- Autopilot: the ladder climbs ---------- */
-.climb { list-style: none; padding: 0; margin: 0 0 clamp(3rem, 2rem + 3vw, 5rem); display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; align-items: end; position: relative; }
-.tier { position: relative; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--ink-1); padding: 1.3rem 1.3rem 1.5rem; }
-.tier h3 { font-size: 1.3rem; margin-bottom: .4rem; }
-.tier p { margin: 0; color: var(--bone-2); font-size: .93rem; }
-.tn { display: inline-block; margin-bottom: 2.2rem; font: 600 .72rem/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--bone-3); }
-.tier.t0 { min-height: 11rem; }
-.tier.t1 { min-height: 13rem; border-color: rgb(70 244 136 / .35); }
-.tier.t1 .tn { color: var(--frost); }
-.tier.t2 { min-height: 15rem; border-color: rgb(253 172 83 / .45); background: linear-gradient(180deg, rgb(253 172 83 / .07), transparent 70%), var(--ink-1); }
-.tier.t2 .tn { color: var(--amber); }
-.tier.t3 { min-height: 17rem; border-style: dashed; background: transparent; }
-.tier.t3 h3 { color: var(--bone-3); }
-.tier.t3 .tag { margin-right: .3rem; }
-.tier:not(.t3)::after { /* the step to the next tier */ content: "→"; position: absolute; right: -.95rem; bottom: 1.4rem; z-index: 1; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 50%; background: var(--ink-0); border: 1px solid var(--line-2); font: 500 .8rem/1 var(--f-mono); color: var(--ember); }
-@media (max-width: 900px) {
-  .climb { grid-template-columns: 1fr 1fr; }
-  .tier.t0, .tier.t1, .tier.t2, .tier.t3 { min-height: 0; }
-  .tier:not(.t3)::after { display: none; }
-  .tn { margin-bottom: 1.2rem; }
-}
-@media (max-width: 520px) { .climb { grid-template-columns: 1fr; } }
-
+/* ---------- The policy file (solutions pages) ---------- */
 .policy { display: grid; grid-template-columns: minmax(0, .68fr) minmax(0, 1.32fr); gap: 3rem; align-items: start; }
 .policy-copy h3 { font-size: var(--h3); }
 .policy-copy > p { color: var(--bone-2); }
@@ -120,14 +79,6 @@
 .agent-facts li:last-child { border-bottom: 1px solid var(--line); }
 .agent-facts b { display: block; margin-bottom: .2rem; font: 650 1.12rem/1.3 var(--f-text); color: var(--bone); }
 @media (max-width: 960px) { .agent { grid-template-columns: minmax(0, 1fr); gap: 2rem; } }
-
-/* ---------- The console screenshot ---------- */
-.shot { margin: 0; }
-.shot-frame { border-radius: 16px; border: 1px solid var(--line-2); background: var(--ink-1); overflow: hidden; box-shadow: 0 60px 140px -60px rgb(0 0 0 / .95), 0 0 0 1px rgb(0 0 0 / .5), 0 0 90px -30px rgb(70 244 136 / .18); }
-.shot-bar { display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); font: 400 .74rem/1 var(--f-mono); color: var(--bone-3); }
-.shot-url { padding: .35rem .8rem; border-radius: 999px; background: var(--ink-0); border: 1px solid var(--line); }
-.shot-link { display: block; }
-.shot img { width: 100%; height: auto; }
 
 /* ---------- Integrations ---------- */
 .ints { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
@@ -193,13 +144,6 @@
 .sample-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
 @media (max-width: 760px) { .bench-stats { grid-template-columns: 1fr; } }
 
-/* ---------- Add-on: request budgets (deliberately small) ---------- */
-.addon .addon-in { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1rem 3rem; align-items: end; }
-.addon h2 { font-size: var(--h2); margin: 0; }
-.addon p:not(.label):not(.int-links) { color: var(--bone-2); margin: 0; font-size: 1.05rem; }
-.addon .int-links { margin-top: 1rem; }
-@media (max-width: 860px) { .addon .addon-in { grid-template-columns: 1fr; } }
-
 /* ---------- Pricing ---------- */
 .plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .plan { position: relative; border-radius: var(--r); border: 1px solid var(--line); background: var(--ink-1); padding: 1.5rem; display: flex; flex-direction: column; }
@@ -237,7 +181,7 @@
   .feed-rows li.new { animation: h3print .55s var(--ease); }
   @keyframes h3print { from { transform: translateY(-10px); background: rgb(253 172 83 / .1); } to { transform: none; background: transparent; } }
 
-  .tile.int, .plan, .tier { transition: border-color .3s, transform .4s var(--ease); }
+  .tile.int, .plan { transition: border-color .3s, transform .4s var(--ease); }
   .tile.int:hover, .plan:hover { transform: translateY(-3px); }
 
   @supports (animation-timeline: view()) {
@@ -246,26 +190,6 @@
 
     .sig-grid .tile, .ints .tile, .plan, .agent-facts li { animation: h3rise linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
     @keyframes h3rise { from { transform: translateY(36px); } to { transform: none; } }
-
-    /* The score adds up as it scrolls into view. */
-    .score-rows li:not(.off) { animation: h3lit linear both; animation-timeline: view(); }
-    .score-rows li:nth-child(1) { animation-range: entry 40% cover 30%; }
-    .score-rows li:nth-child(2) { animation-range: entry 60% cover 38%; }
-    @keyframes h3lit { from { border-color: var(--line); background: transparent; transform: translateX(10px); } to { transform: none; } }
-    .score-bar i.on { animation: h3cell linear both; animation-timeline: view(); animation-range: entry 50% cover 45%; }
-    @keyframes h3cell { from { background: var(--ink-3); box-shadow: none; } }
-
-    /* The ladder climbs: each tier rises a little later than the one before. */
-    .tier { animation: h3rise linear both; animation-timeline: view(); }
-    .tier.t0 { animation-range: entry 0% entry 60%; }
-    .tier.t1 { animation-range: entry 10% entry 75%; }
-    .tier.t2 { animation-range: entry 20% entry 90%; }
-    .tier.t3 { animation-range: entry 30% cover 40%; }
-
-    /* The console tilts up into place. */
-    .shot { perspective: 1600px; }
-    .shot-frame { transform-origin: 50% 100%; animation: h3tilt linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
-    @keyframes h3tilt { from { transform: rotateX(18deg) scale(.94); } to { transform: none; } }
 
     .bench-stat { animation: h3cell2 linear both; animation-timeline: view(); animation-range: entry 20% cover 40%; }
     @keyframes h3cell2 { from { transform: scale(.86); } to { transform: none; } }
@@ -294,7 +218,6 @@
 .src-sec .gh-card { background: var(--ink-0); color: var(--bone); border-color: #0c0c0c; box-shadow: 0 30px 60px -30px rgb(12 12 12 / .55); }
 .src-sec .gh-card .fine { color: var(--bone-3); }
 .plan-p small { display: block; margin: .45rem 0 0; }
-.home-v3 .addon { padding-block: clamp(3.5rem, 2rem + 4vw, 5.5rem); }
 
 /* =====================================================================
    v3 theme layer (Mastra palette): near-black cards, hairlines, accents
@@ -320,20 +243,10 @@
 @media (max-width: 1000px) { .prod-grid, .prod-grid.sol-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .prod-grid, .prod-grid.sol-grid { grid-template-columns: 1fr; } }
 .sig-k { color: var(--bone-2); }
-.sig h3 { font-size: 1.2rem; }
-.score-in { box-shadow: none; border-radius: 20px; }
-.score-bar i.hit { background: var(--challenge); box-shadow: none; }
-.tier.t1, .tier.t2 { border-color: var(--line-2); background: var(--ink-1); }
-.tier.t1 .tn, .tier.t2 .tn, .tier.t3 .tn { color: var(--challenge); }
-.tier.t3 { border-style: solid; background: var(--ink-1); }
-.tier.t3 h3 { color: var(--bone); }
-.tier:not(.t3)::after { color: var(--bone-2); }
-.tier h3 { font-size: 1.15rem; }
 .ticks3 li::before { background: var(--bone-2); border-radius: 50%; width: 6px; height: 6px; }
 .agent-sec::before { content: none; }
 .agent .chat { box-shadow: none; }
 .agent-facts b { font-weight: 520; font-size: 1.05rem; }
-.shot-frame { box-shadow: none; border-radius: 24px; }
 .st-tag, .st-tag:not(.now) { color: var(--bone-2); }
 .st-tag::before, .st-tag:not(.now)::before { border-color: var(--bone-2); background: transparent; }
 .int h3 { font-size: 1.15rem; }
@@ -363,205 +276,36 @@
 .lic-rows span { white-space: nowrap; }
 .gh-card { background: var(--ink-1); border-radius: 24px; } .gh-copy h2 { font-size: var(--h2); }
 
-/* ---------- First screen (2026-11-19): headline, three actions, capabilities, mixed-verdict console ---------- */
-.fs { padding: clamp(2.2rem, 1.2rem + 3vw, 4rem) 0 clamp(2.5rem, 1.5rem + 3vw, 4rem); border-bottom: 1px solid var(--line); }
+/* ---------- First screen (agent-first): the headline, three actions and the hero case ---------- */
+.fs { padding: clamp(2rem, 1.1rem + 2.6vw, 3.4rem) 0 clamp(2.5rem, 1.5rem + 3vw, 4rem); border-bottom: 1px solid var(--line); }
 .fs-copy { max-width: 62rem; }
-.fs h1 { font-size: var(--display); line-height: 1.06; letter-spacing: -.03em; font-weight: 650; font-stretch: 100%; margin: 0 0 .9rem; max-width: 20ch; }
-.fs h1 .tt { color: var(--bone-2); }
-.fs-sub { font-size: clamp(1.02rem, .95rem + .35vw, 1.3rem); max-width: 44em; margin: 0 0 1.5rem; }
+.fs .label { margin-bottom: 1rem; }
+.fs h1 { font-size: var(--display); line-height: 1.06; letter-spacing: -.03em; font-weight: 650; font-stretch: 100%; margin: 0 0 .9rem; }
+.fs-sub { font-size: clamp(1.02rem, .95rem + .3vw, 1.22rem); max-width: 47em; margin: 0 0 1.4rem; }
 .fs-actions { gap: .6rem; }
-/* Copy agent prompt jumps here and rings the Express section's own Copy prompt button. */
+.hero-case { margin-top: clamp(1.6rem, 1rem + 2vw, 2.3rem); }
+/* Copy agent prompt jumps here and rings the Autoinstall section's own Copy prompt button. */
 .ai-copy.is-cued { outline: 2px solid var(--allow); outline-offset: 4px; }
-.fs-caps { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; margin-top: 1.2rem; font: 450 .9rem/1.6 var(--f-text); }
-.fs-caps a { color: var(--bone-2); text-decoration: none; border-bottom: 1px solid var(--line-2); }
-.fs-caps a:hover { color: var(--bone); border-bottom-color: var(--bone-2); }
-.fs-console { margin: clamp(1.6rem, 1rem + 2vw, 2.6rem) 0 0; border: 1px solid var(--line-2); border-radius: 18px; background: var(--ink-1); overflow: hidden; }
-.fs-bar { display: flex; align-items: center; gap: 1rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--line); font: 400 .78rem/1 var(--f-mono); color: var(--bone-3); }
-.fs-bar .feed-tag { margin-left: auto; }
-.fs-sum { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
-.fs-sum li { padding: .9rem 1.1rem; border-right: 1px solid var(--line); display: grid; gap: .25rem; }
-.fs-sum li:last-child { border-right: 0; }
-.fs-sum b { font: 500 1.35rem/1 var(--f-mono); color: var(--data); letter-spacing: -.02em; }
-.fs-sum span { font: 400 .78rem/1.3 var(--f-text); color: var(--bone-3); }
-.fs-sum .v-allow b { color: var(--allow); } .fs-sum .v-block b { color: var(--block); } .fs-sum .v-challenge b, .fs-sum .v-rate b { color: var(--challenge); }
-.fs-rows { list-style: none; margin: 0; padding: .2rem 0 .4rem; }
-.fs-rows li { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .7rem 1.1rem; border-bottom: 1px dashed var(--line); }
-.fs-rows li:last-child { border-bottom: 0; }
-.fs-k { font: 500 .8rem/1.2 var(--f-mono); color: var(--data); }
-.fs-w { color: var(--bone); font-size: .93rem; }
-.fs-v { padding: .34rem .6rem; border-radius: 999px; border: 1px solid; font: 500 .74rem/1 var(--f-mono); white-space: nowrap; }
-.fs-v.v-allow { color: var(--allow); border-color: rgb(70 244 136 / .35); background: rgb(70 244 136 / .07); }
-.fs-v.v-block { color: var(--block); border-color: rgb(250 123 106 / .5); background: rgb(250 123 106 / .1); }
-.fs-v.v-challenge { color: var(--challenge); border-color: rgb(253 172 83 / .4); background: rgb(253 172 83 / .08); }
-.fs-v.v-rate { color: var(--challenge); border-color: rgb(253 172 83 / .4); border-style: dashed; background: transparent; }
-.fs-console .feed-cap { margin: 0; padding: .7rem 1.1rem; border-top: 1px solid var(--line); }
-@media (max-width: 860px) {
-  .fs-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .fs-sum li:nth-child(n+4) { display: none; }
-  .fs-sum li:nth-child(3) { border-right: 0; }
-  .fs-rows li { grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; }
-  .fs-k { grid-column: 1 / -1; }
-}
-@media (max-width: 560px) {
-  .fs { padding-top: 1.4rem; }
-  .fs h1 { margin-bottom: .6rem; }
-  .fs-sub { font-size: 1rem; margin-bottom: 1rem; }
-  .fs-actions .btn { min-height: 2.6rem; padding-inline: .9rem; font-size: .9rem; }
-  .fs-caps { gap: .1rem 1rem; font-size: .84rem; }
-  .fs-sum b { font-size: 1.1rem; }
-  .fs-sum li { padding: .7rem .8rem; }
-}
-/* The phone menu row wraps to two lines on narrow screens; keep the headline clear of it. */
-@media (max-width: 860px) { .fs { padding-top: 3.2rem; } }
 /* The open-source section sits on a light panel: its grey follow-on needs the light-mode grey (axe). */
 .src-sec .tt { color: #494949; }
 
-/* ---------- First screen (2026-11-19, #28): "New" pill, rolling-keyword headline ---------- */
-.fs-news { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 1.1rem; }
-.news-pill { display: inline-flex; align-items: center; gap: .55rem; min-width: 0; padding: .3rem .8rem .3rem .3rem; border: 1px dashed var(--line-2); border-radius: 999px; background: var(--ink-1); color: var(--body); text-decoration: none; font: 450 .86rem/1.35 var(--f-text); transition: border-color .15s; }
-.news-pill:hover, .news-pill:focus-visible { border-color: var(--bone-2); }
-.news-new { flex: none; padding: .22rem .55rem; border-radius: 999px; background: rgb(208 107 238 / .16); color: #e2a6f5; font: 500 .74rem/1.2 var(--f-mono); }
-.news-t { color: var(--bone); }
-.news-more { flex: none; color: var(--bone-2); white-space: nowrap; }
-.news-pill:hover .news-more { color: var(--bone); }
-
-/* The headline: static words never move. Each keyword slot is a one-cell grid holding all three
-   keywords, so it is as wide as its longest keyword whichever one shows. */
-.fs h1.roll-h { max-width: none; font-size: var(--display); line-height: 1.12; }
-.roll-line { display: block; }
-.slot { display: inline-grid; vertical-align: bottom; overflow: hidden; color: #e2a6f5; }
-.kw { grid-area: 1 / 1; justify-self: start; display: inline-flex; align-items: center; gap: .16em; white-space: nowrap; opacity: 0; transform: translateY(105%); }
-.kw.is-on { opacity: 1; transform: none; }
-.kw.is-out { opacity: 1; transform: translateY(-105%); }
-.kw-i { width: .78em; height: .78em; flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-@media (prefers-reduced-motion: no-preference) {
-  .news-pill { animation: news-in .5s cubic-bezier(.2, .8, .2, 1) .1s both; }
-  /* Slide only: a word is either fully opaque or not shown, so no frame is low-contrast. */
-  .roll-h.is-rolling .kw { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
-  .roll-h.is-rolling .slot-where .kw { transition-delay: .12s; }
-  .roll-h .kw.no-anim { transition: none !important; }
-}
-@keyframes news-in { from { transform: translateY(8px); } to { transform: none; } }
-@media (max-width: 560px) {
-  .fs-news { margin-bottom: .8rem; align-items: flex-start; }
-  .news-pill { font-size: .78rem; gap: .4rem; padding-right: .6rem; border-radius: 14px; }
-  .news-more-t { display: none; }
-  .fs h1.roll-h { line-height: 1.16; }
-}
-
-/* ---------- The gate (second screen, #28): a person passes, automation is challenged ----------
-   The HTML is the end state: every visitor at its verdict. With JavaScript and no reduced-motion
-   preference, each lane replays in turn on a 12.8 s loop, transform and opacity only. */
-.gate-sec { padding-top: clamp(3rem, 2rem + 3vw, 5rem); }
-.gate-sec .sec-head { margin-bottom: clamp(1.6rem, 1rem + 2vw, 2.6rem); }
-.gate-sec h2 { font-size: var(--h2); line-height: 1.04; }
-.gate-sec h2 .tt { color: var(--bone-2); }
-.gate { margin: 0; border: 1px solid var(--line-2); border-radius: 18px; background: var(--ink-1); overflow: hidden; }
-.gate-bar { display: flex; align-items: center; gap: 1rem; padding: .7rem 1.1rem; border-bottom: 1px solid var(--line); font: 400 .78rem/1 var(--f-mono); color: var(--bone-3); }
-.gate-bar .feed-tag { margin-left: auto; }
-.gate-path { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gate .feed-cap { margin: 0; padding: .7rem 1.1rem; border-top: 1px solid var(--line); }
-.gate-stage { --tw: 17rem; container-type: inline-size; padding: .4rem 1.1rem 1rem; }
-.gate-cols { display: grid; grid-template-columns: 1fr auto 1fr; padding: .7rem 0 .5rem; font: 400 .72rem/1 var(--f-mono); color: var(--bone-3); text-transform: uppercase; letter-spacing: .06em; }
-.gate-cols .gc-gate { color: #e2a6f5; }
-.gate-cols .gc-vd { text-align: right; }
-.gl-lanes { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
-.gl-lane { overflow: hidden; --gx: 50cqw; --x-gate: calc(var(--gx) - var(--tw) - 1.1rem); --x-end: var(--x-gate); position: relative; height: 3.6rem; border-radius: 12px; background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 14px) center / 100% 1px no-repeat, var(--ink-2); }
-.gl-lane.pass { --x-end: calc(var(--gx) + 1.1rem); }
-.tok { position: absolute; left: 0; top: .45rem; width: var(--tw); height: 2.7rem; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55rem; align-content: center; padding: 0 .7rem; border: 1px solid var(--line-2); border-radius: 10px; background: var(--ink-3); transform: translateX(var(--x-end)); }
-.tok-i { grid-row: 1 / 3; align-self: center; width: 1.25rem; height: 1.25rem; stroke: var(--bone); stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.tok-n { font: 550 .9rem/1.2 var(--f-text); color: var(--bone); }
-.tok-s { font: 400 .7rem/1.3 var(--f-mono); color: var(--bone-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wall { position: absolute; left: calc(50% - 2px); top: -.3rem; bottom: -.3rem; width: 4px; border-radius: 2px; background: var(--vc); box-shadow: 0 0 14px var(--vc); }
-.vd { position: absolute; right: .55rem; top: 50%; translate: 0 -50%; display: inline-flex; align-items: baseline; gap: .5rem; padding: .4rem .7rem; border: 1px solid; border-radius: 999px; font: 400 .74rem/1 var(--f-mono); white-space: nowrap; }
-.vd b { font-weight: 500; }
-.vd-s { color: var(--bone-2); }
-.l-human { --vc: var(--allow); } .l-head, .l-agent { --vc: var(--challenge); } .l-scrape { --vc: var(--block); }
-.vd.v-allow { color: var(--allow); border-color: rgb(70 244 136 / .35); background: rgb(70 244 136 / .07); }
-.vd.v-challenge { color: var(--challenge); border-color: rgb(253 172 83 / .4); background: rgb(253 172 83 / .08); }
-.vd.v-block { color: var(--block); border-color: rgb(250 123 106 / .5); background: rgb(250 123 106 / .1); }
-.vd.v-rate { color: var(--challenge); border-color: rgb(253 172 83 / .4); border-style: dashed; }
-.gl-lane:not(.pass) .tok { border-color: color-mix(in srgb, var(--vc) 45%, transparent); }
-@media (prefers-reduced-motion: no-preference) {
-  .gate[data-live] .tok { animation: gate-tok 12.8s cubic-bezier(.3, .7, .3, 1) var(--d) infinite; }
-  .gate[data-live] .gl-lane.pass .tok { animation-name: gate-tok-pass; }
-  .gate[data-live] .vd { animation: gate-vd 12.8s ease var(--d) infinite; }
-  .gate[data-live] .wall { animation: gate-wall 12.8s ease var(--d) infinite; }
-  .gate[data-live] .gl-lane:nth-child(1) { --d: 0s; } .gate[data-live] .gl-lane:nth-child(2) { --d: 3.2s; }
-  .gate[data-live] .gl-lane:nth-child(3) { --d: 6.4s; } .gate[data-live] .gl-lane:nth-child(4) { --d: 9.6s; }
-  .gate[data-off] * { animation-play-state: paused !important; }
-}
-/* One lane's turn is the first quarter of the loop: leave the verdict, re-enter from the left,
-   reach the gate, get read, then pass (a person) or bounce back and hold (automation). */
-@keyframes gate-tok {
-  0%, 2.4% { transform: translateX(var(--x-end)); opacity: 1; }
-  2.5%, 3% { transform: translateX(-2rem); opacity: 0; }
-  3.1% { transform: translateX(-2rem); opacity: 1; }
-  12% { transform: translateX(var(--x-gate)); }
-  15% { transform: translateX(var(--x-gate)); }
-  16.5% { transform: translateX(calc(var(--x-gate) - 1.4rem)); }
-  18%, 100% { transform: translateX(var(--x-end)); opacity: 1; }
-}
-@keyframes gate-tok-pass {
-  0%, 2.4% { transform: translateX(var(--x-end)); opacity: 1; }
-  2.5%, 3% { transform: translateX(-2rem); opacity: 0; }
-  3.1% { transform: translateX(-2rem); opacity: 1; }
-  12% { transform: translateX(var(--x-gate)); }
-  15% { transform: translateX(var(--x-gate)); }
-  20%, 100% { transform: translateX(var(--x-end)); opacity: 1; }
-}
-@keyframes gate-vd {
-  /* Opacity flips (never in between), so the verdict is never low-contrast; scale eases. */
-  0%, 2.4% { opacity: 1; transform: none; }
-  2.5%, 15% { opacity: 0; transform: scale(.9); }
-  15.1% { opacity: 1; transform: scale(.9); }
-  17.5%, 100% { opacity: 1; transform: none; }
-}
-@keyframes gate-wall {
-  0% { background: var(--vc); box-shadow: 0 0 14px var(--vc); }
-  2.5%, 11% { background: var(--line-2); box-shadow: none; }
-  12.5%, 14.5% { background: var(--data); box-shadow: 0 0 22px var(--data); }
-  16%, 100% { background: var(--vc); box-shadow: 0 0 14px var(--vc); }
-}
-@media (max-width: 860px) {
-  .gate-stage { --tw: 8.6rem; padding-inline: .7rem; }
-  .gate-cols { grid-template-columns: 1fr 1fr; }
-  .gate-cols .gc-vd { display: none; }
-  .gate-cols .gc-gate { text-align: center; }
-  .gl-lane { height: 5.4rem; background: var(--ink-2); }
-  .tok { height: 2.5rem; top: .4rem; padding: 0 .55rem; column-gap: .4rem; }
-  .tok-s { display: none; }
-  .tok-n { grid-row: 1 / 3; align-self: center; font-size: .84rem; }
-  .tok-i { width: 1.1rem; height: 1.1rem; }
-  .wall { top: .2rem; bottom: auto; height: 3.1rem; }
-  .vd { top: auto; bottom: .45rem; translate: none; padding: .32rem .6rem; font-size: .7rem; }
-  .gl-lane .vd { right: .5rem; }
-}
-
-/* ---------- First screen on a phone (2026-11-19, #29): one menu button, one-line pill, larger headline,
-   one main button, no capability links, console higher. Every rule below sits under 560px or hides a
-   phone-only element, so the desktop first screen is unchanged. ---------- */
-.news-t-s { display: none; }
+/* ---------- First screen on a phone (2026-11-19, #29; agent-first 2026-12): a one-sentence sub-line,
+   one main button, a quiet Copy agent prompt link, no Docs button, and the case file higher. Every
+   rule below sits under 560px, so the desktop first screen is unchanged. ---------- */
 @media (max-width: 560px) {
   html { scroll-padding-top: 4.6rem; }
-  /* The header (logo, Get a demo and the Menu button) is the same on every page now: site.css. */
-
-  /* First screen: the header is one row now, so the headline needs no clearance for a second menu row. */
+  /* The header (logo, Get a demo and the Menu button) is the same on every page: site.css. */
   .fs { padding-top: 1.25rem; padding-bottom: 2rem; }
-  .fs-news { align-items: center; margin-bottom: 1.6rem; }
-  .news-pill { border-radius: 999px; white-space: nowrap; padding-right: .7rem; }
-  .news-t { display: none; }
-  .news-t-s { display: inline; }
-  .fs h1.roll-h { font-size: var(--display); line-height: 1.14; margin-bottom: 1.25rem; }
-  .fs-sub-more { display: none; }
-  .fs-sub { margin-bottom: 1.4rem; }
+  .fs .label { margin-bottom: .9rem; }
+  .fs h1 { font-size: var(--display); line-height: 1.12; margin-bottom: .9rem; }
+  .fs-sub-more, .fs-l-more { display: none; }
+  .fs-sub { font-size: 1rem; margin-bottom: 1.2rem; }
   .fs-actions { flex-direction: column; align-items: stretch; gap: .35rem; }
   .fs-actions .btn-primary { justify-content: center; min-height: 3rem; }
   .fs-actions .fs-docs { display: none; }
   .fs-actions [data-copy-agent-prompt] { align-self: center; min-height: 2.75rem; padding: 0 .5rem; border: 0; background: none; color: var(--bone-2); font: 500 .93rem/1 var(--f-text); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: .3em; }
   .fs-actions [data-copy-agent-prompt]:hover { color: var(--bone); }
-  .fs-caps { display: none; }
-  .fs-console { margin-top: 1.4rem; }
+  .hero-case { margin-top: 1.3rem; }
 }
 
 /* ---------- Audit B2 (#13, #15) ---------- */
@@ -583,9 +327,114 @@ a.plan::after { margin-top: auto; padding-top: 1rem; }
 @media (max-width: 600px) {
   .policy-code pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .76rem; }
 }
-/* The gate section now carries the threat figures (#9): space them from the figure. */
-.gate-sec .odds3 { margin-top: clamp(2rem, 1.2rem + 2.5vw, 3.2rem); }
-@media (max-width: 760px) { .news-pill { min-height: 2.75rem; } }
 .int-link { display: flex; flex-direction: column; }
 .int-link::after { margin-top: auto; padding-top: .9rem; }
 .prod::after { align-self: end; }
+
+/* =====================================================================
+   Agent-first sections (2026-12). Components come from agent.css.
+   ===================================================================== */
+
+/* ---------- Before and with: six jobs, as sold today and with the Warden ---------- */
+.bw { width: 100%; border: 1px solid var(--line-2); border-radius: 8px; border-collapse: separate; border-spacing: 0; background: var(--ink-1); overflow: hidden; font-size: .97rem; }
+.bw th, .bw td { padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); background: none; }
+.bw tbody tr:last-child th, .bw tbody tr:last-child td { border-bottom: 0; }
+.bw thead th { padding-block: .8rem; color: var(--bone-2); font: 400 .7rem/1.3 var(--f-mono); letter-spacing: .1em; }
+.bw tbody th { width: 25%; color: var(--bone); font: 520 1rem/1.4 var(--f-text); letter-spacing: 0; text-transform: none; }
+.bw td { border-left: 1px solid var(--line); line-height: 1.45; }
+.bw td:nth-child(2) { width: 31%; color: var(--bone-3); }
+.bw thead th:nth-child(2) { border-left: 1px solid var(--line); }
+.bw td:nth-child(3), .bw thead .bw-with { border-left: 1px solid color-mix(in srgb, var(--data) 45%, transparent); background: color-mix(in srgb, var(--data) 7%, var(--ink-1)); color: var(--bone); }
+.bw thead .bw-with { color: var(--warden); }
+@media (max-width: 760px) {
+  .bw, .bw tbody, .bw tr, .bw tbody th, .bw td { display: block; width: auto; }
+  .bw thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bw { border: 0; border-radius: 0; background: none; overflow: visible; }
+  .bw tbody tr { margin-bottom: .75rem; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ink-1); overflow: hidden; }
+  .bw tbody th, .bw tbody tr:last-child th { padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
+  .bw td, .bw td:nth-child(2), .bw td:nth-child(3) { width: auto; padding: .7rem 1rem; border-left: 0; }
+  .bw tbody tr:last-child td:nth-child(2) { border-bottom: 1px solid var(--line); }
+  .bw td:nth-child(3) { border-bottom: 0; }
+  .bw td::before { content: attr(data-label); display: block; margin-bottom: .25rem; color: var(--bone-3); font: 400 .66rem/1.3 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
+  .bw td:nth-child(3)::before { color: var(--warden); }
+}
+.odds-k { margin: clamp(2.5rem, 1.5rem + 3vw, 4rem) 0 0; color: var(--bone-3); font: 400 .7rem/1.3 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
+.odds-k + .odds3 { margin-top: .9rem; }
+
+/* ---------- The loop: the heading and the loop map stay pinned while the six stages scroll by ---------- */
+.loop { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 0 clamp(2rem, 1rem + 4vw, 5rem); align-items: start; }
+.loop-pin .sec-head { gap: 1rem; margin-bottom: 1.6rem; }
+@media (min-width: 861px) and (min-height: 700px) { .loop-pin { position: sticky; top: 5.6rem; } }
+.loop-steps { list-style: none; margin: 0; padding: 0; min-width: 0; }
+.ls { padding-block: clamp(2.2rem, 1.6rem + 2vw, 3.4rem); border-top: 1px solid var(--line); scroll-margin-top: 6rem; }
+.ls:first-child { padding-top: .2rem; border-top: 0; }
+.ls:last-child { padding-bottom: 0; }
+.ls-k { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; margin: 0 0 1rem; color: var(--bone); font: 500 .74rem/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
+.ls-k .who, .ls-k .who-note { letter-spacing: 0; text-transform: none; }
+.ls-k .who:first-of-type { margin-left: .4rem; }
+.ls-n { color: var(--bone-3); }
+.ls h3 { margin: 0 0 .6rem; font-size: var(--h3); }
+.ls > p { max-width: 40em; margin: 0 0 1.2rem; color: var(--bone-2); }
+.ls-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: .8rem 0 0; border: 1px solid var(--line); border-radius: 8px; background: var(--line); overflow: hidden; }
+.ls-facts > div { padding: .8rem .9rem .85rem; background: var(--ink-1); }
+.ls-facts dt { margin-bottom: .35rem; color: var(--bone-3); font: 400 .66rem/1.3 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
+.ls-facts dd { margin: 0; color: var(--bone-2); font-size: .9rem; line-height: 1.45; }
+.loop-note { grid-column: 2; }
+[data-loop][data-step] .ls.is-now .ls-n { color: var(--warden); }
+@media (max-width: 860px) {
+  .loop { grid-template-columns: minmax(0, 1fr); }
+  /* The pinned column dissolves, so the loop map can stay under the header across all six stages. */
+  .loop-pin { display: contents; }
+  .loop-pin .sec-head { margin-bottom: 1.2rem; }
+  .loop-map { position: sticky; top: 3.6rem; z-index: 5; margin-inline: calc(-1 * var(--gut)); padding: .5rem var(--gut); border-bottom: 1px solid var(--line); background: var(--ink-0); }
+  /* Six small cells in reading order: 01 02 03, then 04 05 06. The arrows need the room the wide map has. */
+  .loop-map .lm:nth-child(n) { grid-area: auto; }
+  .loop-map .lm::after, .loop-map .lm:nth-child(5)::before { content: none; }
+  .loop-map .lm:nth-child(n) a, .loop-map .lm:nth-child(n) a::before { border-radius: 0; }
+  .lm a { grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: .4rem; min-height: 2.75rem; padding: .3rem .6rem; }
+  .lm b { font-size: .84rem; }
+  .lm-who, .lm-note { display: none; }
+  .lm-retry { margin-top: 1rem; }
+  .loop-legend { margin-bottom: 1.6rem; }
+  .ls:first-child { padding-top: .6rem; }
+  .ls { scroll-margin-top: 10.5rem; }
+  .loop-note { grid-column: 1; }
+}
+@media (max-width: 480px) { .ls-facts { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Foundations and where you work ---------- */
+.found-note { margin: 1.2rem 0 0; color: var(--bone-2); font-size: .95rem; }
+.cells.work { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.w-slack { grid-column: span 7; }
+.w-inbox { grid-column: span 5; }
+.w-pr, .w-cli, .w-model { grid-column: span 4; }
+.inbox { list-style: none; margin: 0; padding: .1rem .9rem; }
+.inbox li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .3rem .8rem; padding: .56rem 0; border-bottom: 1px dashed var(--line); }
+.inbox li:last-child { border-bottom: 0; }
+.inbox code { color: var(--warden); font-size: .74rem; white-space: nowrap; }
+.ib-t { min-width: 0; color: var(--body); font-size: .86rem; line-height: 1.35; }
+.w-slack > .art, .w-inbox > .art { margin-top: 0; }
+.work .cell:has(.cell-link)::after { margin-top: auto; padding-top: 1rem; }
+.inbox .pill { margin-left: 0; }
+@media (max-width: 1000px) {
+  .w-slack, .w-inbox, .w-pr, .w-cli, .w-model { grid-column: span 12; }
+}
+@media (max-width: 560px) {
+  .inbox li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ib-t { grid-column: 1 / -1; grid-row: 2; }
+}
+/* Linked cells: on a phone the heading link is a 44px target by itself. */
+@media (max-width: 760px) { .cell-link { display: flex; align-items: center; min-height: 2.75rem; } }
+
+/* ---------- Playbooks: the four solution cards share their rules, like every other grid here ---------- */
+.prod-grid.sol-grid { gap: 1px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--line-2); overflow: hidden; }
+.sol-grid .prod { border: 0; border-radius: 0; }
+.sol-grid .prod:hover { background: var(--ink-2); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sol-grid .prod { transition: background-color .2s; }
+  @supports (animation-timeline: view()) {
+    .found .cell, .work .cell, .lad .cell, .trust-cells .cell, .sol-grid > li { animation: h3rise linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+    .ls .art { animation: h3rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+}
