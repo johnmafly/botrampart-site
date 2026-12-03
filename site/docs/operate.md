@@ -37,7 +37,7 @@ The four choices:
 - **Reject** closes the draft. Nothing is applied.
 - **Open the case** shows the whole case file in the console.
 
-If nobody clicks, nothing changes. The same decision from a terminal:
+If nobody clicks, nothing changes. The same decision from [a terminal](/docs/mcp/#changes):
 
 ```shell op=decideChange title="Approve or reject from the CLI"
 br changes approve chg_0214_1
@@ -165,4 +165,5 @@ br agent status
 - [Autonomy and the envelope](/docs/autonomy/): Read every line of the envelope
 - [Verify and roll back](/docs/verify/): Learn how a verdict is reached
 - [Self-hosting and operations](/docs/self-hosting/): Run Core, the lake and the Warden
+- [MCP server and CLI](/docs/mcp/): Run every `br` command, and connect your own coding agent
 - [Policy and cohort reference](/docs/policy/): Edit the file the Warden's changes land in

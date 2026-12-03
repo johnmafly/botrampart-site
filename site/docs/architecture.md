@@ -180,7 +180,7 @@ A version published by a revert names what it reverts and has no approver of its
 
 The Warden is one container in your infrastructure. It calls your own model key or a local model, reads the lake through DuckDB with a key scoped read-only to `br/v1/`, and works beside your traffic on five-minute state. It has nine tools and none of them publishes: [Playbooks](/docs/playbooks/#tools) lists them with their guardrails. To every answer it attaches the query, row count, window, policy version and answer id.
 
-In Slack it runs as an app you create in your own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed. By email it sends scheduled digests and answers questions sent to its address. Your own coding agent reaches the same read tools and `draft_change` through the MCP server that `br mcp` starts; approval stays with a person.
+In Slack it runs as an app you create in your own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed. By email it sends scheduled digests and answers questions sent to its address. Your own coding agent reaches the same read tools and `draft_change` through the [MCP server](/docs/mcp/) that `br mcp` starts; approval stays with a person.
 
 ## Failure modes {#failure}
 

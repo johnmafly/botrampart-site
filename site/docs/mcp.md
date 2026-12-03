@@ -47,6 +47,8 @@ args = ["mcp"]
 > [!NOTE]
 > The entry starts `br mcp` and nothing else. It installs nothing and holds no key: `br` reads `BR_AGENT_KEY` from the environment, and that key is read-only.
 
+`br mcp` also starts on a person's console token, because the read operations take either credential. Give a coding agent an agent key all the same: with it, Core itself refuses a decision from that agent.
+
 ## What the server exposes {#tools}
 
 Seven tools: the six that read, and `draft_change`. They are the Warden's own [tools](/docs/playbooks/#tools), with the same inputs and the same limits.

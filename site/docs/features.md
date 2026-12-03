@@ -80,7 +80,7 @@ The rest of this page is what the Warden runs on. Each part is complete alone.
 - **A reference on every refusal.** Each non-allow decision gets a reference such as `BR-7F3K2Q`, shown to the visitor and logged with the rule, policy version, budget, cost and model answer. [`getDecision`](/docs/api/#op-getDecision).
 - **Answers from your own log.** The Warden explains a decision by its reference, shows a session's timeline, replays a policy and answers named metrics and read-only SQL, in Slack, the console and email, with the query and rows attached. [The nine tools](/docs/playbooks/#tools).
 - **The console.** Open on the case inbox, then edit policy and path costs, watch live budgets, search decisions, manage keys and read the audit log, served by Core. Every edit publishes a new version with its approver. [The console](/dashboard/) opens with sample data.
-- **The CLI.** `br` generates install files, checks an install, replays a session against a policy and rotates keys. `br cases`, `br changes` and `br agent` read cases, decide changes and pause the Warden, and `br mcp` gives your own coding agent the read tools and `draft_change`.
+- **The CLI.** `br` generates install files, checks an install, replays a session against a policy and rotates keys. `br cases`, `br changes` and `br agent` read cases, decide changes and pause the Warden, and [`br mcp`](/docs/mcp/) gives your own coding agent the read tools and `draft_change`.
 - **Access-log headers.** `BR-Sid` and `BR-Decision` on every response for your edge to log and strip. [Headers](/docs/api/#headers).
 
 ## Install anywhere {#install}
