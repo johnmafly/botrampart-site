@@ -252,7 +252,7 @@ test("a case with no recording shows its inbox entry and no timeline", () => {
     assert.ok(text(file).includes(`This is the entry listCases returns for ${c.id}; the preview holds no stage-by-stage recording of it.`));
   }
   const line = (id) => text(fileOf(id).match(/<p class="ci-entry" data-entry>([\s\S]*?)<\/p>/)[1]);
-  assert.equal(line("CASE-0216"), "False positive case, opened 17 Nov 16:40 UTC, closed 18 Nov 08:10 UTC. It reached Verify and the verdict is worked: rule loosened for sessions with input, approved by MK.");
+  assert.equal(line("CASE-0216"), "False positive case, opened 17 Nov 16:40 UTC, closed 18 Nov 08:45 UTC. It reached Verify and the verdict is worked: rule loosened for sessions with input, approved by MK.");
   assert.equal(line("CASE-0215"), "Attack (classified organic spike) case, opened 17 Nov 09:00 UTC, closed 09:04 UTC. It closed at Draft with no verdict: nothing was applied.");
   assert.equal(line("CASE-0212"), "Drift case, opened 15 Nov 07:00 UTC, still open. It is at Draft (weekly pass): a change is drafted and there is no verdict.");
   assert.equal(line("CASE-0198"), "Attack case, opened 12 Nov 14:05 UTC, closed 15:30 UTC. It reached Roll back and the verdict is worked.");

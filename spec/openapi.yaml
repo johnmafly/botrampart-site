@@ -850,22 +850,48 @@ paths:
               $ref: "#/components/schemas/PolicyPublishRequest"
             examples:
               publish:
+                summary: A person sets autonomy.level to envelope
                 value:
                   base_version: 14
-                  comment: Raise search cost from 5 to 6 after the Warden's cost suggestion.
+                  comment: "Set autonomy.level to envelope: a change that fits the envelope applies without waiting for a person."
                   approved_by: ops@example.com
                   policy:
                     path_classes:
                       - { name: static, match: ["/assets/*", "*.css", "*.js", "*.png"], cost: 0, min_tier: 0 }
                       - { name: general, match: ["/*"], cost: 1, min_tier: 0 }
-                      - { name: search, match: ["/api/search*"], cost: 6, min_tier: 1 }
+                      - { name: search, match: ["/api/search*"], cost: 5, min_tier: 1 }
+                      - { name: login, match: ["POST /login", "POST /api/session"], cost: 10, min_tier: 1 }
+                      - { name: checkout, match: ["/api/checkout*"], cost: 20, min_tier: 1 }
                     budget: { refill_per_min: 20, burst: 300, provisional: 30, grants: { pow: 300, human: 3000, step_up: 6000 }, grant_decay: 0.5, identified_multiplier: 3, account_ceiling_per_hour: 20000, max_concurrent: 6 }
                     mint: { ip: 20, prefix: 60, asn: baseline_x5, ja4: baseline_x5 }
                     risk_score:
                       - { when: "session.debt_ratio >= 1", add: 2 }
+                      - { when: "signals.automation_flag", add: 4 }
+                      - { when: "signals.no_input_after_30_requests", add: 2 }
+                      - { when: "signals.pow_ms_implausible", add: 1 }
+                      - { when: "net.mint_pressure", add: 2 }
+                      - { when: "session.network_changes_1h >= 5", add: 2 }
                     rules:
+                      - { id: verified-bots, when: "net.verified_bot in ['search_engine', 'monitoring']", then: allow }
+                      - { id: not-a-browser, when: "!ua.is_browser || ua.browser_age_years > 3", then: block }
+                      - { id: risk-5, when: "risk.score >= 5", then: "challenge(human)" }
+                      - { id: ai-escalation, when: "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']", then: "challenge(human)", mode: log }
                       - { id: over-budget, when: "session.credits < request.cost", then: "challenge(next_tier) || throttle" }
                       - { id: default, when: "true", then: allow }
+                    autonomy:
+                      level: envelope
+                      approvers: [mk, ops-oncall]
+                      envelope:
+                        allow:
+                          - { change: lower_cohort_budget, path_classes: [search, general], max_sessions_affected: "5%", max_signed_in_affected: 0, expires: 60m }
+                          - { change: raise_tier, to: pow, expires: 30m }
+                        never: [login, checkout]
+                        verify:
+                          after_windows: 3
+                          revert_if:
+                            - "human_check.pass_rate < baseline - 2pt"
+                            - "signed_in.challenged_share > 0.5%"
+                        limits: { cases_per_day: 20, model_usd_per_month: 40 }
       responses:
         "201":
           description: Published.
@@ -889,21 +915,60 @@ paths:
                     approved_by: ops@example.com
                     approver: { kind: person, id: ops, via: console, at: "2026-11-17T09:30:00Z" }
                     expires_at: null
-                    comment: Raise search cost from 5 to 6 after the Warden's cost suggestion.
+                    comment: "Set autonomy.level to envelope: a change that fits the envelope applies without waiting for a person."
                     checksum: "sha256:0a91c4d2e7"
                     policy:
                       version: 15
                       path_classes:
-                        - { name: search, match: ["/api/search*"], cost: 6, min_tier: 1 }
+                        - { name: static, match: ["/assets/*", "*.css", "*.js", "*.png"], cost: 0, min_tier: 0 }
+                        - { name: general, match: ["/*"], cost: 1, min_tier: 0 }
+                        - { name: search, match: ["/api/search*"], cost: 5, min_tier: 1 }
+                        - { name: login, match: ["POST /login", "POST /api/session"], cost: 10, min_tier: 1 }
+                        - { name: checkout, match: ["/api/checkout*"], cost: 20, min_tier: 1 }
                       budget: { refill_per_min: 20, burst: 300, provisional: 30, grants: { pow: 300, human: 3000, step_up: 6000 }, grant_decay: 0.5, identified_multiplier: 3, account_ceiling_per_hour: 20000, max_concurrent: 6 }
                       mint: { ip: 20, prefix: 60, asn: baseline_x5, ja4: baseline_x5 }
-                      risk_score: []
+                      risk_score:
+                        - { when: "session.debt_ratio >= 1", add: 2 }
+                        - { when: "signals.automation_flag", add: 4 }
+                        - { when: "signals.no_input_after_30_requests", add: 2 }
+                        - { when: "signals.pow_ms_implausible", add: 1 }
+                        - { when: "net.mint_pressure", add: 2 }
+                        - { when: "session.network_changes_1h >= 5", add: 2 }
                       rules:
+                        - { id: verified-bots, when: "net.verified_bot in ['search_engine', 'monitoring']", then: allow }
+                        - { id: not-a-browser, when: "!ua.is_browser || ua.browser_age_years > 3", then: block }
+                        - { id: risk-5, when: "risk.score >= 5", then: "challenge(human)" }
+                        - { id: ai-escalation, when: "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']", then: "challenge(human)", mode: log }
+                        - { id: over-budget, when: "session.credits < request.cost", then: "challenge(next_tier) || throttle" }
                         - { id: default, when: "true", then: allow }
+                      autonomy:
+                        level: envelope
+                        approvers: [mk, ops-oncall]
+                        envelope:
+                          allow:
+                            - { change: lower_cohort_budget, path_classes: [search, general], max_sessions_affected: "5%", max_signed_in_affected: 0, expires: 60m }
+                            - { change: raise_tier, to: pow, expires: 30m }
+                          never: [login, checkout]
+                          verify:
+                            after_windows: 3
+                            revert_if:
+                              - "human_check.pass_rate < baseline - 2pt"
+                              - "signed_in.challenged_share > 0.5%"
+                          limits: { cases_per_day: 20, model_usd_per_month: 40 }
                     compiled:
+                      risk_score:
+                        - { tree: { field: session.debt_ratio, op: ">=", value: 1 }, add: 2 }
                       rules:
+                        - id: not-a-browser
+                          tree:
+                            any:
+                              - { not: { field: ua.is_browser, op: "==", value: true } }
+                              - { field: ua.browser_age_years, op: ">", value: 3 }
+                          then: { action: block }
+                        - id: over-budget
+                          tree: { field: session.credits, op: "<", ref: request.cost }
+                          then: { action: challenge, challenge: next_tier, fallback: throttle }
                         - { id: default, tree: { const: true }, then: { action: allow } }
-                      risk_score: []
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -958,17 +1023,47 @@ paths:
               $ref: "#/components/schemas/SimulationRequest"
             examples:
               draft:
+                summary: The same draft, replayed against v14 before it is published
                 value:
                   against_version: 14
                   window: { from: "2026-11-16T09:00:00Z", to: "2026-11-17T09:00:00Z" }
                   policy:
                     path_classes:
-                      - { name: search, match: ["/api/search*"], cost: 6, min_tier: 1 }
+                      - { name: static, match: ["/assets/*", "*.css", "*.js", "*.png"], cost: 0, min_tier: 0 }
+                      - { name: general, match: ["/*"], cost: 1, min_tier: 0 }
+                      - { name: search, match: ["/api/search*"], cost: 5, min_tier: 1 }
+                      - { name: login, match: ["POST /login", "POST /api/session"], cost: 10, min_tier: 1 }
+                      - { name: checkout, match: ["/api/checkout*"], cost: 20, min_tier: 1 }
                     budget: { refill_per_min: 20, burst: 300, provisional: 30, grants: { pow: 300, human: 3000, step_up: 6000 }, grant_decay: 0.5, identified_multiplier: 3, account_ceiling_per_hour: 20000, max_concurrent: 6 }
                     mint: { ip: 20, prefix: 60, asn: baseline_x5, ja4: baseline_x5 }
-                    risk_score: []
+                    risk_score:
+                      - { when: "session.debt_ratio >= 1", add: 2 }
+                      - { when: "signals.automation_flag", add: 4 }
+                      - { when: "signals.no_input_after_30_requests", add: 2 }
+                      - { when: "signals.pow_ms_implausible", add: 1 }
+                      - { when: "net.mint_pressure", add: 2 }
+                      - { when: "session.network_changes_1h >= 5", add: 2 }
                     rules:
+                      - { id: verified-bots, when: "net.verified_bot in ['search_engine', 'monitoring']", then: allow }
+                      - { id: not-a-browser, when: "!ua.is_browser || ua.browser_age_years > 3", then: block }
+                      - { id: risk-5, when: "risk.score >= 5", then: "challenge(human)" }
+                      - { id: ai-escalation, when: "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']", then: "challenge(human)", mode: log }
+                      - { id: over-budget, when: "session.credits < request.cost", then: "challenge(next_tier) || throttle" }
                       - { id: default, when: "true", then: allow }
+                    autonomy:
+                      level: envelope
+                      approvers: [mk, ops-oncall]
+                      envelope:
+                        allow:
+                          - { change: lower_cohort_budget, path_classes: [search, general], max_sessions_affected: "5%", max_signed_in_affected: 0, expires: 60m }
+                          - { change: raise_tier, to: pow, expires: 30m }
+                        never: [login, checkout]
+                        verify:
+                          after_windows: 3
+                          revert_if:
+                            - "human_check.pass_rate < baseline - 2pt"
+                            - "signed_in.challenged_share > 0.5%"
+                        limits: { cases_per_day: 20, model_usd_per_month: 40 }
       responses:
         "200":
           description: Simulation result.
@@ -984,16 +1079,16 @@ paths:
                     sessions_evaluated: 184220
                     requests_evaluated: 3920114
                     challenged_share_current: 0.004
-                    challenged_share_draft: 0.012
+                    challenged_share_draft: 0.004
                     blocked_share_current: 0.0011
                     blocked_share_draft: 0.0011
                     throttled_share_current: 0.0003
-                    throttled_share_draft: 0.0005
+                    throttled_share_draft: 0.0003
                     signed_in_affected: 0
                     rule_matches:
-                      - { rule_id: over-budget, current: 737, draft: 2211 }
+                      - { rule_id: over-budget, current: 737, draft: 737 }
                       - { rule_id: not-a-browser, current: 203, draft: 203 }
-                    summary: Would have challenged 1.2% of sessions against 0.4% today, none of them signed in.
+                    summary: Same decisions as policy v14 on every session. The draft changes autonomy.level only.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1216,7 +1311,7 @@ paths:
                   value:
                     cases:
                       - { id: CASE-0217, type: attack, title: "credential stuffing on /login · residential proxies", state: awaiting_approval, stage: draft, classification: attack, verdict: null, opened_at: "2026-11-19T03:10:00Z", closed_at: null }
-                      - { id: CASE-0216, type: false_positive, title: "BR-9Q2X quoted in Slack · rule risk-5", state: closed, stage: verify, classification: false_positive, verdict: worked, opened_at: "2026-11-17T16:40:00Z", closed_at: "2026-11-18T08:10:00Z" }
+                      - { id: CASE-0216, type: false_positive, title: "BR-9Q2X quoted in Slack · rule risk-5", state: closed, stage: verify, classification: false_positive, verdict: worked, opened_at: "2026-11-17T16:40:00Z", closed_at: "2026-11-18T08:45:00Z" }
                       - { id: CASE-0215, type: attack, title: "checkout traffic x4 · launch sale", state: closed, stage: draft, classification: organic_spike, verdict: null, opened_at: "2026-11-17T09:00:00Z", closed_at: "2026-11-17T09:04:00Z" }
                       - { id: CASE-0214, type: attack, title: "slow scrape on /api/search · hosting networks", state: closed, stage: roll_back, classification: attack, verdict: worked, opened_at: "2026-11-16T10:05:00Z", closed_at: "2026-11-16T11:27:00Z" }
                       - { id: CASE-0212, type: drift, title: "rule geo-legacy has not fired in 30 days", state: open, stage: draft, classification: null, verdict: null, opened_at: "2026-11-15T07:00:00Z", closed_at: null }
