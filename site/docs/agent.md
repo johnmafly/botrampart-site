@@ -18,6 +18,8 @@ BotRampart is open-source bot defense run by an agent, on your own servers. This
 - **It can be undone, and undoes itself.** Every change is simulated before, verified after and reversible. A change it applied alone expires by itself.
 - **It is yours.** Open source, in your infrastructure, on your model key or a local model, with a complete defense underneath that works with the Warden paused.
 
+The [Warden's product page](/agent/) plays the same case through the six stages and shows where you work with it.
+
 ## One agent, four jobs {#jobs}
 
 | Job | When | What the Warden does | Runs on |
