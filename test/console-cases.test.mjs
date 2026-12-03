@@ -396,7 +396,7 @@ test("in a browser: earlier views and deep links still work, and the sign-up lin
   await p.selectOption("[data-site]", "site_tickets");
   assert.equal(await p.locator("[data-cases]").isHidden(), true);
   assert.match(await p.locator("[data-case-none]").textContent(), /^No cases for tickets\.example\.org in this preview\./);
-  await p.selectOption("[data-site]", "site_shop");
+  await p.selectOption("[data-site]", "site_123");
   assert.equal(await p.locator("[data-cases]").isVisible(), true);
   assert.deepEqual(await shownFiles(p), ["CASE-0214"]);
   assert.deepEqual(errors, []);

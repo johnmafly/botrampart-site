@@ -3,9 +3,10 @@
 // one view at a time (from the URL hash), one case at a time in the case inbox (#case-0214 opens
 // that case) with its type and state filters, the site switcher, decision search and selection,
 // chart readouts and the Warden's sample questions. It stores nothing and sends nothing; the
-// selected view and case live in the URL hash only. The Cases view is never rendered here:
-// scripts/console.mjs writes it into the page from the spec and the recorded cases.
-import { SITES, siteData, viewOverview, viewDecisions, decisionDetail, viewPolicy, viewAgent, viewSettings } from "/assets/dashboard-data.mjs";
+// selected view and case live in the URL hash only. The Cases view is never rendered here, nor the
+// policy file and its version history: scripts/console.mjs writes them into the page from the spec
+// and the recorded cases. Of the Policy view only the simulation card is rendered again.
+import { SITES, siteData, viewOverview, viewDecisions, decisionDetail, policySimulation, viewAgent, viewSettings } from "/assets/dashboard-data.mjs";
 import { cleanDomain } from "/assets/auth.js";
 
 const app = document.querySelector("[data-app]");
@@ -113,14 +114,17 @@ if (app) {
     const D = dataFor(site);
     fill("overview", viewOverview(D));
     fill("decisions", viewDecisions(D, selected));
-    fill("policy", viewPolicy(D));
+    views.policy.querySelector("[data-policy-sim]").innerHTML = policySimulation(D);
     fill("agent", viewAgent(D, extra));
     fill("settings", viewSettings(D));
-    // The sample cases are the first site's; the other sample sites have none.
+    // The sample cases are the first site's, and so is the version history they wrote; the other
+    // sample sites have neither.
     const none = site !== SITES[0].id;
     views.cases.querySelector("[data-cases]").hidden = none;
     views.cases.querySelector("[data-case-none]").hidden = !none;
-    views.cases.querySelector("[data-none-site]").textContent = D.site.domain;
+    views.policy.querySelector("[data-policy-history]").hidden = none;
+    views.policy.querySelector("[data-policy-history-none]").hidden = !none;
+    for (const el of app.querySelectorAll("[data-none-site]")) el.textContent = D.site.domain;
     for (const el of app.querySelectorAll("[data-js-only]")) el.hidden = false;
     for (const el of app.querySelectorAll("[data-site-name]")) el.textContent = D.site.domain;
     bindChart();

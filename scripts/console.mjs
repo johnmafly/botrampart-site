@@ -4,8 +4,19 @@
 //   node scripts/console.mjs           write site/dashboard/index.html
 //   node scripts/console.mjs --check   exit 1 when the committed page is not current
 //
-// The counters, decisions, policy, the Warden's answers, the benchmark grid and the settings come
-// from site/assets/dashboard-data.mjs (seeded sample data, the same module the browser runs).
+// The counters, decisions, the simulation, the Warden's answers, the benchmark grid and the settings
+// come from site/assets/dashboard-data.mjs (seeded sample data, the same module the browser runs).
+//
+// One sample story: the counters tell the same days and the same policy version as the cases.
+// story() reads, and never types:
+//   - the window's end: `last_window` of the spec's AgentRunning example (the status strip's);
+//   - the policy file and its version: the policy CASE-0217's recording carries, printed as YAML;
+//   - the version history: that version, the spec's published example before it, and the versions
+//     the replay of CASE-0214 publishes.
+// dashboard-data.mjs types the window and the version (the browser runs it and cannot read the
+// spec); story() throws when one of its constants disagrees with these sources, so a page is never
+// written with two stories in it. The sidebar's policy line and the top bar's range are written
+// here too (data-console="policy", data-console="window").
 //
 // The Cases view is built here and nowhere else, from three sources that are read, not retyped:
 //   - the inbox: the `inbox` example of listCases in spec/openapi.yaml, six rows, newest first;
@@ -19,8 +30,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseYaml } from "./yaml.mjs";
 import { APPROVAL } from "./docs.mjs";
-import { AUTONOMY_LEVELS, STAGES, describeTest, replayCase } from "../site/assets/caseloop.mjs";
-import { esc, fillStatic, fmt } from "../site/assets/dashboard-data.mjs";
+import { AUTONOMY_LEVELS, STAGES, describeTest, policyLines, replayCase } from "../site/assets/caseloop.mjs";
+import { PATH_CLASSES, POLICY_PUBLISHED, POLICY_VERSION, REPLAY_BASE, SITES, WINDOW_END, WINDOW_LABEL, WINDOW_START, esc, fillStatic, fmt } from "../site/assets/dashboard-data.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const PAGE = `${root}site/dashboard/index.html`;
@@ -31,6 +42,8 @@ const read = (p) => readFileSync(`${root}${p}`, "utf8");
 export const RECORDED = ["case-0217", "case-0214", "case-0031"];
 // The case the page opens on, with or without JavaScript: the one every other page tells.
 export const DEFAULT_CASE = "CASE-0214";
+// The case whose recording carries the policy in force: the newest in the inbox, drafted against it.
+export const CURRENT_CASE = "CASE-0217";
 // Words the inbox table of the plan gives a row beyond the fields of the spec's example
 // (MOCK_FIGURES.md lists them): what loosened in CASE-0216, and what opened CASE-0212.
 export const INBOX_NOTES = {
@@ -45,6 +58,8 @@ export function sources() {
   const inbox = spec.paths["/v1/cases"].get.responses["200"].content["application/json"].examples.inbox.value.cases;
   const agent = spec.components.examples.AgentRunning.value;
   const example0214 = spec.components.examples.Case0214.value;
+  // The version a person published by hand between the two recorded cases (putPolicy's example).
+  const published = spec.paths["/v1/policy"].put.responses["201"].content["application/json"].examples.v15.value;
   const replays = new Map(RECORDED.map((name) => {
     const r = replayCase(JSON.parse(read(`site/assets/cases/${name}.json`)));
     return [r.case.id, { ...r, file: name }];
@@ -57,7 +72,7 @@ export function sources() {
       if ((r.case[k] ?? null) !== (row[k] ?? null)) throw new Error(`console: ${row.id} ${k} is ${JSON.stringify(row[k])} in the spec's inbox and ${JSON.stringify(r.case[k])} in its recording`);
     }
   }
-  return { inbox, agent, example0214, replays };
+  return { inbox, agent, example0214, published, replays };
 }
 
 /* ---------- Words ---------- */
@@ -237,15 +252,19 @@ function approvalBlock(r) {
   </section>`;
 }
 
+// One policy version as a list item: what its record says, and nothing else. `what` is its comment;
+// `more` is HTML that follows the facts (a link to the case that published it).
+function versionItem(v, { current = false, what = v.comment ?? "", more = "" } = {}) {
+  const by = v.approver ? (v.approver.kind === "person" ? `approved by ${v.approver.id} via ${words(v.approver.via)}` : `approved by envelope rule ${v.approver.id}`) : null;
+  const meta = [`${stamp(v.published_at)} UTC`, v.published_by, by, v.reverts ? `reverts v${v.reverts.version} (${words(v.reverts.reason)})` : null,
+    v.expires_at ? `expires ${clock(v.expires_at)} UTC` : null, v.workflow ?? null].filter(Boolean).join(" · ");
+  return `<li${current ? ' class="cur"' : ""} data-version="${v.version}"><p class="v-n mono">v${v.version}</p><div>${what ? `<p class="v-c">${esc(what)}</p>` : ""}<p class="v-m">${esc(meta)}${more}</p></div></li>`;
+}
+
 function versionsBlock(r) {
   const a = anchor(r.case.id);
-  const items = r.versions.map((v, k) => {
-    const what = v.comment ?? (v.version === r.change.base_version ? "The version this case starts from." : "");
-    const by = v.approver ? (v.approver.kind === "person" ? `approved by ${v.approver.id} via ${words(v.approver.via)}` : `approved by envelope rule ${v.approver.id}`) : null;
-    const meta = [`${stamp(v.published_at)} UTC`, v.published_by, by, v.reverts ? `reverts v${v.reverts.version} (${words(v.reverts.reason)})` : null,
-      v.expires_at ? `expires ${clock(v.expires_at)} UTC` : null, v.workflow ?? null].filter(Boolean).join(" · ");
-    return `<li${k === r.versions.length - 1 ? ' class="cur"' : ""} data-version="${v.version}"><p class="v-n mono">v${v.version}</p><div><p class="v-c">${esc(what)}</p><p class="v-m">${esc(meta)}</p></div></li>`;
-  }).join("");
+  const items = r.versions.map((v, k) => versionItem(v, { current: k === r.versions.length - 1,
+    what: v.comment ?? (v.version === r.change.base_version ? "The version this case starts from." : "") })).join("");
   const chain = r.versions.map((v) => `v${v.version}`).join(" → ");
   return `<section class="ci-sec" aria-labelledby="${a}-ver">
   <div class="ci-sec-h"><h4 id="${a}-ver">Policy versions <span class="mono" data-chain>${chain}</span></h4></div>
@@ -345,8 +364,78 @@ export function viewCases(S = sources()) {
   <p class="dcard ci-none" data-case-none hidden>No cases for <span class="mono" data-none-site></span> in this preview. The sample cases belong to the first sample site.</p>`;
 }
 
-export function renderConsole(html) {
-  return fillStatic(html, undefined, { cases: viewCases() });
+/* ---------- One story: the window, the policy file and its history ---------- */
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const must = (ok, message) => { if (!ok) throw new Error(`console: ${message}`); };
+
+export function story(S = sources()) {
+  // The policy in force is the one the newest case is drafted against; its recording carries the file.
+  const now = S.replays.get(CURRENT_CASE);
+  const current = now.versions.find((v) => v.version === now.change.base_version);
+  // Newest first: that version, the hand-published one before it, and what CASE-0214's replay publishes.
+  const chain = [current, S.published, ...S.replays.get(DEFAULT_CASE).versions.toReversed()];
+  chain.slice(0, -1).forEach((v, k) => {
+    must(v.parent_version === chain[k + 1].version, `policy v${v.version} follows v${v.parent_version}, and the version before it in the sources is v${chain[k + 1].version}`);
+    must(v.site === chain[k + 1].site, `policy v${v.version} and v${chain[k + 1].version} belong to different sites`);
+    must(Date.parse(v.published_at) > Date.parse(chain[k + 1].published_at), `policy v${v.version} is dated before v${chain[k + 1].version}`);
+  });
+  // What dashboard-data.mjs types, held against what was just read.
+  const end = Date.parse(S.agent.last_window);
+  must(end === WINDOW_END, `the counters' window ends ${new Date(WINDOW_END).toISOString()}, the Warden's last window is ${S.agent.last_window}`);
+  must(current.site === SITES[0].id, `the first sample site is ${SITES[0].id}, the recorded cases belong to ${current.site}`);
+  must(current.version === POLICY_VERSION, `the counters are stamped policy v${POLICY_VERSION}, ${CURRENT_CASE} is drafted against v${current.version}`);
+  must(Date.parse(current.published_at) === POLICY_PUBLISHED, `policy v${current.version} is published ${current.published_at} in the recording, ${new Date(POLICY_PUBLISHED).toISOString()} in the counters`);
+  must(same(current.policy.path_classes.map((c) => [c.name, c.cost]), PATH_CLASSES.map((c) => [c.name, c.cost])), "the counters price path classes differently from the policy file");
+  // The sample replay answer: which rules differ between the file in force and the base it names.
+  const base = chain.find((v) => v.version === REPLAY_BASE.version)?.policy;
+  must(base, `policy v${REPLAY_BASE.version} is in no recording`);
+  const differs = current.policy.rules.filter((r) => !same(r, base.rules.find((x) => x.id === r.id))).map((r) => r.id);
+  must(same(differs, REPLAY_BASE.rules) && base.rules.length === current.policy.rules.length, `v${REPLAY_BASE.version} and v${current.version} differ in ${differs.join(", ") || "no rule"}, the replay answer says ${REPLAY_BASE.rules.join(", ")}`);
+  must(same(base.path_classes, current.policy.path_classes) && same(base.budget, current.policy.budget), `v${REPLAY_BASE.version} and v${current.version} differ in path prices or budgets, and the replay answer says they do not`);
+  // The decision model: live when a rule that reads ai.* acts, in shadow mode when every one of them logs.
+  const ai = current.policy.rules.filter((r) => /\bai\./.test(r.when));
+  const live = ai.filter((r) => r.mode !== "log");
+  const known = new Set([...S.inbox.map((c) => c.id), ...S.replays.keys()]);
+  // The case a version carries the change of. A version the workflow published for a case names it.
+  // One a person published by hand does not: its case is the inbox case whose title names a rule
+  // ("… · rule risk-5") that this version changed from the one before, opened before the version was
+  // published and closed with a verdict after it.
+  const ruleOf = (c) => / · rule (\S+)$/.exec(c.title)?.[1] ?? null;
+  const caseOf = (v, before) => v.case_id ?? (before && S.inbox.find((c) => {
+    const id = ruleOf(c), at = Date.parse(v.published_at);
+    return id && !same(v.policy.rules.find((r) => r.id === id), before.policy.rules.find((r) => r.id === id)) && Date.parse(c.opened_at) < at && c.verdict && Date.parse(c.closed_at) >= at;
+  })?.id) ?? null;
+  const cases = chain.map((v, k) => caseOf(v, chain[k + 1]));
+  const history = `<ol class="versions">${chain.map((v, k) => versionItem(v, { current: k === 0,
+    more: cases[k] && known.has(cases[k]) ? ` · <a href="#${anchor(cases[k])}" data-case-link="${cases[k]}">${cases[k]}</a>` : "" })).join("")}</ol>`;
+  return {
+    version: current.version, published_at: current.published_at, site: current.site,
+    window: { from: new Date(WINDOW_START).toISOString().replace(".000Z", "Z"), to: S.agent.last_window },
+    yaml: policyLines(current.policy).join("\n"), history, chain, cases,
+    model: { rules: ai.map((r) => r.id), live: live.map((r) => r.id) },
+    // Outside the views: the sidebar's policy line and the top bar's range.
+    chrome: {
+      policy: `Policy v${current.version} · ${live.length ? `decision model live on ${live.length} ${live.length === 1 ? "rule" : "rules"}` : "decision model in shadow mode"}`,
+      window: `Last 24 h · ${WINDOW_LABEL}`,
+    },
+  };
+}
+
+// The two lines of the page's frame that tell the window and the version.
+export function fillChrome(html, chrome) {
+  const seen = new Set();
+  const out = html.replace(/(<p [^>]*data-console="([a-z]+)"[^>]*>)[^<]*(<\/p>)/g, (all, open, name, close) => {
+    must(chrome[name] !== undefined, `unknown data-console="${name}"`);
+    seen.add(name);
+    return `${open}${esc(chrome[name])}${close}`;
+  });
+  for (const name of Object.keys(chrome)) must(seen.has(name), `the page has no data-console="${name}"`);
+  return out;
+}
+
+export function renderConsole(html, S = sources()) {
+  const st = story(S);
+  return fillChrome(fillStatic(html, undefined, { cases: viewCases(S), story: st }), st.chrome);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

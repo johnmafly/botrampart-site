@@ -532,3 +532,11 @@ select:focus-visible, input[type=search]:focus-visible { outline-color: var(--bo
   .ci-two { grid-template-columns: minmax(0, 1fr); }
   .ci-entry, .ci-file > .fields, .ci-file > .card-foot, .ci-back { padding-inline: .9rem; }
 }
+
+/* ---------- Policy: the file in force and its version history ----------
+   Both are written into the page by scripts/console.mjs: the file CASE-0217's recording carries,
+   and the versions the recorded cases and the spec publish. The file runs to about a hundred
+   lines, so it scrolls in its own labelled, focusable box beside the history and the simulation. */
+.pol-file pre { max-height: 38rem; overflow-y: auto; }
+.file-n { margin-left: .5rem; font-size: .72rem; color: var(--bone-3); }
+.versions .v-m a { color: var(--bone); text-underline-offset: 2px; }
