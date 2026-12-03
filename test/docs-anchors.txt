@@ -345,7 +345,6 @@
 /docs/coding-agents/#next
 /docs/coding-agents/#cta-band-h
 /docs/coding-agents/#negotiation
-/docs/#to-coding-agents
 /docs/api/#tag-core-cases
 /docs/api/#op-listCases
 /docs/api/#op-listCases-parameters
@@ -419,7 +418,6 @@
 /docs/agent-security/#remains
 /docs/agent-security/#next
 /docs/agent-security/#cta-band-h
-/docs/api/#op-listCases
 /docs/api/#op-listCases-responses
 /docs/api/#op-getCase
 /docs/api/#op-getCase-parameters
@@ -430,9 +428,6 @@
 /docs/api/#op-listChanges-responses
 /docs/api/#op-draftChange
 /docs/api/#op-draftChange-request
-/docs/api/#op-listChanges
-/docs/api/#op-listChanges-responses
-/docs/api/#op-draftChange
 /docs/api/#op-draftChange-responses
 /docs/api/#op-getChange
 /docs/api/#op-getChange-parameters
@@ -469,13 +464,3 @@
 /docs/api/#schema-Indicator
 /docs/api/#schema-Case
 /docs/api/#schema-AgentStatus
-/docs/api/#op-decideChange-responses
-/docs/api/#op-revertChange
-/docs/api/#op-revertChange-parameters
-/docs/api/#op-revertChange-responses
-/docs/api/#op-getAgent
-/docs/api/#op-getAgent-responses
-/docs/api/#op-pauseAgent
-/docs/api/#op-pauseAgent-responses
-/docs/api/#op-resumeAgent
-/docs/api/#op-resumeAgent-responses
