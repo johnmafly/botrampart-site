@@ -184,6 +184,7 @@ export function buildPrompt(choice = {}) {
   p("## What BotRampart is", "");
   list([
     "Open-source, self-hosted bot defense. It decides on my own server: no vendor proxy sits in the request path and no traffic goes to a BotRampart server.",
+    "BotRampart's agent, the Warden, works each attack as a case in six stages: detect, investigate, draft, apply, verify, roll back. The model plans, code executes, and a person approves. The reference implementation of that loop is `site/assets/caseloop.mjs` in the same repository.",
     "Every session holds a budget and every path has a price. A session that runs out meets the next challenge tier (proof-of-work, then a human check) or a 429 throttle. The reference implementation of that budget engine is `site/assets/economics.mjs` in " + REPO + ".",
     `Reference: the docs at ${SITE}/docs/, the Autoinstall guide at ${SITE}/docs/autoinstall/ and the HTTP contract at ${SITE}/spec/openapi.yaml.`,
   ]);
@@ -245,8 +246,9 @@ export function buildPrompt(choice = {}) {
 
   p("## Step 5. STOP and report", "");
   list([
+    "Last, in the clone, run `npm run replay`: it replays the recorded case CASE-0214 through the six stages from stored answers, with no key and no account. Keep its last line for the report.",
     "Stop here. Do not install, provision or deploy anything from the plan.",
-    "Report: the test count, the three benchmark figures, whether `try-budget.mjs` printed the four lines above, the path-price table, the daily ceiling, and the path of the plan file.",
+    "Report: the test count, the three benchmark figures, whether `try-budget.mjs` printed the four lines above, the last line of the replay, the path-price table, the daily ceiling, and the path of the plan file.",
   ]);
   return L.join("\n");
 }
