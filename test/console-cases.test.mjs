@@ -231,13 +231,13 @@ test("one case, one text: the console, the docs case file and the home hero say 
   const docs = built("docs/cases").match(/<figure class="casefile"[\s\S]*?<\/figure>/);
   assert.ok(docs, "/docs/cases/ shows the case file");
   inOrder(docs[0], "/docs/cases/");
-  // The home page's hero case window (figure[data-case]) is checked wherever the home page has one.
-  // TIGHTEN once the home package is on main: assert.ok(hero) instead of the if.
+  // The home page's hero case window (figure[data-case]) tells the same case, stage by stage.
   const hero = built("").match(/<figure[^>]*\bdata-case\b[\s\S]*?<\/figure>/);
-  if (hero) inOrder(hero[0], "/");
+  assert.ok(hero, "the home page's hero shows the case");
+  inOrder(hero[0], "/");
   // The header line is the same sentence on every one of them.
   const head = `${r.case.id} · ${r.case.title}`;
-  assert.ok(text(docs[0]).includes(r.case.title) && text(fileOf("CASE-0214")).includes(r.case.title), head);
+  for (const [name, region] of [["/", hero[0]], ["/docs/cases/", docs[0]], ["/dashboard/", fileOf("CASE-0214")]]) assert.ok(text(region).includes(r.case.id) && text(region).includes(r.case.title), `${name}: ${head}`);
 });
 
 test("a case with no recording shows its inbox entry and no timeline", () => {
@@ -380,7 +380,7 @@ test("in a browser: the console opens on the inbox with CASE-0214, a row opens i
   }
 });
 
-test("in a browser: earlier views and deep links still work, and the sign-up link still lands on the counters", { skip }, async () => {
+test("in a browser: earlier views and deep links still work, and the sign-up link lands on the case inbox", { skip }, async () => {
   const { ctx, p, errors } = await open(1440, 900, false, "/dashboard/#decisions");
   assert.deepEqual(await shownView(p), ["decisions"]);
   for (const id of ["overview", "policy", "agent", "benchmark", "settings", "cases"]) {
@@ -402,11 +402,14 @@ test("in a browser: earlier views and deep links still work, and the sign-up lin
   assert.deepEqual(errors, []);
   await ctx.close();
   const s = await open(1440, 900, false, "/dashboard/#site=shop.acme.com");
-  assert.deepEqual(await shownView(s.p), ["overview"], "from sign-up the console shows the counters for the domain entered");
-  assert.equal(await s.p.locator("h1[data-site-name]").textContent(), "shop.acme.com");
-  await s.p.locator('.side-nav a[href="#cases"]').click();
-  await s.p.waitForFunction(() => document.querySelector(".view.on")?.id === "cases");
-  assert.deepEqual(await shownFiles(s.p), ["CASE-0214"], "and the inbox is one click away");
+  assert.deepEqual(await shownView(s.p), ["cases"], "from sign-up the console opens on the case inbox, as it does for everyone");
+  assert.equal(await s.p.locator("h1[data-site-name]").textContent(), "shop.acme.com", "under the domain entered");
+  assert.equal(new URL(s.p.url()).hash, "#cases", "and the domain has left the address bar");
+  assert.deepEqual(await shownFiles(s.p), ["CASE-0214"]);
+  assert.equal(await s.p.locator("[data-cases]").isVisible(), true, "the sample cases stand in for the first sample site, which the domain replaces");
+  await s.p.locator('.side-nav a[href="#overview"]').click();
+  await s.p.waitForFunction(() => document.querySelector(".view.on")?.id === "overview");
+  assert.equal(await s.p.locator("#overview .kpi-v").first().textContent(), "55,342", "and the counters are one click away");
   assert.deepEqual(s.errors, []);
   await s.ctx.close();
 });

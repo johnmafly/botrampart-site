@@ -61,7 +61,7 @@ test("the domain entered at sign-up: cleaned to a host name, and the console sho
   assert.match(dash, /location\.hash\.match\(\/\^#site=/, "reads #site= from the URL");
   assert.match(dash, /cleanDomain\(decodeURIComponent/, "and cleans it");
   assert.match(dash, /Every number here is sample data generated in your browser: none of \$\{custom\}'s traffic reaches this preview/, "the banner says it is sample data");
-  assert.match(dash, /history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#overview"\)/, "the domain leaves the address bar");
+  assert.match(dash, /history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#cases"\)/, "the domain leaves the address bar");
 });
 
 test("standard footer: name, copyright, GitHub, Security, Request access; no internal notes", () => {

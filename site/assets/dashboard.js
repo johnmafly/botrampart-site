@@ -18,11 +18,12 @@ if (app) {
   let extra = 0;
 
   // From sign-up (audit #1): /dashboard/#site=shop.acme.com shows the domain the visitor entered in
-  // place of the first sample site, and the banner says plainly that its numbers are sample data.
+  // place of the first sample site, opens on the case inbox like every other visit, and the banner
+  // says plainly that its cases and numbers are sample data.
   // The domain lives in the #fragment only, which the browser never sends, and is not stored.
   const fromSignup = location.hash.match(/^#site=([^&#]+)$/);
   const custom = fromSignup ? cleanDomain(decodeURIComponent(fromSignup[1])) : "";
-  if (fromSignup) history.replaceState(null, "", location.pathname + location.search + "#overview");
+  if (fromSignup) history.replaceState(null, "", location.pathname + location.search + "#cases");
   const dataFor = (id) => {
     const D = siteData(id);
     return custom && id === SITES[0].id ? { ...D, site: { ...D.site, domain: custom } } : D;
@@ -202,7 +203,7 @@ if (app) {
     const avatar = app.querySelector(".site-av");
     if (avatar) avatar.textContent = custom[0].toUpperCase();
     const banner = app.querySelector(".app-banner span:last-child");
-    if (banner) banner.textContent = `You signed up with ${custom}. Every number here is sample data generated in your browser: none of ${custom}'s traffic reaches this preview, and nothing is stored.`;
+    if (banner) banner.textContent = `You signed up with ${custom}. The cases are sample cases replayed from recordings. Every number here is sample data generated in your browser: none of ${custom}'s traffic reaches this preview, and nothing is stored.`;
     render();
   } else {
     bindChart();
