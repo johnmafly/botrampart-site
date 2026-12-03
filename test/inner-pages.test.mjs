@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AGENT_TOOLS, CHANGE_TYPES, METRICS, STAGES, formatTimeline, replayCase } from "../site/assets/caseloop.mjs";
+import { AGENT_TOOLS, CHANGE_TYPES, METRICS, STAGES, formatTimeline, parseTest, replayCase } from "../site/assets/caseloop.mjs";
 import { buildPrompt } from "../site/assets/ai-install.js";
 import { readClaims } from "../scripts/claims.mjs";
 
@@ -76,7 +76,8 @@ test("/meter/: the dial the Warden turns, the typed change list as caseloop.mjs 
   const pre = dial.match(/<pre[^>]*data-mock[^>]*><code class="language-text">([\s\S]*?)<\/code><\/pre>/)?.[1];
   assert.ok(pre, "the replay, marked as sample data");
   const r31 = replay("case-0031");
-  assert.equal(decode(pre), formatTimeline(r31, { width: 88 }).split("\n").slice(3).join("\n"));
+  // The header (the case line and the sample note) ends at the first blank line.
+  assert.equal(decode(pre), formatTimeline(r31, { width: 88 }).split("\n\n").slice(1).join("\n\n"));
   assert.ok(Math.max(...decode(pre).split("\n").map((l) => l.length)) <= 88, "no line is wider than the column");
   assert.ok(dial.includes(`<span>${r31.case.id} · ${r31.case.title} · sample data</span>`), "the caption carries the case's id and title");
   assert.deepEqual([r31.case.verdict, r31.change.revert_reason, r31.change.approver.kind], ["harmful", "harm_test", "envelope_rule"]);
@@ -187,7 +188,9 @@ for (const name of PLAYBOOKS) {
     const tests = [...verify.matchAll(/<code>((?:[a-z_]+\.[a-z_]+)[^<]*)<\/code>/g)].map((m) => decode(m[1]));
     assert.ok(tests.length >= 2, "a success test and a harm test");
     for (const expr of tests) assert.ok(METRICS[expr.split(" ")[0]], `${expr} uses a metric the code computes`);
-    assert.match(text(verify), /Success: .* Harm: /);
+    assert.match(text(verify), /Success: .* Harm[:,] /);
+    for (const expr of tests) assert.doesNotThrow(() => parseTest(expr), `${expr} parses`);
+    if (name === "saas") assert.ok(tests.includes("priced_paths.completion_rate < baseline - 2pt"), "real sign-ups still completing is a test code evaluates");
     assert.match(text(rollBack), /takes (that one|the) change out/);
     assert.doesNotMatch(text(pb), /previous version/, "rolling back takes one change out; it does not go back a version");
     // Login and checkout always wait for a person.
