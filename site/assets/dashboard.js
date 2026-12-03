@@ -1,14 +1,16 @@
 // Console preview. The page is complete without this script: every view is written into the
 // HTML (the first sample site), stacked, with the sidebar as anchor links. This script only adds:
-// one view at a time (from the URL hash), the site switcher, decision search and selection,
-// chart readouts and the agent's sample questions. It stores nothing and sends nothing; the
-// selected view lives in the URL hash only.
+// one view at a time (from the URL hash), one case at a time in the case inbox (#case-0214 opens
+// that case) with its type and state filters, the site switcher, decision search and selection,
+// chart readouts and the Warden's sample questions. It stores nothing and sends nothing; the
+// selected view and case live in the URL hash only. The Cases view is never rendered here:
+// scripts/console.mjs writes it into the page from the spec and the recorded cases.
 import { SITES, siteData, viewOverview, viewDecisions, decisionDetail, viewPolicy, viewAgent, viewSettings } from "/assets/dashboard-data.mjs";
 import { cleanDomain } from "/assets/auth.js";
 
 const app = document.querySelector("[data-app]");
 if (app) {
-  const NAMES = ["overview", "decisions", "policy", "agent", "benchmark", "settings"];
+  const NAMES = ["cases", "overview", "decisions", "policy", "agent", "benchmark", "settings"];
   const views = Object.fromEntries(NAMES.map((n) => [n, app.querySelector(`#${n}`)]));
   const links = [...app.querySelectorAll("[data-nav] a")];
   let site = SITES[0].id;
@@ -16,11 +18,12 @@ if (app) {
   let extra = 0;
 
   // From sign-up (audit #1): /dashboard/#site=shop.acme.com shows the domain the visitor entered in
-  // place of the first sample site, and the banner says plainly that its numbers are sample data.
+  // place of the first sample site, opens on the case inbox like every other visit, and the banner
+  // says plainly that its cases and numbers are sample data.
   // The domain lives in the #fragment only, which the browser never sends, and is not stored.
   const fromSignup = location.hash.match(/^#site=([^&#]+)$/);
   const custom = fromSignup ? cleanDomain(decodeURIComponent(fromSignup[1])) : "";
-  if (fromSignup) history.replaceState(null, "", location.pathname + location.search + "#overview");
+  if (fromSignup) history.replaceState(null, "", location.pathname + location.search + "#cases");
   const dataFor = (id) => {
     const D = siteData(id);
     return custom && id === SITES[0].id ? { ...D, site: { ...D.site, domain: custom } } : D;
@@ -31,7 +34,8 @@ if (app) {
 
   /* ---------- One view at a time ---------- */
   const show = (name, focus) => {
-    if (!views[name]) name = "overview";
+    if (!views[name]) name = "cases";
+    app.dataset.view = name;
     for (const n of NAMES) views[n].classList.toggle("on", n === name);
     for (const a of links) {
       if (a.hash === `#${name}`) a.setAttribute("aria-current", "page");
@@ -47,10 +51,61 @@ if (app) {
       if (scrollY > top) scrollTo({ top, behavior: "instant" });
     }
   };
-  addEventListener("hashchange", () => show(location.hash.slice(1), true));
-  show(location.hash.slice(1), false);
+  /* ---------- Cases: one case file at a time, opened by its #case-NNNN link ---------- */
+  const files = [...views.cases.querySelectorAll("[data-case-file]")];
+  const rows = [...views.cases.querySelectorAll(".ci-list li")];
+  const narrow = matchMedia("(max-width: 1100px)");
+  const fileOf = (hash) => /^case-\d{4}$/.test(hash) ? files.find((f) => f.id === hash) : null;
+  const openCase = (file, focus) => {
+    for (const f of files) f.classList.toggle("on", f === file);
+    for (const li of rows) {
+      const a = li.querySelector("a");
+      if (a.hash === `#${file.id}`) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    }
+    if (!focus) return;
+    file.querySelector("h3").focus({ preventScroll: true });
+    if (narrow.matches) file.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+  // A row that is already open: the hash does not change, so bring its file into view here.
+  views.cases.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#case-"]');
+    if (a && a.hash === location.hash) openCase(fileOf(a.hash.slice(1)), true);
+  });
+  function filterCases() {
+    const type = views.cases.querySelector("[data-case-type]")?.value || "";
+    const state = views.cases.querySelector("[data-case-state]")?.value || "";
+    let n = 0;
+    for (const li of rows) {
+      const hit = (!type || li.dataset.type === type) && (!state || li.dataset.state === state);
+      li.hidden = !hit;
+      if (hit) n++;
+    }
+    const count = views.cases.querySelector("[data-case-count]");
+    if (count) count.textContent = `${n} of ${rows.length} cases · newest first · sample data`;
+  }
+  views.cases.addEventListener("change", (e) => { if (e.target.matches("[data-case-type], [data-case-state]")) filterCases(); });
+
+  const route = (focus) => {
+    const hash = location.hash.slice(1);
+    const file = fileOf(hash);
+    if (!file) return show(hash, focus);
+    show("cases", false);
+    openCase(file, focus);
+  };
+  addEventListener("hashchange", () => route(true));
+  route(false);
   // Views are shown one at a time, so the browser's jump to the #view anchor would only hide the top bar.
-  if (location.hash) { scrollTo({ top: 0, behavior: "instant" }); addEventListener("load", () => scrollTo({ top: 0, behavior: "instant" }), { once: true }); }
+  // A #case link on a narrow screen is the exception: there the case file sits below the inbox.
+  if (location.hash) {
+    const settle = () => {
+      const file = narrow.matches && fileOf(location.hash.slice(1));
+      if (file) file.scrollIntoView({ block: "start", behavior: "instant" });
+      else scrollTo({ top: 0, behavior: "instant" });
+    };
+    settle();
+    addEventListener("load", settle, { once: true });
+  }
 
   /* ---------- Rendering for the selected site ---------- */
   const fill = (name, html) => { views[name].querySelector("[data-body]").innerHTML = html; };
@@ -61,6 +116,11 @@ if (app) {
     fill("policy", viewPolicy(D));
     fill("agent", viewAgent(D, extra));
     fill("settings", viewSettings(D));
+    // The sample cases are the first site's; the other sample sites have none.
+    const none = site !== SITES[0].id;
+    views.cases.querySelector("[data-cases]").hidden = none;
+    views.cases.querySelector("[data-case-none]").hidden = !none;
+    views.cases.querySelector("[data-none-site]").textContent = D.site.domain;
     for (const el of app.querySelectorAll("[data-js-only]")) el.hidden = false;
     for (const el of app.querySelectorAll("[data-site-name]")) el.textContent = D.site.domain;
     bindChart();
@@ -143,7 +203,7 @@ if (app) {
     const avatar = app.querySelector(".site-av");
     if (avatar) avatar.textContent = custom[0].toUpperCase();
     const banner = app.querySelector(".app-banner span:last-child");
-    if (banner) banner.textContent = `You signed up with ${custom}. Every number here is sample data generated in your browser: none of ${custom}'s traffic reaches this preview, and nothing is stored.`;
+    if (banner) banner.textContent = `You signed up with ${custom}. The cases are sample cases replayed from recordings. Every number here is sample data generated in your browser: none of ${custom}'s traffic reaches this preview, and nothing is stored.`;
     render();
   } else {
     bindChart();
