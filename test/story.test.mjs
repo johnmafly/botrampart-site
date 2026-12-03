@@ -66,7 +66,7 @@ test("one dataset: the same six cases, newest first, on the home page and the Wa
   assert.match(by["CASE-0212"][3], /^open, change drafted weekly pass$/);
   assert.equal(by["CASE-0198"][4], "worked");
   // The Slack answer for BR-9Q2X stays true word for word, and is filed as CASE-0216.
-  assert.match(text(agent), /Rule risk-5 , policy v15\. The browser reported its automation flag \(\+4\), and the session made 34 requests with no pointer, touch or key input \(\+2\): risk 6\./);
+  assert.match(text(agent), /Rule risk-5 , policy v15\. The browser reported its automation flag \(\+4\), and the session changed network five times in the hour \(\+2\): risk 6\. Its 34 requests came with pointer and key input, which this rule does not read\./);
   assert.match(text(agent), /query explain_decision · 4 rows · window 16:16–16:21 · policy v15 · filed as CASE-0216/);
   // The figures of the hero console and the earlier decision log are gone.
   for (const stale of ["55,342", "42,143", "11,742", "52,640", "41,208", "26,105", "12,380"]) assert.ok(!home.includes(stale) && !agent.includes(stale), `no stale figure ${stale}`);

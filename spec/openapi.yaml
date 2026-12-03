@@ -522,7 +522,7 @@ paths:
                           ai.risk_level: 3
                           ai.intent: content_scraping
                           ai.action: human_check
-                          ai.confidence: 0.64
+                          ai.confidence: 0.96
                         answer: a_01JD7KQ2ZP
                         expires: 1794826800
                     revoked: [a41b77c2d9e0]
@@ -1307,7 +1307,7 @@ paths:
                     description: Cursor for the next page; null on the last one.
               examples:
                 inbox:
-                  summary: The case inbox, sample data
+                  summary: The newest six cases (limit=6), sample data
                   value:
                     cases:
                       - { id: CASE-0217, type: attack, title: "credential stuffing on /login · residential proxies", state: awaiting_approval, stage: draft, classification: attack, verdict: null, opened_at: "2026-11-19T03:10:00Z", closed_at: null }
@@ -1316,7 +1316,7 @@ paths:
                       - { id: CASE-0214, type: attack, title: "slow scrape on /api/search · hosting networks", state: closed, stage: roll_back, classification: attack, verdict: worked, opened_at: "2026-11-16T10:05:00Z", closed_at: "2026-11-16T11:27:00Z" }
                       - { id: CASE-0212, type: drift, title: "rule geo-legacy has not fired in 30 days", state: open, stage: draft, classification: null, verdict: null, opened_at: "2026-11-15T07:00:00Z", closed_at: null }
                       - { id: CASE-0198, type: attack, title: "slow scrape on /api/search · hosting networks", state: closed, stage: roll_back, classification: attack, verdict: worked, opened_at: "2026-11-12T14:05:00Z", closed_at: "2026-11-12T15:30:00Z" }
-                    next: null
+                    next: "eyJiZWZvcmUiOiJDQVNFLTAxOTgifQ"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -3237,6 +3237,11 @@ components:
               type: number
               minimum: 0
               maximum: 1
+              description: >-
+                The model's confidence in its `attack` answer
+                (`answers.attack.confidence` in the AnswerV1 this directive came
+                from). The confidences of the other three answers stay in the
+                stored answer.
         answer:
           type: string
           description: AnswerV1 `answer_id` this directive came from.
@@ -3250,7 +3255,7 @@ components:
       examples:
         - id: d_01JD7KQ3M8
           match: { asn_class: hosting, session_age: under_10m, path_class: search }
-          set: { ai.attack: 0.96, ai.risk_level: 3, ai.intent: content_scraping, ai.action: human_check, ai.confidence: 0.64 }
+          set: { ai.attack: 0.96, ai.risk_level: 3, ai.intent: content_scraping, ai.action: human_check, ai.confidence: 0.96 }
           answer: a_01JD7KQ2ZP
           expires: 1794826800
 

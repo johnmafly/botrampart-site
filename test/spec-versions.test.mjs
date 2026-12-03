@@ -7,11 +7,15 @@
 // every expected value is computed from a recording. Three more things hang on the same chain and
 // are held here: the version numbers themselves (a case that published a change or a revert needs a
 // number for each, between the dated versions around it), the sample Slack answer for BR-9Q2X (the
-// version it cites is the one live in its window) and the scale of the simulatePolicy example (one
-// day of this site, as the recordings count a day).
+// version it cites is the one live in its window, and the session it describes is challenged by
+// that version and released by the one that closes its case), the scale of the simulatePolicy
+// example (one day of this site, as the recordings count a day), the inbox example (a page with
+// a cursor while older cases exist) and the decision model's fields (ai.confidence is the attack
+// answer's confidence, and escalation needs two windows that agree: no page says a directive or a
+// rule on ai.* fields acts after one).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseYaml } from "../scripts/yaml.mjs";
 import { STAGES, WINDOW_SECONDS, replayCase } from "../site/assets/caseloop.mjs";
@@ -317,4 +321,198 @@ test("pages: the Slack answer for BR-9Q2X cites the version live in its window, 
   assert.equal(sent.length, 2, "the question and the answer each carry a time");
   for (const t of sent) assert.ok(on(t) >= Math.floor(at(c0216.opened_at) / 60000) * 60000, `the message at ${t} is not earlier than the minute CASE-0216 opens (${c0216.opened_at})`);
   assert.ok(on(sent[0]) <= on(sent[1]) && on(sent[1]) < at(c0216.closed_at), "the answer follows the question, the same day");
+});
+
+/* ---------- The session the Slack answer describes, under the version that closes its case ---------- */
+// The words the answer uses for a scored signal, and the field of the scorecard line they mean.
+const SIGNAL_WORDS = [
+  [/reported its automation flag/, "signals.automation_flag"],
+  [/requests with no pointer, touch or key input/, "signals.no_input_after_30_requests"],
+  [/changed network (\w+) times in the hour/, "session.network_changes_1h"],
+];
+const COUNT_WORDS = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+// A `when` of the policy file over the facts the answer states: terms joined by &&, each a field,
+// a negated field, a field compared with a number or a field in a list of names. A field the
+// answer says nothing about throws, so the test cannot pass on a guess.
+function holds(when, facts) {
+  return when.split("&&").every((raw) => {
+    const list = /^([a-z_.0-9]+) in \[([^\]]*)\]$/.exec(raw.trim());
+    if (list) {
+      assert.ok(list[1] in facts, `"${when}" reads ${list[1]}, which is not stated`);
+      return list[2].split(",").map((s) => s.trim().replace(/^'|'$/g, "")).includes(facts[list[1]]);
+    }
+    const m = /^(!?)([a-z_.0-9]+)(?:\s*(>=|<=|>|<|==)\s*(-?[\d.]+))?$/.exec(raw.trim());
+    assert.ok(m, `"${when}": the term "${raw.trim()}" is outside what this test evaluates`);
+    const [, not, field, op, n] = m;
+    assert.ok(field in facts, `"${when}" reads ${field}, which the Slack answer does not state`);
+    const v = facts[field];
+    const is = op ? { ">=": v >= Number(n), "<=": v <= Number(n), ">": v > Number(n), "<": v < Number(n), "==": v === Number(n) }[op] : Boolean(v);
+    return not ? !is : is;
+  });
+}
+// The session as the answer describes it: what scored, the sum, and whether it sent input.
+function describedSession(text, policy, where) {
+  const body = /Rule [\w-]+\s*, policy v\d+\.(.*?): risk (\d+)\./.exec(text);
+  assert.ok(body, `${where}: the answer lists what scored and the sum`);
+  const facts = {};
+  let score = 0;
+  for (const [, clause, add] of body[1].matchAll(/([^()]+)\(\+(\d+)\)/g)) {
+    const known = SIGNAL_WORDS.filter(([words]) => words.test(clause));
+    assert.equal(known.length, 1, `${where}: "${clause.trim()}" names one signal this test knows`);
+    const [words, field] = known[0];
+    const line = policy.risk_score.find((r) => r.when.split(/\s/)[0] === field);
+    assert.ok(line, `${where}: ${field} is a line of the policy's risk_score; the answer may not cite a signal the file does not score`);
+    assert.equal(Number(add), line.add, `${where}: ${line.when} adds ${line.add}`);
+    const count = words.exec(clause)[1];
+    facts[field] = count === undefined ? true : COUNT_WORDS[count] ?? Number(count);
+    assert.ok(holds(line.when, facts), `${where}: "${clause.trim()}" satisfies ${line.when}`);
+    score += line.add;
+  }
+  assert.equal(score, Number(body[2]), `${where}: the parts add up to the risk printed`);
+  // Input: the answer says it, and the no-input signal must agree with what it says.
+  const none = /made (\d+) requests with no pointer, touch or key input/.exec(text);
+  const some = /Its (\d+) requests came with pointer and key input/.exec(text);
+  assert.ok(Boolean(none) !== Boolean(some), `${where}: the answer says whether the session sent input, once`);
+  const requests = Number((none ?? some)[1]);
+  const after = Number(/no_input_after_(\d+)_requests/.exec(policy.risk_score.map((r) => r.when).join(" "))[1]);
+  assert.equal(Boolean(facts["signals.no_input_after_30_requests"]), Boolean(none) && requests >= after, `${where}: signals.no_input_after_${after}_requests scores exactly when ${requests} requests came with no input`);
+  return { "risk.score": score, "signals.any_input": Boolean(some), requests };
+}
+
+test("pages: the session the Slack answer describes is challenged by the version it cites and released by the version that closes CASE-0216", () => {
+  const c0216 = inbox.find((c) => c.id === "CASE-0216");
+  assert.deepEqual([c0216.type, c0216.state, c0216.verdict], ["false_positive", "closed", "worked"], "the case is a false positive whose fix worked");
+  const fix = carrier(c0216);
+  assert.ok(fix && at(fix.published_at) < at(c0216.closed_at), "the version carrying its change is published before it closes");
+  const read = (name) => readFileSync(join(root, "site", name), "utf8");
+  const flat = (t) => t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const card = flat(read("agent/index.html").split('<li class="cell if-slack">')[1].split("</li>")[0]);
+  const answer = flat(read("docs/operate.md").split("{#why}")[1].split("```")[1]);
+  const seen = [];
+  for (const [where, text] of [["/agent/", card], ["/docs/operate/", answer]]) {
+    const cited = Number(/policy v(\d+)/.exec(text)[1]);
+    const ruleId = /Rule ([\w-]+)/.exec(text)[1];
+    assert.equal(ruleId, ruleOf(c0216), `${where}: the rule the answer names is the rule the case is about`);
+    const [then, now] = [CHAIN.get(cited).policy, CHAIN.get(fix.version).policy];
+    const rule = (policy) => policy.rules.find((r) => r.id === ruleId);
+    const session = describedSession(text, then, where);
+    assert.match(rule(then).then, /^challenge\(/, `${where}: ${ruleId} challenges`);
+    assert.ok(holds(rule(then).when, session), `${where}: v${cited} challenges the session the answer describes (${rule(then).when})`);
+    // The fix scores the session the same way; only the rule changed.
+    assert.deepEqual(now.risk_score, then.risk_score, `v${fix.version} scores as v${cited} does`);
+    assert.ok(!holds(rule(now).when, session), `${where}: v${fix.version} closes ${c0216.id} as worked, yet "${rule(now).when}" still challenges the session the answer describes (risk ${session["risk.score"]}, any_input ${session["signals.any_input"]})`);
+    // "which this rule does not read": true of the cited version, and the fix is that it now does.
+    if (/which this rule does not read/.test(text)) assert.ok(!/input/.test(rule(then).when) && /input/.test(rule(now).when), `${where}: ${ruleId} reads input in v${fix.version} and not in v${cited}`);
+    seen.push(session);
+  }
+  assert.deepEqual(seen[0], seen[1], "the two pages describe the same session");
+});
+
+test("spec: the inbox example is one full page with a cursor, since older cases exist", () => {
+  const example = examplesOf(json("/v1/cases").get.responses["200"].content).inbox;
+  const { cases, next } = example.value;
+  const number = (id) => Number(/^CASE-(\d+)$/.exec(id)[1]);
+  for (let i = 1; i < cases.length; i++) assert.ok(at(cases[i - 1].opened_at) > at(cases[i].opened_at) && number(cases[i - 1].id) > number(cases[i].id), `${cases[i - 1].id} is newer than ${cases[i].id}`);
+  // Every case the spec or a recording names. One older than the page's last is on a later page.
+  const named = new Set([...readFileSync(join(root, "spec", "openapi.yaml"), "utf8").matchAll(/CASE-\d{4,}/g)].map((m) => m[0]));
+  for (const name of ["case-0031", "case-0214", "case-0217"]) named.add(recording(name).case.id);
+  const last = cases.at(-1);
+  const older = [...named].filter((id) => number(id) < number(last.id)).sort();
+  assert.ok(older.includes("CASE-0187"), "the spec's own change chg_0187_1 belongs to an older case");
+  assert.equal(typeof next, "string", `${older.join(", ")} are older than ${last.id}, so this is not the last page: next is a cursor, not null`);
+  // A page that is not the last is full, and six is not the default: the example says its limit.
+  const limit = spec.paths["/v1/cases"].get.parameters.find((p) => p.name === "limit").schema;
+  const stated = /limit=(\d+)/.exec(example.summary);
+  assert.ok(stated, "the example's summary states the limit it was asked with");
+  assert.equal(Number(stated[1]), cases.length, "a page with a cursor holds as many cases as its limit");
+  assert.ok(cases.length !== limit.default && cases.length >= limit.minimum && cases.length <= limit.maximum);
+  // The cursor is opaque to a client. In the sample it names where the next page starts.
+  assert.deepEqual(JSON.parse(Buffer.from(next, "base64url").toString("utf8")), { before: last.id }, "the sample cursor continues after the page's last case");
+});
+
+/* ---------- The decision model's fields, and the rules that read them ---------- */
+// The ai.* fields a directive sets from one stored answer, as the Directive schema defines them.
+const fieldsOf = (answers) => ({ "ai.attack": answers.attack.noul, "ai.intent": answers.intent.choice, "ai.action": answers.action.choice, "ai.confidence": answers.attack.confidence });
+// Every object anywhere in a tree that passes a test.
+function every(node, is, out = []) {
+  if (Array.isArray(node)) node.forEach((n) => every(n, is, out));
+  else if (node && typeof node === "object") { if (is(node)) out.push(node); Object.values(node).forEach((n) => every(n, is, out)); }
+  return out;
+}
+
+test("spec: ai.confidence is the attack answer's confidence, in the schema, the page and every directive example", () => {
+  const set = spec.components.schemas.Directive.properties.set.properties;
+  assert.match(set["ai.confidence"].description, /confidence in its `attack` answer/);
+  const policyPage = readFileSync(join(root, "site", "docs", "policy.md"), "utf8");
+  assert.match(policyPage, /^\| `ai\.confidence` \| 0 to 1: the model's confidence in its `ai\.attack` answer \|$/m);
+  // Each directive example names the answer it came from; where the spec shows that answer, the
+  // directive's fields are that answer's.
+  const stored = new Map(every(spec, (n) => typeof n.answer_id === "string" && n.answers?.attack).map((a) => [a.answer_id, a.answers]));
+  const directives = every(spec, (n) => n.set && "ai.attack" in n.set && typeof n.answer === "string");
+  assert.ok(directives.length >= 2 && directives.every((d) => stored.has(d.answer)), "the spec shows a directive and the answer it came from");
+  for (const d of directives) {
+    const want = fieldsOf(stored.get(d.answer));
+    for (const [k, v] of Object.entries(want)) assert.equal(d.set[k], v, `directive ${d.id}: ${k} is the answer's (${d.answer})`);
+  }
+  // The two guide pages that print the same sync reply print the same fields.
+  for (const page of ["architecture", "inside"]) {
+    const line = /"set": (\{[^}]*\})/.exec(readFileSync(join(root, "site", "docs", `${page}.md`), "utf8"));
+    assert.ok(line, `/docs/${page}/ prints the directive`);
+    for (const [k, v] of Object.entries(JSON.parse(line[1]))) assert.equal(v, directives[0].set[k], `/docs/${page}/: ${k}`);
+  }
+});
+
+// Text of a source file as a reader meets it: tags dropped, wrapped lines joined.
+const prose = (file) => readFileSync(file, "utf8").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+function filesUnder(dir, out = []) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) filesUnder(join(dir, e.name), out);
+    else if (/\.(md|html|yaml|mjs|svg)$/.test(e.name)) out.push(join(dir, e.name));
+  }
+  return out;
+}
+// Ways of saying a directive, or a rule that reads one, acts on a single window's answer.
+const ONE_WINDOW = /(from|after|on|at|in) (the |its |a |one |every |each )?(sync after )?(the |its )?(first|single|one|own) (window|answer)\b|after (its|one|an|each|every) answer\b|(before|without) (a |the )?second window/i;
+const ABOUT_DIRECTIVES = /directive|\bai\.|escalat|in force|\bmatch|log.{0,2} mode/i;
+
+test("recordings: every rule on ai.* fields with log-mode matches is satisfied by the answer two windows agreed on, and no page lets one window escalate", () => {
+  let checked = 0;
+  for (const name of ["case-0214", "case-0217", "case-0031"]) {
+    const rec = recording(name);
+    const traffic = rec.recorded.traffic_24h;
+    for (const [ruleId, matches] of Object.entries(traffic.rule_matches ?? {})) {
+      const rule = rec.policy.policy.rules.find((r) => r.id === ruleId);
+      assert.equal(rule?.mode, "log", `${rec.case.id}: ${ruleId} is a rule in log mode`);
+      if (!/\bai\./.test(rule.when)) continue;
+      checked++;
+      // The sessions the case is about, as the Warden sampled them.
+      const call = rec.model.warden.tool_calls.find((c) => c.args.query === "session_samples");
+      const sample = rec.recorded.tool_results.find((r) => r.call === call.call).result;
+      // Escalation needs two windows that agree: each detect window has an answer, and they are
+      // the same answer. That answer is what a replay count for the rule is taken under.
+      const given = rec.recorded.detect_windows.map((w) => rec.model.decision_model.find((a) => a.window_to === w.to));
+      assert.ok(given.length >= 2 && given.every(Boolean), `${rec.case.id}: each detect window has a decision-model answer`);
+      const agreed = fieldsOf(given[0].answers);
+      for (const a of given) assert.deepEqual(fieldsOf(a.answers), agreed, `${rec.case.id}: the detect windows agree (${a.window_to})`);
+      const facts = { ...agreed, "request.path_class": call.args.path_class };
+      assert.ok(holds(rule.when, facts), `${rec.case.id}: "${rule.when}" does not hold for the answer the windows agreed on (attack ${facts["ai.attack"]}, confidence ${facts["ai.confidence"]}, ${facts["request.path_class"]}), yet the recording lists ${matches.sessions} matches`);
+      // And no more sessions matched than the cohort held.
+      assert.ok(matches.sessions <= sample.sessions && matches.signed_in <= sample.signed_in, `${rec.case.id}: ${matches.sessions} matches among the ${sample.sessions} sessions sampled`);
+    }
+  }
+  assert.equal(checked, 3, "each of the three recordings lists matches for its ai.* rule");
+  // The owner's rule, as /meter/, /docs/overview/ and the five-minute-loop diagram state it.
+  const directives = readFileSync(join(root, "site", "docs", "policy.md"), "utf8").split("{#directives}")[1].split("\n## ")[0];
+  assert.match(directives, /Escalation needs two windows that agree; stepping down follows three calm windows\./);
+  // Nothing a reader or an integrator reads says a directive, or a rule on ai.* fields, is in
+  // force or records matches after one window.
+  const files = [...["docs", "meter", "solutions"].flatMap((d) => filesUnder(join(root, "site", d))), ...filesUnder(join(root, "spec")), join(root, "site", "assets", "caseloop.mjs")];
+  assert.ok(files.length > 20, "the scan reads the docs, /meter/, the solutions pages and the spec");
+  for (const file of files) {
+    const text = prose(file);
+    for (const m of text.matchAll(new RegExp(ONE_WINDOW.source, "gi"))) {
+      const around = text.slice(Math.max(0, m.index - 200), m.index + m[0].length + 200);
+      assert.ok(!ABOUT_DIRECTIVES.test(around), `${file.slice(root.length)}: "…${text.slice(Math.max(0, m.index - 80), m.index + m[0].length + 40)}…" lets one window act; escalation needs two windows that agree`);
+    }
+  }
 });

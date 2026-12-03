@@ -118,7 +118,7 @@ Authorization: Bearer <instance key>
 200 OK
 { "policy": null,
   "directives": [ { "id": "d_01JD7KQ3M8", "match": { "asn_class": "hosting", "session_age": "under_10m", "path_class": "search" },
-                    "set": { "ai.attack": 0.96, "ai.intent": "content_scraping", "ai.action": "human_check", "ai.confidence": 0.64 },
+                    "set": { "ai.attack": 0.96, "ai.intent": "content_scraping", "ai.action": "human_check", "ai.confidence": 0.96 },
                     "answer": "a_01JD7KQ2ZP", "expires": 1794826800 } ],
   "revoked": [ "a41b77c2d9e0" ],
   "mint_pressure": [ { "key": "prefix:203.0.113.0/24", "multiplier": 4 } ],
