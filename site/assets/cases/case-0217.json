@@ -1,0 +1,581 @@
+{
+  "schema": "br.case.recording.v1",
+  "sample_data": true,
+  "note": "Sample data. A recorded case: `model` holds the model's typed answers exactly as stored, `recorded` holds the traffic counters and the people's answers. Replaying it runs the code in caseloop.mjs over them; no model is called and nothing is sent anywhere.",
+  "case": {
+    "id": "CASE-0217",
+    "site": "site_123",
+    "type": "attack",
+    "title": "credential stuffing on /login · residential proxies",
+    "opened_by": "five_minute_loop",
+    "cohort": "new-sessions/consumer-broadband",
+    "path_class": "login"
+  },
+  "policy": {
+    "site": "site_123",
+    "version": 16,
+    "parent_version": 15,
+    "published_at": "2026-11-18T08:30:00Z",
+    "published_by": "core-workflow",
+    "approver": {
+      "kind": "person",
+      "id": "mk",
+      "via": "pull_request",
+      "at": "2026-11-18T08:30:00Z"
+    },
+    "expires_at": null,
+    "policy": {
+      "version": 16,
+      "path_classes": [
+        {
+          "name": "static",
+          "match": [
+            "/assets/*",
+            "*.css",
+            "*.js",
+            "*.png"
+          ],
+          "cost": 0,
+          "min_tier": 0
+        },
+        {
+          "name": "general",
+          "match": [
+            "/*"
+          ],
+          "cost": 1,
+          "min_tier": 0
+        },
+        {
+          "name": "search",
+          "match": [
+            "/api/search*"
+          ],
+          "cost": 5,
+          "min_tier": 1
+        },
+        {
+          "name": "login",
+          "match": [
+            "POST /login",
+            "POST /api/session"
+          ],
+          "cost": 10,
+          "min_tier": 1
+        },
+        {
+          "name": "checkout",
+          "match": [
+            "/api/checkout*"
+          ],
+          "cost": 20,
+          "min_tier": 1
+        }
+      ],
+      "budget": {
+        "refill_per_min": 20,
+        "burst": 300,
+        "provisional": 30,
+        "grants": {
+          "pow": 300,
+          "human": 3000,
+          "step_up": 6000
+        },
+        "grant_decay": 0.5,
+        "identified_multiplier": 3,
+        "account_ceiling_per_hour": 20000,
+        "max_concurrent": 6
+      },
+      "mint": {
+        "ip": 20,
+        "prefix": 60,
+        "asn": "baseline_x5",
+        "ja4": "baseline_x5"
+      },
+      "risk_score": [
+        {
+          "when": "session.debt_ratio >= 1",
+          "add": 2
+        },
+        {
+          "when": "signals.automation_flag",
+          "add": 4
+        },
+        {
+          "when": "signals.no_input_after_30_requests",
+          "add": 2
+        },
+        {
+          "when": "signals.pow_ms_implausible",
+          "add": 1
+        },
+        {
+          "when": "net.mint_pressure",
+          "add": 2
+        },
+        {
+          "when": "session.network_changes_1h >= 5",
+          "add": 2
+        }
+      ],
+      "rules": [
+        {
+          "id": "verified-bots",
+          "when": "net.verified_bot in ['search_engine', 'monitoring']",
+          "then": "allow"
+        },
+        {
+          "id": "not-a-browser",
+          "when": "!ua.is_browser || ua.browser_age_years > 3",
+          "then": "block"
+        },
+        {
+          "id": "risk-5",
+          "when": "risk.score >= 5 && !signals.any_input",
+          "then": "challenge(human)"
+        },
+        {
+          "id": "ai-escalation",
+          "when": "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']",
+          "then": "challenge(human)",
+          "mode": "log"
+        },
+        {
+          "id": "over-budget",
+          "when": "session.credits < request.cost",
+          "then": "challenge(next_tier) || throttle"
+        },
+        {
+          "id": "default",
+          "when": "true",
+          "then": "allow"
+        }
+      ],
+      "autonomy": {
+        "level": "envelope",
+        "approvers": [
+          "mk",
+          "ops-oncall"
+        ],
+        "envelope": {
+          "allow": [
+            {
+              "change": "lower_cohort_budget",
+              "path_classes": [
+                "search",
+                "general"
+              ],
+              "max_sessions_affected": "5%",
+              "max_signed_in_affected": 0,
+              "expires": "60m"
+            },
+            {
+              "change": "raise_tier",
+              "to": "pow",
+              "expires": "30m"
+            }
+          ],
+          "never": [
+            "login",
+            "checkout"
+          ],
+          "verify": {
+            "after_windows": 3,
+            "revert_if": [
+              "human_check.pass_rate < baseline - 2pt",
+              "signed_in.challenged_share > 0.5%"
+            ]
+          },
+          "limits": {
+            "cases_per_day": 20,
+            "model_usd_per_month": 40
+          }
+        }
+      }
+    }
+  },
+  "model": {
+    "decision_model": [
+      {
+        "window_to": "2026-11-19T03:05:00Z",
+        "answer_id": "a_01JDEQ",
+        "cache": "miss",
+        "answers": {
+          "attack": {
+            "type": "noul",
+            "noul": 0.97,
+            "confidence": 0.97
+          },
+          "risk_level": {
+            "type": "score",
+            "score": 3.6,
+            "confidence": 0.58
+          },
+          "intent": {
+            "type": "choice",
+            "choice": "credential_stuffing",
+            "confidence": 0.88
+          },
+          "action": {
+            "type": "choice",
+            "choice": "human_check",
+            "confidence": 0.64
+          }
+        }
+      },
+      {
+        "window_to": "2026-11-19T03:10:00Z",
+        "answer_id": "a_01JDEQ",
+        "cache": "hit",
+        "answers": {
+          "attack": {
+            "type": "noul",
+            "noul": 0.97,
+            "confidence": 0.97
+          },
+          "risk_level": {
+            "type": "score",
+            "score": 3.6,
+            "confidence": 0.58
+          },
+          "intent": {
+            "type": "choice",
+            "choice": "credential_stuffing",
+            "confidence": 0.88
+          },
+          "action": {
+            "type": "choice",
+            "choice": "human_check",
+            "confidence": 0.64
+          }
+        }
+      }
+    ],
+    "warden": {
+      "playbook": "attack",
+      "tool_calls": [
+        {
+          "call": "t1",
+          "at": "2026-11-19T03:10:00Z",
+          "tool": "metric",
+          "args": {
+            "query": "spend_by_path_class",
+            "window": {
+              "from": "2026-11-19T02:40:00Z",
+              "to": "2026-11-19T03:10:00Z"
+            }
+          }
+        },
+        {
+          "call": "t2",
+          "at": "2026-11-19T03:10:00Z",
+          "tool": "metric",
+          "args": {
+            "query": "session_samples",
+            "cohort": "new-sessions/consumer-broadband",
+            "path_class": "login",
+            "window": {
+              "from": "2026-11-19T02:40:00Z",
+              "to": "2026-11-19T03:10:00Z"
+            }
+          }
+        },
+        {
+          "call": "t3",
+          "at": "2026-11-19T03:10:00Z",
+          "tool": "metric",
+          "args": {
+            "query": "pass_rates",
+            "window": {
+              "from": "2026-11-19T02:40:00Z",
+              "to": "2026-11-19T03:10:00Z"
+            }
+          }
+        },
+        {
+          "call": "t4",
+          "at": "2026-11-19T03:10:00Z",
+          "tool": "metric",
+          "args": {
+            "query": "mint_pressure",
+            "window": {
+              "from": "2026-11-19T02:40:00Z",
+              "to": "2026-11-19T03:10:00Z"
+            }
+          }
+        },
+        {
+          "call": "t5",
+          "at": "2026-11-19T03:10:00Z",
+          "tool": "prior_cases",
+          "args": {
+            "indicators": [
+              "asn:AS64507",
+              "asn:AS64508",
+              "asn:AS64509",
+              "ja4_family:t13d1516h2"
+            ]
+          }
+        },
+        {
+          "call": "t6",
+          "at": "2026-11-19T03:11:00Z",
+          "tool": "write_finding",
+          "args": {
+            "classification": "attack"
+          }
+        },
+        {
+          "call": "t7",
+          "at": "2026-11-19T03:12:00Z",
+          "tool": "draft_change",
+          "args": {
+            "type": "lower_cohort_budget"
+          }
+        }
+      ],
+      "finding": {
+        "at": "2026-11-19T03:11:00Z",
+        "classification": "attack",
+        "summary": "230 sessions, 12 sign-in attempts apiece, login failures in the over_60pct band, no pointer or key input, one TLS family. No earlier case shares these networks. Signed-in sessions unaffected.",
+        "indicators": [
+          {
+            "kind": "asn",
+            "value": "AS64507"
+          },
+          {
+            "kind": "asn",
+            "value": "AS64508"
+          },
+          {
+            "kind": "asn",
+            "value": "AS64509"
+          },
+          {
+            "kind": "ja4_family",
+            "value": "t13d1516h2"
+          }
+        ],
+        "prior_cases": []
+      },
+      "draft_change": {
+        "at": "2026-11-19T03:12:00Z",
+        "type": "lower_cohort_budget",
+        "params": {
+          "cohort": "new-sessions/consumer-broadband",
+          "path_class": "login",
+          "budget_factor": 0.25
+        },
+        "expires": "60m",
+        "reason": "A person signs in with one to three attempts. A quarter of the budget for this cohort stops a session at its eighth attempt and leaves an ordinary sign-in alone.",
+        "success": "cohort.spend_vs_baseline < 2",
+        "harm": "human_check.pass_rate < baseline - 2pt"
+      }
+    }
+  },
+  "recorded": {
+    "detect_windows": [
+      {
+        "from": "2026-11-19T03:00:00Z",
+        "to": "2026-11-19T03:05:00Z",
+        "cohort": {
+          "cost_spent": 4860,
+          "cost_baseline": 300
+        }
+      },
+      {
+        "from": "2026-11-19T03:05:00Z",
+        "to": "2026-11-19T03:10:00Z",
+        "cohort": {
+          "cost_spent": 5010,
+          "cost_baseline": 300
+        }
+      }
+    ],
+    "tool_results": [
+      {
+        "call": "t1",
+        "rows": 120
+      },
+      {
+        "call": "t2",
+        "rows": 230,
+        "result": {
+          "sessions": 230,
+          "over_budget": 0,
+          "login_attempts_per_session": 12,
+          "login_fail_ratio": "over_60pct",
+          "with_pointer_or_key_input": 0,
+          "ja4_families": 1,
+          "signed_in": 0
+        }
+      },
+      {
+        "call": "t3",
+        "rows": 24
+      },
+      {
+        "call": "t4",
+        "rows": 1502
+      },
+      {
+        "call": "t5",
+        "rows": 0,
+        "result": {
+          "matches": []
+        }
+      }
+    ],
+    "traffic_24h": {
+      "from": "2026-11-18T03:10:00Z",
+      "to": "2026-11-19T03:10:00Z",
+      "sessions": 22400,
+      "groups": [
+        {
+          "cohort": "new-sessions/consumer-broadband",
+          "signed_in": false,
+          "tier": 1,
+          "sessions": 230,
+          "spend": {
+            "login": 120
+          },
+          "credits_left": 180,
+          "risk": 2,
+          "risk_lines": [
+            "signals.no_input_after_30_requests"
+          ]
+        },
+        {
+          "cohort": "new-sessions/consumer-broadband",
+          "signed_in": true,
+          "tier": 1,
+          "sessions": 2950,
+          "spend": {
+            "login": 10,
+            "general": 24,
+            "search": 15
+          },
+          "credits_left": 251,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "new-sessions/consumer-broadband",
+          "signed_in": true,
+          "tier": 1,
+          "sessions": 410,
+          "spend": {
+            "login": 30,
+            "general": 18
+          },
+          "credits_left": 252,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "new-sessions/consumer-broadband",
+          "signed_in": false,
+          "tier": 1,
+          "sessions": 6890,
+          "spend": {
+            "search": 25,
+            "general": 31
+          },
+          "credits_left": 244,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "new-sessions/mobile",
+          "signed_in": false,
+          "tier": 1,
+          "sessions": 6400,
+          "spend": {
+            "search": 20,
+            "general": 27
+          },
+          "credits_left": 253,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "new-sessions/hosting",
+          "signed_in": false,
+          "tier": 1,
+          "sessions": 705,
+          "spend": {
+            "search": 40,
+            "general": 22
+          },
+          "credits_left": 238,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "established/consumer-broadband",
+          "signed_in": true,
+          "tier": 1,
+          "sessions": 3290,
+          "spend": {
+            "search": 310,
+            "general": 140,
+            "checkout": 40
+          },
+          "credits_left": 96,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "established/mobile",
+          "signed_in": true,
+          "tier": 1,
+          "sessions": 1525,
+          "spend": {
+            "search": 165,
+            "general": 88,
+            "checkout": 20
+          },
+          "credits_left": 141,
+          "risk": 0,
+          "risk_lines": []
+        }
+      ],
+      "rule_matches": {
+        "ai-escalation": {
+          "sessions": 230,
+          "signed_in": 0
+        }
+      },
+      "mint": [
+        {
+          "key": "prefix",
+          "count_10m": 22,
+          "baseline_10m": 12,
+          "sessions": 230,
+          "signed_in": 0
+        }
+      ]
+    },
+    "baseline": {
+      "cohort": {
+        "cost_spent": 300,
+        "cost_baseline": 300
+      },
+      "human_check": {
+        "issued": 1200,
+        "passed": 1128
+      },
+      "signed_in": {
+        "sessions": 6100,
+        "challenged": 12
+      },
+      "complaints": {
+        "by_reference": 0
+      }
+    },
+    "decision": null,
+    "workflow": null,
+    "windows_after_apply": [],
+    "windows_after_revert": []
+  }
+}

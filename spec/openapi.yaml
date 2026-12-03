@@ -2,11 +2,14 @@
 # are checked against the operationIds defined here; keep every operationId stable.
 # Source: the BotRampart architecture, sections 5-12 (session token, tiers,
 # challenge specs, failure modes, state and answer schemas, policy file, lake
-# tables, SDK and API specs 12.1-12.7).
+# tables, SDK and API specs 12.1-12.7), and the agent-run loop: cases, changes,
+# the autonomy envelope and the Warden. site/assets/caseloop.mjs is the reference
+# implementation of the loop's deterministic half; test/caseloop.test.mjs holds the
+# CASE-0214 examples here to what that code computes.
 openapi: 3.1.0
 info:
   title: BotRampart API
-  version: 0.2.0
+  version: 0.3.0
   summary: BotRampart's backend SDK routes and Core API.
   description: >-
     The interface of BotRampart's backend SDK routes and Core API (architecture
@@ -22,8 +25,8 @@ info:
     routes are open source under Apache-2.0.
 
     * **Core API**: the service the backend SDK syncs with, the challenge service
-    for tiers 2 and 3, policy reads, publishes and decision lookups for the
-    console, agent and CLI, and the ingest endpoint for the Vector log pack.
+    for tiers 2 and 3, policy reads, publishes and decision lookups, the cases
+    and changes the Warden works, and the ingest endpoint for the Vector log pack.
 
 
     **Protected routes.** Any route the backend SDK protects can answer with a
@@ -42,6 +45,20 @@ info:
     them like any other field. The Vector log pack sends edge rollups to
     `ingestRollups`. The console edits policy through `putPolicy`, the same call
     the CLI uses.
+
+
+    **The Warden, cases and changes.** BotRampart's agent, the Warden, works every
+    attack as a case through six stages: Detect, Investigate, Draft, Apply,
+    Verify, Roll back. The model plans. Code executes. You approve. The Warden
+    holds a read-only key (`agentKey`) and nine tools, none of which publishes: it
+    reads the decision log, files findings and drafts a typed change. Core
+    compiles the draft, simulates it on the last 24 hours and checks it against
+    the policy's `autonomy` block. A person approves it with `decideChange`, or,
+    when `autonomy.level` is `envelope` and the draft fits limits you wrote,
+    Core's workflow applies it as a temporary policy version that reverts itself.
+    Verification and rollback are arithmetic over the decision log. Case files
+    are written under the `cases/` prefix in your bucket, beside `decisions/`.
+    The model never blocks or allows a client.
   license:
     name: Apache-2.0 (SDK-side routes and SDKs)
     identifier: Apache-2.0
@@ -64,6 +81,26 @@ tags:
     description: Versioned policy documents and simulation against recent traffic (architecture §10).
   - name: "Core: decisions"
     description: Recent decisions from Core's hot store, before they land in the lake (architecture §11.1, 12.5).
+  - name: "Core: cases"
+    description: >-
+      The case inbox: one case per incident, from first sign to close, with its
+      findings, its changes, its verdict and its six-stage timeline. Case files
+      live under the `cases/` prefix in your bucket, beside `decisions/`.
+  - name: "Core: changes"
+    description: >-
+      Policy changes as the Warden drafts them: compiled from a typed list,
+      simulated on the last 24 hours, approved by a person or by an envelope a
+      person wrote, verified against the tests they declared, and reverted when
+      they do harm or reach their expiry. Drafting never publishes.
+  - name: "Core: agent"
+    description: >-
+      The Warden's status and its off switch. The Warden has nine tools:
+      `explain_decision` (`getDecision`), `session_timeline`, `replay`
+      (`simulatePolicy`), `metric` (named queries over the decision log), `sql`
+      (read-only), `suggest_policy_change` (a free diff that always needs a
+      person), `prior_cases` (`listCases` by indicator), `write_finding` and
+      `draft_change` (`draftChange`, typed). Seven read; two write onto the case.
+      No tool publishes, and its key cannot approve, revert, pause or resume.
   - name: "Core: ingest"
     description: Edge rollups from the Vector log pack for the 5-minute loop (architecture §8.3).
 servers:
@@ -779,6 +816,8 @@ paths:
               examples:
                 v12:
                   $ref: "#/components/examples/PolicyVersion12"
+                v13:
+                  $ref: "#/components/examples/PolicyVersion13"
             application/yaml:
               schema:
                 type: string
@@ -812,8 +851,8 @@ paths:
             examples:
               publish:
                 value:
-                  base_version: 12
-                  comment: Raise search cost from 5 to 6 after the agent's cost suggestion.
+                  base_version: 14
+                  comment: Raise search cost from 5 to 6 after the Warden's cost suggestion.
                   approved_by: ops@example.com
                   policy:
                     path_classes:
@@ -834,24 +873,26 @@ paths:
             Location:
               schema:
                 type: string
-                examples: ["/v1/policy?version=13"]
+                examples: ["/v1/policy?version=15"]
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/PolicyVersion"
               examples:
-                v13:
+                v15:
                   value:
                     site: site_123
-                    version: 13
-                    parent_version: 12
-                    published_at: "2026-11-16T11:02:00Z"
+                    version: 15
+                    parent_version: 14
+                    published_at: "2026-11-17T09:30:00Z"
                     published_by: ops@example.com
                     approved_by: ops@example.com
-                    comment: Raise search cost from 5 to 6 after the agent's cost suggestion.
+                    approver: { kind: person, id: ops, via: console, at: "2026-11-17T09:30:00Z" }
+                    expires_at: null
+                    comment: Raise search cost from 5 to 6 after the Warden's cost suggestion.
                     checksum: "sha256:0a91c4d2e7"
                     policy:
-                      version: 13
+                      version: 15
                       path_classes:
                         - { name: search, match: ["/api/search*"], cost: 6, min_tier: 1 }
                       budget: { refill_per_min: 20, burst: 300, provisional: 30, grants: { pow: 300, human: 3000, step_up: 6000 }, grant_decay: 0.5, identified_multiplier: 3, account_ceiling_per_hour: 20000, max_concurrent: 6 }
@@ -881,7 +922,7 @@ paths:
                     type: https://botrampart.example.com/problems/stale-policy
                     title: Policy changed since your draft
                     status: 409
-                    detail: Current version is 13, draft was based on 12.
+                    detail: Current version is 15, draft was based on 14.
         "422":
           description: The policy does not type-check or a CEL expression does not compile.
           content:
@@ -918,8 +959,8 @@ paths:
             examples:
               draft:
                 value:
-                  against_version: 12
-                  window: { from: "2026-11-15T11:00:00Z", to: "2026-11-16T11:00:00Z" }
+                  against_version: 14
+                  window: { from: "2026-11-16T09:00:00Z", to: "2026-11-17T09:00:00Z" }
                   policy:
                     path_classes:
                       - { name: search, match: ["/api/search*"], cost: 6, min_tier: 1 }
@@ -938,8 +979,8 @@ paths:
               examples:
                 result:
                   value:
-                    window: { from: "2026-11-15T11:00:00Z", to: "2026-11-16T11:00:00Z" }
-                    current_version: 12
+                    window: { from: "2026-11-16T09:00:00Z", to: "2026-11-17T09:00:00Z" }
+                    current_version: 14
                     sessions_evaluated: 184220
                     requests_evaluated: 3920114
                     challenged_share_current: 0.004
@@ -1094,6 +1135,603 @@ paths:
                     status: 404
                     detail: BR-7F3K2Q is older than the hot store; query decisions in the lake.
 
+  /v1/cases:
+    servers: *core
+    get:
+      operationId: listCases
+      tags: ["Core: cases"]
+      summary: List cases, newest first
+      description: >-
+        Returns the case inbox: every incident the Warden has worked, from first sign
+        to close, newest first. Filter by state, by type, or by an indicator to find
+        earlier cases that share a network or a TLS family; that lookup is what the
+        Warden's `prior_cases` tool runs. Read-only. Takes a person's credential or
+        the Warden's read-only key.
+      security:
+        - consoleToken: []
+        - agentKey: []
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Only cases in this state.
+          schema:
+            type: string
+            enum: [open, awaiting_approval, applied, closed]
+        - name: type
+          in: query
+          required: false
+          description: Only cases of this type.
+          schema:
+            type: string
+            enum: [attack, false_positive, drift, question]
+        - name: indicator
+          in: query
+          required: false
+          description: Only cases that saved this indicator, as `<kind>:<value>`.
+          schema:
+            type: string
+            examples: ["asn:AS64501"]
+        - name: since
+          in: query
+          required: false
+          description: Only cases opened at or after this time.
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          required: false
+          description: Most cases to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          description: The `next` value of the previous page.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of cases, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cases]
+                properties:
+                  cases:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Case"
+                  next:
+                    type: [string, "null"]
+                    description: Cursor for the next page; null on the last one.
+              examples:
+                inbox:
+                  summary: The case inbox, sample data
+                  value:
+                    cases:
+                      - { id: CASE-0217, type: attack, title: "credential stuffing on /login · residential proxies", state: awaiting_approval, stage: draft, classification: attack, verdict: null, opened_at: "2026-11-19T03:10:00Z", closed_at: null }
+                      - { id: CASE-0216, type: false_positive, title: "BR-9Q2X quoted in Slack · rule risk-5", state: closed, stage: verify, classification: false_positive, verdict: worked, opened_at: "2026-11-17T16:40:00Z", closed_at: "2026-11-18T08:10:00Z" }
+                      - { id: CASE-0215, type: attack, title: "checkout traffic x4 · launch sale", state: closed, stage: draft, classification: organic_spike, verdict: null, opened_at: "2026-11-17T09:00:00Z", closed_at: "2026-11-17T09:04:00Z" }
+                      - { id: CASE-0214, type: attack, title: "slow scrape on /api/search · hosting networks", state: closed, stage: roll_back, classification: attack, verdict: worked, opened_at: "2026-11-16T10:05:00Z", closed_at: "2026-11-16T11:27:00Z" }
+                      - { id: CASE-0212, type: drift, title: "rule geo-legacy has not fired in 30 days", state: open, stage: draft, classification: null, verdict: null, opened_at: "2026-11-15T07:00:00Z", closed_at: null }
+                      - { id: CASE-0198, type: attack, title: "slow scrape on /api/search · hosting networks", state: closed, stage: roll_back, classification: attack, verdict: worked, opened_at: "2026-11-12T14:05:00Z", closed_at: "2026-11-12T15:30:00Z" }
+                    next: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/cases/{id}:
+    servers: *core
+    get:
+      operationId: getCase
+      tags: ["Core: cases"]
+      summary: Read one case file
+      description: >-
+        Returns one case with everything it holds: the states and the model answer
+        that opened it, each finding with its queries, rows and window, the changes
+        drafted for it, the policy versions it published, its verdict, its indicators
+        and the six-stage timeline. The same file sits in your bucket under `cases/`,
+        so anyone can check the Warden's work without asking us. Read-only. Takes a
+        person's credential or the Warden's read-only key.
+      security:
+        - consoleToken: []
+        - agentKey: []
+      parameters:
+        - $ref: "#/components/parameters/CaseId"
+      responses:
+        "200":
+          description: The case file.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+              examples:
+                case0214:
+                  $ref: "#/components/examples/Case0214"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/changes:
+    servers: *core
+    get:
+      operationId: listChanges
+      tags: ["Core: changes"]
+      summary: List changes
+      description: >-
+        Returns drafted, applied and reverted changes, newest first. Filter by case
+        or by state: `state=awaiting_approval` is the list a person has to answer.
+        Read-only. Takes a person's credential or the Warden's read-only key.
+      security:
+        - consoleToken: []
+        - agentKey: []
+      parameters:
+        - name: case
+          in: query
+          required: false
+          description: Only changes drafted for this case.
+          schema:
+            type: string
+            pattern: "^CASE-[0-9]{4,}$"
+            examples: [CASE-0214]
+        - name: state
+          in: query
+          required: false
+          description: Only changes in this state.
+          schema:
+            type: string
+            enum: [awaiting_approval, rejected, applied, kept, reverted]
+        - name: limit
+          in: query
+          required: false
+          description: Most changes to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          description: The `next` value of the previous page.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of changes, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changes]
+                properties:
+                  changes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Change"
+                  next:
+                    type: [string, "null"]
+                    description: Cursor for the next page; null on the last one.
+              examples:
+                forCase:
+                  summary: The one change drafted for CASE-0214
+                  value:
+                    changes:
+                      - id: chg_0214_1
+                        case_id: CASE-0214
+                        type: lower_cohort_budget
+                        params: { cohort: new-sessions/hosting, path_class: search, budget_factor: 0.5 }
+                        expires: 60m
+                        summary: Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes.
+                        state: reverted
+                        drafted_at: "2026-11-16T10:07:00Z"
+                        base_version: 12
+                        applied_version: 13
+                        reverted_version: 14
+                        revert_reason: expiry
+                    next: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: draftChange
+      tags: ["Core: changes"]
+      summary: Draft a change for a case
+      description: >-
+        Takes a typed change, or a free diff, and returns it as a draft with its
+        receipt attached. Core compiles the change against the current policy,
+        replays it on the last 24 hours, checks it against the envelope and writes
+        the sentence a person reads; the caller supplies the type, the parameters,
+        a reason, a success test and a harm test. It never publishes: the draft
+        reaches traffic only through `decideChange`, or through Core's workflow when
+        it fits an envelope you wrote. A draft that does not compile is refused with
+        422 and reaches nobody. This is the call behind the Warden's `draft_change`
+        and `suggest_policy_change` tools, and the MCP server's `draft_change`. Takes
+        a person's credential or the Warden's read-only key: that key may file a
+        draft on a case, and nothing it holds can apply one.
+      security:
+        - consoleToken: []
+        - agentKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeDraftRequest"
+            examples:
+              lowerCohortBudget:
+                summary: The typed change drafted in CASE-0214
+                value:
+                  case_id: CASE-0214
+                  type: lower_cohort_budget
+                  params: { cohort: new-sessions/hosting, path_class: search, budget_factor: 0.5 }
+                  expires: 60m
+                  reason: Each session stays under the search budget, so the over-budget rule never fires. Half the budget for this cohort puts 38 searches past it and leaves an ordinary visit alone.
+                  tests:
+                    - { kind: success, expr: "cohort.spend_vs_baseline < 2" }
+                    - { kind: harm, expr: "human_check.pass_rate < baseline - 2pt" }
+      responses:
+        "201":
+          description: Drafted, compiled and simulated. Nothing is published.
+          headers:
+            Location:
+              schema:
+                type: string
+                examples: ["/v1/changes/chg_0214_1"]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Change"
+              examples:
+                drafted:
+                  $ref: "#/components/examples/Change0214Drafted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: >-
+            The change does not compile: its type is outside the typed change list, a
+            parameter is missing or out of range, or a test cannot be evaluated.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                outsideTheList:
+                  value:
+                    type: https://botrampart.example.com/problems/change-invalid
+                    title: Change does not compile
+                    status: 422
+                    detail: "block_client is outside the Warden's vocabulary: it is never drafted"
+
+  /v1/changes/{id}:
+    servers: *core
+    get:
+      operationId: getChange
+      tags: ["Core: changes"]
+      summary: Read one change
+      description: >-
+        Returns one change with its whole receipt: the diff against the policy it
+        was drafted for, the simulated effect, the tests it declared, the envelope
+        check, who approved it, the version it published, its expiry, its verdict
+        and the version that reverted it. Read-only. Takes a person's credential or
+        the Warden's read-only key.
+      security:
+        - consoleToken: []
+        - agentKey: []
+      parameters:
+        - $ref: "#/components/parameters/ChangeId"
+      responses:
+        "200":
+          description: The change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Change"
+              examples:
+                reverted:
+                  $ref: "#/components/examples/Change0214"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/changes/{id}/decision:
+    servers: *core
+    post:
+      operationId: decideChange
+      tags: ["Core: changes"]
+      summary: Approve or reject a change
+      description: >-
+        Records a person's answer to a draft. On `approve`, Core's workflow
+        publishes the compiled change as the next policy version with its own
+        credential, stamps the expiry of a temporary change, and starts the
+        verification windows. On `reject` nothing is applied and the standing rules
+        carry on; no answer has the same effect. Takes a person's credential only:
+        the caller must be listed in the policy's `autonomy.approvers`. The Warden's
+        key is read-only and is refused with 403, so a model can never approve its
+        own draft. Slack, the console and a pull request on the policy file all end
+        in this call.
+      security:
+        - consoleToken: []
+      parameters:
+        - $ref: "#/components/parameters/ChangeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeDecisionRequest"
+            examples:
+              approve:
+                summary: MK approves in Slack
+                value:
+                  decision: approve
+                  keep: temporary
+                  via: slack
+      responses:
+        "200":
+          description: The change after the decision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Change"
+              examples:
+                applied:
+                  $ref: "#/components/examples/Change0214Applied"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: >-
+            The credential cannot decide a change: it is the Warden's read-only key,
+            or the person is not in `autonomy.approvers`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                agentKey:
+                  value:
+                    type: https://botrampart.example.com/problems/forbidden
+                    title: A person decides
+                    status: 403
+                    detail: The Warden's key is read-only. Approving or rejecting a change takes a person's credential.
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: >-
+            The change is already decided, or the policy moved on since it was
+            drafted: draft it again against the current version.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                stale:
+                  value:
+                    type: https://botrampart.example.com/problems/stale-policy
+                    title: Policy changed since the draft
+                    status: 409
+                    detail: Current version is 17, the change was drafted against 16.
+
+  /v1/changes/{id}/revert:
+    servers: *core
+    post:
+      operationId: revertChange
+      tags: ["Core: changes"]
+      summary: Revert an applied change
+      description: >-
+        Takes one applied change out again: Core's workflow publishes the next
+        policy version without it, and versions published in between keep their own
+        edits. This is the call behind one word from a person in Slack. Core's
+        workflow reverts by itself, with no call, when a harm test fails and when a
+        temporary change reaches its expiry. Takes a person's credential; the
+        Warden's key is read-only and cannot call it.
+      security:
+        - consoleToken: []
+      parameters:
+        - $ref: "#/components/parameters/ChangeId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+                  description: Why, in the person's words; kept on the case.
+            examples:
+              early:
+                value:
+                  comment: The sale starts at noon; take it out before then.
+      responses:
+        "200":
+          description: The change, reverted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Change"
+              examples:
+                byPerson:
+                  summary: A temporary cost raise taken out early by a person
+                  value:
+                    id: chg_0187_1
+                    case_id: CASE-0187
+                    type: set_path_cost
+                    params: { path_class: search, cost: 6 }
+                    expires: 60m
+                    summary: Raise the cost of a search request from 5 to 6 units; expire in 60 minutes.
+                    state: reverted
+                    drafted_at: "2026-11-06T11:20:00Z"
+                    base_version: 9
+                    applied_version: 10
+                    applied_at: "2026-11-06T11:24:00Z"
+                    expires_at: "2026-11-06T12:24:00Z"
+                    reverted_version: 11
+                    reverted_at: "2026-11-06T11:41:00Z"
+                    revert_reason: person
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The change is not applied, so there is nothing to revert.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                notApplied:
+                  value:
+                    type: https://botrampart.example.com/problems/change-not-applied
+                    title: Nothing to revert
+                    status: 409
+                    detail: chg_0214_1 was reverted as policy version 14.
+
+  /v1/agent:
+    servers: *core
+    get:
+      operationId: getAgent
+      tags: ["Core: agent"]
+      summary: Read the Warden's status
+      description: >-
+        Returns whether the Warden is running or paused, the autonomy level the
+        policy sets, the model it runs on and whether that model answers, its nine
+        tools, open cases, and any cohort where unattended changes are paused after
+        a harmful verdict. Read-only. Takes a person's credential or the Warden's
+        read-only key.
+      security:
+        - consoleToken: []
+        - agentKey: []
+      responses:
+        "200":
+          description: The Warden's status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
+              examples:
+                running:
+                  $ref: "#/components/examples/AgentRunning"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/agent/pause:
+    servers: *core
+    post:
+      operationId: pauseAgent
+      tags: ["Core: agent"]
+      summary: Pause the Warden
+      description: >-
+        Stops the Warden: investigations in flight are cancelled, no draft is
+        written and nothing is applied unattended. Drafts already waiting for a
+        person stay where they are. Budgets, the challenge ladder, the policy file
+        and the five-minute loop's own directives keep defending the site, and
+        applied temporary changes still expire and revert on time. Takes a person's
+        credential; the Warden's key is read-only and cannot call it.
+      security:
+        - consoleToken: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  description: Why, in the person's words.
+            examples:
+              maintenance:
+                value:
+                  reason: Search index rebuild until 05:00.
+      responses:
+        "200":
+          description: Paused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
+              examples:
+                paused:
+                  value:
+                    name: the Warden
+                    state: paused
+                    level: envelope
+                    paused_at: "2026-11-19T03:20:00Z"
+                    paused_by: { kind: person, id: mk, via: slack, at: "2026-11-19T03:20:00Z" }
+                    pause_reason: Search index rebuild until 05:00.
+                    cancelled_investigations: 0
+                    model: { source: own_key, name: tool-model-1, reachable: true }
+                    credential: agentKey
+                    tools: [explain_decision, session_timeline, replay, metric, sql, suggest_policy_change, prior_cases, write_finding, draft_change]
+                    open_cases: 2
+                    awaiting_approval: 1
+                    queued_cases: 0
+                    cases_today: 1
+                    paused_cohorts: []
+                    last_window: "2026-11-19T03:20:00Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/agent/resume:
+    servers: *core
+    post:
+      operationId: resumeAgent
+      tags: ["Core: agent"]
+      summary: Resume the Warden
+      description: >-
+        Starts the Warden again at the autonomy level the policy sets. Cases that
+        opened while it was paused are worked in order. Takes a person's credential;
+        the Warden's key is read-only and cannot call it.
+      security:
+        - consoleToken: []
+      responses:
+        "200":
+          description: Running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
+              examples:
+                running:
+                  $ref: "#/components/examples/AgentRunning"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
 components:
   securitySchemes:
     instanceKey:
@@ -1106,9 +1744,21 @@ components:
       type: http
       scheme: bearer
       description: >-
-        Bearer token for the console, the agent and the CLI. Role-scoped: reading policy and
-        decisions needs a viewer role, publishing a policy an admin role. The agent
-        inherits the asking person's role.
+        A person's credential: the bearer token the console, Slack, the CLI and
+        the MCP server carry for the person using them. Role-scoped: reading
+        policy, decisions and cases needs a viewer role, publishing a policy an
+        admin role. Approving or rejecting a change also needs the person to be
+        listed in the policy's `autonomy.approvers`.
+    agentKey:
+      type: http
+      scheme: bearer
+      description: >-
+        The Warden's key. Read-only: it reads decisions, states, policy versions,
+        cases and changes. The only things it writes are notes on a case, a
+        finding or a draft, and neither reaches traffic. It cannot publish a
+        policy, approve, reject or revert a change, or pause or resume the Warden;
+        those calls answer 403. Publishing is done by Core's workflow with a
+        separate credential the Warden never holds.
     ingestKey:
       type: http
       scheme: bearer
@@ -1136,6 +1786,24 @@ components:
       description: Challenge method. `checkbox` is tier 2; the others are tier 3 methods, opt-in per policy.
       schema:
         $ref: "#/components/schemas/ChallengeMethod"
+    CaseId:
+      name: id
+      in: path
+      required: true
+      description: Case id, as shown in the inbox and pasted in Slack.
+      schema:
+        type: string
+        pattern: "^CASE-[0-9]{4,}$"
+        examples: [CASE-0214]
+    ChangeId:
+      name: id
+      in: path
+      required: true
+      description: Change id.
+      schema:
+        type: string
+        pattern: "^chg_[0-9]{4,}_[0-9]+$"
+        examples: [chg_0214_1]
 
   headers:
     BR-Challenge:
@@ -1302,6 +1970,8 @@ components:
         published_at: "2026-11-10T09:00:00Z"
         published_by: ops@example.com
         approved_by: ops@example.com
+        approver: { kind: person, id: ops, via: console, at: "2026-11-10T09:00:00Z" }
+        expires_at: null
         comment: Add ai-escalation rule in log mode for a week before it enforces.
         checksum: "sha256:5d1e7a90bc"
         policy:
@@ -1328,6 +1998,20 @@ components:
             - { id: ai-escalation, when: "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']", then: "challenge(human)", mode: log }
             - { id: over-budget, when: "session.credits < request.cost", then: "challenge(next_tier) || throttle" }
             - { id: default, when: "true", then: allow }
+          autonomy:
+            level: approve
+            approvers: [mk, ops-oncall]
+            envelope:
+              allow:
+                - { change: lower_cohort_budget, path_classes: [search, general], max_sessions_affected: "5%", max_signed_in_affected: 0, expires: 60m }
+                - { change: raise_tier, to: pow, expires: 30m }
+              never: [login, checkout]
+              verify:
+                after_windows: 3
+                revert_if:
+                  - "human_check.pass_rate < baseline - 2pt"
+                  - "signed_in.challenged_share > 0.5%"
+              limits: { cases_per_day: 20, model_usd_per_month: 40 }
         compiled:
           risk_score:
             - { tree: { field: session.debt_ratio, op: ">=", value: 1 }, add: 2 }
@@ -1342,6 +2026,273 @@ components:
               tree: { field: session.credits, op: "<", ref: request.cost }
               then: { action: challenge, challenge: next_tier, fallback: throttle }
             - { id: default, tree: { const: true }, then: { action: allow } }
+
+    PolicyVersion13:
+      summary: Policy version 13, the temporary change approved in CASE-0214
+      value:
+        site: site_123
+        version: 13
+        parent_version: 12
+        published_at: "2026-11-16T10:12:00Z"
+        published_by: core-workflow
+        approved_by: mk@example.com
+        approver: { kind: person, id: mk, via: slack, at: "2026-11-16T10:12:00Z" }
+        change_id: chg_0214_1
+        case_id: CASE-0214
+        workflow: w_8831
+        expires_at: "2026-11-16T11:12:00Z"
+        comment: Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes.
+        checksum: "sha256:7be20c4f18"
+        policy:
+          version: 13
+          path_classes:
+            - { name: static, match: ["/assets/*", "*.css", "*.js", "*.png"], cost: 0, min_tier: 0 }
+            - { name: general, match: ["/*"], cost: 1, min_tier: 0 }
+            - { name: search, match: ["/api/search*"], cost: 5, min_tier: 1 }
+            - { name: login, match: ["POST /login", "POST /api/session"], cost: 10, min_tier: 1 }
+            - { name: checkout, match: ["/api/checkout*"], cost: 20, min_tier: 1 }
+          budget: { refill_per_min: 20, burst: 300, provisional: 30, grants: { pow: 300, human: 3000, step_up: 6000 }, grant_decay: 0.5, identified_multiplier: 3, account_ceiling_per_hour: 20000, max_concurrent: 6 }
+          mint: { ip: 20, prefix: 60, asn: baseline_x5, ja4: baseline_x5 }
+          risk_score:
+            - { when: "session.debt_ratio >= 1", add: 2 }
+            - { when: "signals.automation_flag", add: 4 }
+            - { when: "signals.no_input_after_30_requests", add: 2 }
+            - { when: "signals.pow_ms_implausible", add: 1 }
+            - { when: "net.mint_pressure", add: 2 }
+            - { when: "session.network_changes_1h >= 5", add: 2 }
+          rules:
+            - { id: verified-bots, when: "net.verified_bot in ['search_engine', 'monitoring']", then: allow }
+            - { id: not-a-browser, when: "!ua.is_browser || ua.browser_age_years > 3", then: block }
+            - { id: risk-5, when: "risk.score >= 5", then: "challenge(human)" }
+            - { id: ai-escalation, when: "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']", then: "challenge(human)", mode: log }
+            - { id: over-budget, when: "session.credits < request.cost", then: "challenge(next_tier) || throttle" }
+            - { id: default, when: "true", then: allow }
+          autonomy:
+            level: approve
+            approvers: [mk, ops-oncall]
+            envelope:
+              allow:
+                - { change: lower_cohort_budget, path_classes: [search, general], max_sessions_affected: "5%", max_signed_in_affected: 0, expires: 60m }
+                - { change: raise_tier, to: pow, expires: 30m }
+              never: [login, checkout]
+              verify:
+                after_windows: 3
+                revert_if:
+                  - "human_check.pass_rate < baseline - 2pt"
+                  - "signed_in.challenged_share > 0.5%"
+              limits: { cases_per_day: 20, model_usd_per_month: 40 }
+          overrides:
+            - { change: chg_0214_1, cohort: new-sessions/hosting, path_class: search, budget_factor: 0.5, expires_at: "2026-11-16T11:12:00Z" }
+        compiled:
+          risk_score:
+            - { tree: { field: session.debt_ratio, op: ">=", value: 1 }, add: 2 }
+          rules:
+            - id: over-budget
+              tree: { field: session.credits, op: "<", ref: request.cost }
+              then: { action: challenge, challenge: next_tier, fallback: throttle }
+            - { id: default, tree: { const: true }, then: { action: allow } }
+
+    Case0214:
+      summary: CASE-0214, a slow scrape on /api/search, closed (sample data)
+      value:
+        id: CASE-0214
+        site: site_123
+        type: attack
+        title: "slow scrape on /api/search · hosting networks"
+        state: closed
+        stage: roll_back
+        classification: attack
+        opened_by: five_minute_loop
+        cohort: new-sessions/hosting
+        path_class: search
+        opened_at: "2026-11-16T10:05:00Z"
+        closed_at: "2026-11-16T11:27:00Z"
+        verdict: worked
+        minutes_to_verified: 22
+        file: cases/2026/11/16/CASE-0214.json
+        states: ["2026-11-16T09:55:00Z/PT5M", "2026-11-16T10:00:00Z/PT5M"]
+        answers: [a_01JD7K]
+        related_cases: [CASE-0198]
+        changes: [chg_0214_1]
+        policy_versions: [12, 13, 14]
+        findings:
+          - id: f_0214_1
+            case_id: CASE-0214
+            at: "2026-11-16T10:06:00Z"
+            by: warden
+            classification: attack
+            summary: 412 sessions, each under budget, 38 searches apiece, no pointer or key input, two TLS families. Same networks appeared in CASE-0198. Signed-in sessions unaffected.
+            window: { from: "2026-11-16T09:35:00Z", to: "2026-11-16T10:05:00Z" }
+            policy_version: 12
+            rows: 1930
+            queries:
+              - { tool: metric, query: spend_by_path_class, rows: 120 }
+              - { tool: metric, query: session_samples, rows: 412 }
+              - { tool: metric, query: pass_rates, rows: 24 }
+              - { tool: metric, query: mint_pressure, rows: 1374 }
+        indicators:
+          - { kind: asn, value: AS64501, case_id: CASE-0214, first_seen: "2026-11-16T10:05:00Z", cases: [CASE-0198, CASE-0214] }
+          - { kind: asn, value: AS64502, case_id: CASE-0214, first_seen: "2026-11-16T10:05:00Z", cases: [CASE-0198, CASE-0214] }
+          - { kind: ja4_family, value: t13d1516h2, case_id: CASE-0214, first_seen: "2026-11-16T10:05:00Z", cases: [CASE-0214] }
+          - { kind: ja4_family, value: t13d1715h2, case_id: CASE-0214, first_seen: "2026-11-16T10:05:00Z", cases: [CASE-0214] }
+        timeline:
+          - stage: detect
+            at: "2026-11-16T10:05:00Z"
+            actors: [code, model]
+            status: done
+            text: "Search spend from new sessions on hosting networks is six times its baseline for a second window. The decision model answers: automated, content scraping."
+            evidence: "state_5m 10:00, 10:05 · answer a_01JD7K · bands cost_vs_baseline x6_plus"
+          - stage: investigate
+            at: "2026-11-16T10:06:00Z"
+            actors: [model]
+            status: done
+            text: 412 sessions, each under budget, 38 searches apiece, no pointer or key input, two TLS families. Same networks appeared in CASE-0198. Signed-in sessions unaffected.
+            evidence: "4 named queries · 1,930 rows · window 09:35 to 10:05"
+          - stage: draft
+            at: "2026-11-16T10:07:00Z"
+            actors: [model, code]
+            status: done
+            text: "Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in."
+            evidence: "diff +6 −0 against policy v12 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt"
+          - stage: apply
+            at: "2026-11-16T10:12:00Z"
+            actors: [person]
+            status: done
+            text: Approved by MK in Slack. Published as policy v13 with a 60-minute expiry.
+            evidence: "approver mk@ · workflow w_8831"
+          - stage: verify
+            at: "2026-11-16T10:27:00Z"
+            actors: [code]
+            status: done
+            text: "Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference."
+            evidence: "success met · harm test clear"
+          - stage: roll_back
+            at: "2026-11-16T11:12:00Z"
+            actors: [code]
+            status: done
+            text: Expiry reached; v13's change reverted as v14. Spend stayed at baseline for three more windows. Case closed; networks saved as indicators.
+            evidence: null
+
+    Change0214Drafted:
+      summary: The change drafted in CASE-0214, waiting for a person
+      value:
+        id: chg_0214_1
+        case_id: CASE-0214
+        type: lower_cohort_budget
+        params: { cohort: new-sessions/hosting, path_class: search, budget_factor: 0.5 }
+        expires: 60m
+        summary: Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes.
+        reason: Each session stays under the search budget, so the over-budget rule never fires. Half the budget for this cohort puts 38 searches past it and leaves an ordinary visit alone.
+        state: awaiting_approval
+        drafted_at: "2026-11-16T10:07:00Z"
+        drafted_by: warden
+        base_version: 12
+        diff:
+          added: 6
+          removed: 0
+          text: "+ overrides:\n+   - change: chg_0214_1\n+     cohort: new-sessions/hosting\n+     path_class: search\n+     budget_factor: 0.5\n+     expires: 60m\n"
+        simulation:
+          window: { from: "2026-11-15T10:05:00Z", to: "2026-11-16T10:05:00Z" }
+          sessions_evaluated: 21700
+          sessions_affected: 412
+          affected_share: 0.019
+          signed_in_affected: 0
+        tests:
+          - { kind: success, expr: "cohort.spend_vs_baseline < 2", source: change, after_windows: 3, result: pending }
+          - { kind: harm, expr: "human_check.pass_rate < baseline - 2pt", source: change, after_windows: 3, result: pending }
+        envelope:
+          outcome: needs_person
+          level: approve
+          fits_envelope: true
+          rule: "allow[0]"
+          reasons:
+            - { code: level_approve, text: "autonomy.level is approve: a named person approves every change" }
+
+    Change0214Applied:
+      summary: The same change after MK's approval, live as policy version 13
+      value:
+        id: chg_0214_1
+        case_id: CASE-0214
+        type: lower_cohort_budget
+        params: { cohort: new-sessions/hosting, path_class: search, budget_factor: 0.5 }
+        expires: 60m
+        summary: Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes.
+        state: applied
+        drafted_at: "2026-11-16T10:07:00Z"
+        drafted_by: warden
+        base_version: 12
+        approver: { kind: person, id: mk, via: slack, at: "2026-11-16T10:12:00Z" }
+        keep: temporary
+        workflow: w_8831
+        applied_version: 13
+        applied_at: "2026-11-16T10:12:00Z"
+        expires_at: "2026-11-16T11:12:00Z"
+
+    Change0214:
+      summary: The same change at the close of CASE-0214, verified and reverted at its expiry
+      value:
+        id: chg_0214_1
+        case_id: CASE-0214
+        type: lower_cohort_budget
+        params: { cohort: new-sessions/hosting, path_class: search, budget_factor: 0.5 }
+        expires: 60m
+        summary: Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes.
+        reason: Each session stays under the search budget, so the over-budget rule never fires. Half the budget for this cohort puts 38 searches past it and leaves an ordinary visit alone.
+        state: reverted
+        drafted_at: "2026-11-16T10:07:00Z"
+        drafted_by: warden
+        base_version: 12
+        diff:
+          added: 6
+          removed: 0
+          text: "+ overrides:\n+   - change: chg_0214_1\n+     cohort: new-sessions/hosting\n+     path_class: search\n+     budget_factor: 0.5\n+     expires: 60m\n"
+        simulation:
+          window: { from: "2026-11-15T10:05:00Z", to: "2026-11-16T10:05:00Z" }
+          sessions_evaluated: 21700
+          sessions_affected: 412
+          affected_share: 0.019
+          signed_in_affected: 0
+        tests:
+          - { kind: success, expr: "cohort.spend_vs_baseline < 2", source: change, after_windows: 3, result: met, observed: 1.2, threshold: 2 }
+          - { kind: harm, expr: "human_check.pass_rate < baseline - 2pt", source: change, after_windows: 3, result: clear, observed: 0.94, threshold: 0.92, baseline: 0.94 }
+        envelope:
+          outcome: needs_person
+          level: approve
+          fits_envelope: true
+          rule: "allow[0]"
+          reasons:
+            - { code: level_approve, text: "autonomy.level is approve: a named person approves every change" }
+        approver: { kind: person, id: mk, via: slack, at: "2026-11-16T10:12:00Z" }
+        keep: temporary
+        workflow: w_8831
+        applied_version: 13
+        applied_at: "2026-11-16T10:12:00Z"
+        expires_at: "2026-11-16T11:12:00Z"
+        verdict:
+          verdict: worked
+          at: "2026-11-16T10:27:00Z"
+          windows: 3
+          action: none
+          note: "Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference."
+        reverted_version: 14
+        reverted_at: "2026-11-16T11:12:00Z"
+        revert_reason: expiry
+
+    AgentRunning:
+      summary: The Warden running at L2, one draft waiting for a person (sample data)
+      value:
+        name: the Warden
+        state: running
+        level: envelope
+        model: { source: own_key, name: tool-model-1, reachable: true }
+        credential: agentKey
+        tools: [explain_decision, session_timeline, replay, metric, sql, suggest_policy_change, prior_cases, write_finding, draft_change]
+        open_cases: 2
+        awaiting_approval: 1
+        queued_cases: 0
+        cases_today: 1
+        paused_cohorts: []
+        last_window: "2026-11-19T03:15:00Z"
 
   schemas:
     # --- Shared ------------------------------------------------------------
@@ -2292,7 +3243,9 @@ components:
         the sync ships. Rules are first match wins. Fields: request.*, session.*,
         ua.*, net.*, signals.*, risk.score, ai.*. Actions: allow, log,
         challenge(pow|human|step_up|next_tier), pow(multiplier), throttle, block,
-        degrade, add_risk(n).
+        degrade, add_risk(n). The `autonomy` block says how far the Warden goes
+        without a person, and `overrides` holds the temporary changes in force,
+        each with its own expiry.
       required: [path_classes, budget, mint, rules]
       properties:
         version:
@@ -2392,6 +3345,52 @@ components:
                 description: "`log` runs the rule as a dry run before it enforces."
                 enum: [enforce, log]
                 default: enforce
+        autonomy:
+          $ref: "#/components/schemas/Autonomy"
+        overrides:
+          type: array
+          description: >-
+            Temporary changes in force, written by Core's workflow when a change
+            with an expiry is applied and removed when it is reverted. Each entry
+            carries its own `expires_at`, so an SDK stops applying it at that time
+            even when Core cannot be reached to publish the revert.
+          items:
+            type: object
+            required: [change]
+            properties:
+              change:
+                type: string
+                description: Id of the change that put the entry here.
+                examples: [chg_0214_1]
+              cohort:
+                description: The cohort it applies to; omitted, it applies to every session.
+                $ref: "#/components/schemas/CohortName"
+              path_class:
+                $ref: "#/components/schemas/PathClassName"
+              budget_factor:
+                type: number
+                description: >-
+                  The cohort may spend this share of the proof-of-work grant on the
+                  path class; past it, a request there meets the next challenge.
+                exclusiveMinimum: 0
+                exclusiveMaximum: 1
+              min_tier:
+                type: integer
+                description: The tier the cohort needs on the path class while the entry is in force.
+                minimum: 1
+                maximum: 3
+              cost:
+                type: integer
+                description: What a request to the path class costs while the entry is in force.
+                minimum: 0
+              expires:
+                type: string
+                description: In a draft, how long the entry lives once applied, such as `60m`.
+                pattern: "^\\d+(s|m|h)$"
+              expires_at:
+                type: string
+                format: date-time
+                description: In a published version, when the entry stops applying.
 
     ConditionTree:
       description: >-
@@ -2452,7 +3451,12 @@ components:
 
     PolicyVersion:
       type: object
-      description: An immutable published policy version, with who published and approved it.
+      description: >-
+        An immutable published policy version, with who published and approved it.
+        A version that carries a temporary change has an `expires_at`; at that
+        time Core's workflow publishes the next version without the change. A
+        version published by a revert names what it reverts in `reverts` and has no
+        approver of its own: it restores content a person already approved.
       required: [site, version, published_at, policy, compiled]
       properties:
         site:
@@ -2470,6 +3474,34 @@ components:
           type: string
         approved_by:
           type: string
+        approver:
+          description: Who approved the change this version carries, a person or an envelope rule.
+          $ref: "#/components/schemas/Approver"
+        change_id:
+          type: [string, "null"]
+          description: The change this version applies, when the Warden drafted it.
+        case_id:
+          type: [string, "null"]
+          description: The case the change belongs to.
+        workflow:
+          type: [string, "null"]
+          description: The run of Core's workflow that published it.
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+          description: When this version's temporary change is reverted; null for a permanent version.
+        reverts:
+          type: object
+          description: Set on a version published by a revert.
+          properties:
+            version:
+              type: integer
+              description: The version whose change it takes out.
+            change_id:
+              type: string
+            reason:
+              type: string
+              enum: [harm_test, expiry, person]
         comment:
           type: string
         checksum:
@@ -2780,7 +3812,7 @@ components:
             cost_baseline: 29700
             sessions_active: 3920
             sessions_new: 2710
-            sessions_over_budget: 412
+            sessions_over_budget: 0
             provisional_share: 0.22
             login_fail_ratio: 0.12
             status_4xx_share: 0.19
@@ -2800,7 +3832,7 @@ components:
             challenges: { pow_pass_rate: over_95pct, pow_solve_time: under_100ms, human_pass_rate: 60_to_90pct }
             interaction: { sessions_with_input_events: under_40pct, vs_baseline: far_below, automation_flag_share: under_5pct }
             network: { network_class: hosting, spread: many_prefixes, top_asn_share: under_10pct, mint_pressure: some_keys }
-            budget: { sessions_over_budget: over_10pct }
+            budget: { sessions_over_budget: none }
             context: { declared_event: none, hour_class: weekday_evening, current_ai_level: 1 }
           state_hash: "sha256:5f0c9a1e"
 
@@ -2889,3 +3921,774 @@ components:
             risk_level: { type: score, score: 3.1, confidence: 0.58 }
             intent: { type: choice, choice: content_scraping, confidence: 0.88 }
             action: { type: choice, choice: human_check, confidence: 0.64 }
+
+    # --- Cases, changes and the Warden -------------------------------------
+    CohortName:
+      type: string
+      description: >-
+        A cohort by name: `<session age>/<network class>`. Session ages are
+        `new-sessions` (under 10 minutes old) and `established`; network classes are
+        `hosting`, `consumer-broadband`, `mobile` and `other`.
+      pattern: "^(new-sessions|established)/(hosting|consumer-broadband|mobile|other)$"
+      examples: [new-sessions/hosting]
+
+    Approver:
+      type: object
+      description: >-
+        Who said yes to a change: a person listed in `autonomy.approvers`, or the
+        envelope rule the draft fitted. Never the Warden: it holds no credential
+        that approves.
+      required: [kind, id]
+      properties:
+        kind:
+          type: string
+          enum: [person, envelope_rule]
+        id:
+          type: string
+          description: The approver's name from `autonomy.approvers`, or the allow rule's place in the envelope, such as `allow[0]`.
+          examples: [mk, "allow[0]"]
+        via:
+          type: string
+          description: Where a person answered.
+          enum: [slack, console, pull_request, api]
+        change:
+          type: string
+          description: For an envelope rule, the typed change the rule allows.
+        at:
+          type: string
+          format: date-time
+      examples:
+        - { kind: person, id: mk, via: slack, at: "2026-11-16T10:12:00Z" }
+
+    Autonomy:
+      type: object
+      description: >-
+        The `autonomy` block of the policy file: how far the Warden goes without a
+        person. `explain` (L0) reads and answers and changes nothing. `approve` (L1,
+        the default) drafts each change and waits for a named person. `envelope`
+        (L2, off until you turn it on) lets Core apply a draft without waiting when
+        it fits the limits in `envelope`; every such change is temporary and reverts
+        itself. The block is part of the versioned policy, so changing it is a
+        reviewed policy change, and it is outside the typed change list: the Warden
+        cannot draft an edit to it. The model never blocks or allows a client at any
+        level.
+      required: [level]
+      properties:
+        level:
+          type: string
+          enum: [explain, approve, envelope]
+          default: approve
+        approvers:
+          type: array
+          description: Who may say yes. `decideChange` refuses anyone else.
+          items:
+            type: string
+          examples: [[mk, ops-oncall]]
+        envelope:
+          $ref: "#/components/schemas/Envelope"
+      examples:
+        - level: approve
+          approvers: [mk, ops-oncall]
+          envelope:
+            allow:
+              - { change: lower_cohort_budget, path_classes: [search, general], max_sessions_affected: "5%", max_signed_in_affected: 0, expires: 60m }
+              - { change: raise_tier, to: pow, expires: 30m }
+            never: [login, checkout]
+            verify:
+              after_windows: 3
+              revert_if:
+                - "human_check.pass_rate < baseline - 2pt"
+                - "signed_in.challenged_share > 0.5%"
+            limits: { cases_per_day: 20, model_usd_per_month: 40 }
+
+    Envelope:
+      type: object
+      description: >-
+        The limits on unattended action, read only when `autonomy.level` is
+        `envelope`. Core checks every draft against them with the draft's own
+        simulation: a draft that fits is applied by Core's workflow with the allow
+        rule recorded as its approver; anything else waits for a person, with the
+        reason. Unattended, a change can raise a bot's price. It cannot lock a
+        person out.
+      properties:
+        allow:
+          type: array
+          description: The changes Core may apply without waiting, each with its own limits.
+          items:
+            type: object
+            required: [change]
+            properties:
+              change:
+                type: string
+                description: >-
+                  A typed change that may run unattended: `add_rule` in log mode,
+                  `set_path_cost` to raise a cost, `lower_cohort_budget`, or
+                  `raise_tier` to proof-of-work.
+                enum: [add_rule, set_path_cost, lower_cohort_budget, raise_tier]
+              path_classes:
+                type: array
+                description: Path classes the rule covers; omit for any class not listed in `never`.
+                items:
+                  $ref: "#/components/schemas/PathClassName"
+              to:
+                type: string
+                description: For `raise_tier`, the tier it may raise to. A visible human check always needs a person.
+                const: pow
+              max_sessions_affected:
+                type: string
+                description: Largest share of sessions the simulation of the last 24 hours may touch.
+                pattern: "^\\d+(\\.\\d+)?%$"
+                examples: ["5%"]
+              max_signed_in_affected:
+                type: integer
+                description: Most signed-in sessions the simulation may touch.
+                minimum: 0
+                examples: [0]
+              expires:
+                type: string
+                description: Longest life of a change applied under this rule, such as `60m`. It reverts at its expiry unless a person keeps it.
+                pattern: "^\\d+(s|m|h)$"
+                examples: [60m]
+        never:
+          type: array
+          description: Path classes that always need a person, whatever an allow rule says.
+          items:
+            $ref: "#/components/schemas/PathClassName"
+          examples: [[login, checkout]]
+        verify:
+          type: object
+          description: When and how an unattended change is judged.
+          properties:
+            after_windows:
+              type: integer
+              description: Five-minute windows, counted from the moment the version went live, before the success test is read.
+              minimum: 1
+              default: 3
+            revert_if:
+              type: array
+              description: >-
+                Harm tests added to every unattended change. Each is checked on every
+                window; the first one that holds reverts the change at once.
+              items:
+                type: string
+              examples: [["human_check.pass_rate < baseline - 2pt", "signed_in.challenged_share > 0.5%"]]
+        limits:
+          type: object
+          description: Caps on the Warden's own work.
+          properties:
+            cases_per_day:
+              type: integer
+              description: Cases the Warden works in a day; past it, new cases wait for a person.
+              minimum: 0
+            model_usd_per_month:
+              type: number
+              description: Most the Warden spends on its model in a month, on your key; past it, it explains and drafts nothing.
+              minimum: 0
+
+    ChangeTest:
+      type: object
+      description: >-
+        One test a change declares before it is applied, evaluated afterwards by
+        code over five-minute windows of the decision log. `expr` is
+        `<metric> <op> <value>`, where the value is a number, a percentage, or
+        `baseline` plus or minus points. A `success` test is met when its
+        expression holds on the last window. A `harm` test trips on the first
+        window where its expression holds. Metrics: `cohort.spend_vs_baseline`,
+        `human_check.pass_rate` (among sessions that send input events),
+        `signed_in.challenged_share` and `complaints.by_reference`. No model is
+        asked whether a change worked.
+      required: [kind, expr]
+      properties:
+        kind:
+          type: string
+          enum: [success, harm]
+        expr:
+          type: string
+          examples: ["cohort.spend_vs_baseline < 2", "human_check.pass_rate < baseline - 2pt"]
+        source:
+          type: string
+          description: Declared by the change, or added from the envelope's `verify.revert_if`.
+          enum: [change, envelope]
+        after_windows:
+          type: integer
+          minimum: 1
+        result:
+          type: string
+          enum: [pending, met, not_met, clear, tripped, not_evaluated]
+        observed:
+          type: number
+          description: The metric on the window that settled the test.
+        threshold:
+          type: number
+        baseline:
+          type: [number, "null"]
+          description: The metric's baseline, when the expression is relative to it.
+      examples:
+        - { kind: harm, expr: "human_check.pass_rate < baseline - 2pt", source: change, after_windows: 3, result: clear, observed: 0.94, threshold: 0.92, baseline: 0.94 }
+
+    ChangeVerdict:
+      type: object
+      description: >-
+        What verification found: `worked` (the success test is met and no harm test
+        tripped), `partly` (the metric moved at least halfway), `no_effect`, or
+        `harmful` (a harm test tripped). A harmful verdict reverts the change at
+        once and pauses unattended changes for that cohort until a person looks.
+        The comparison is arithmetic over the log; the note only reports it.
+      required: [verdict, at]
+      properties:
+        verdict:
+          type: string
+          enum: [worked, partly, no_effect, harmful]
+        at:
+          type: string
+          format: date-time
+        windows:
+          type: integer
+          description: Windows read before the verdict.
+        action:
+          type: string
+          description: What Core's workflow did on the verdict.
+          enum: [none, reverted]
+        note:
+          type: string
+      examples:
+        - verdict: worked
+          at: "2026-11-16T10:27:00Z"
+          windows: 3
+          action: none
+          note: "Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference."
+
+    Change:
+      type: object
+      description: >-
+        A drafted policy change and everything that happened to it. The typed
+        change list is `add_rule` (log mode), `set_path_cost`,
+        `lower_cohort_budget`, `raise_tier`, `promote_rule`, `set_risk_weight` and
+        `set_mint_limit`; `free_diff` is a whole-policy diff from
+        `suggest_policy_change` and always needs a person; `none` records the
+        Warden's decision to change nothing, with its reason. Blocking or allowing
+        a client, deleting a rule, keys, privacy modes and the envelope are outside
+        the list and are never drafted. Core compiles a draft from its type and
+        parameters, so no model output is applied as written.
+      required: [id, case_id, type, state, drafted_at, base_version]
+      properties:
+        id:
+          type: string
+          pattern: "^chg_[0-9]{4,}_[0-9]+$"
+          examples: [chg_0214_1]
+        case_id:
+          type: string
+          pattern: "^CASE-[0-9]{4,}$"
+        type:
+          type: string
+          enum: [add_rule, set_path_cost, lower_cohort_budget, raise_tier, promote_rule, set_risk_weight, set_mint_limit, free_diff, none]
+        params:
+          type: object
+          description: The typed change's parameters; which ones apply depends on `type`.
+          additionalProperties: false
+          properties:
+            cohort:
+              description: "`lower_cohort_budget`, `raise_tier`."
+              $ref: "#/components/schemas/CohortName"
+            path_class:
+              description: "`set_path_cost`, `lower_cohort_budget`, `raise_tier`."
+              $ref: "#/components/schemas/PathClassName"
+            budget_factor:
+              type: number
+              description: "`lower_cohort_budget`: the share of the proof-of-work grant the cohort may spend on the path class before it meets the next challenge."
+              exclusiveMinimum: 0
+              exclusiveMaximum: 1
+            to:
+              description: "`raise_tier`: the tier the cohort needs on the path class."
+              $ref: "#/components/schemas/TierName"
+            cost:
+              type: integer
+              description: "`set_path_cost`: the new cost in units."
+              minimum: 0
+            rule:
+              type: object
+              description: "`add_rule`: the rule to add, in log mode."
+              properties:
+                id: { type: string }
+                when: { type: string }
+                then: { type: string }
+                mode: { type: string, const: log }
+            rule_id:
+              type: string
+              description: "`promote_rule`: the log-mode rule to enforce."
+            when:
+              type: string
+              description: "`set_risk_weight`: the scorecard line, by its condition."
+            add:
+              type: integer
+              description: "`set_risk_weight`: what the line adds."
+              minimum: 0
+              maximum: 10
+            key:
+              type: string
+              description: "`set_mint_limit`: the network key."
+              enum: [ip, prefix, asn, ja4]
+            limit:
+              description: "`set_mint_limit`: new sessions per key in 10 minutes."
+              oneOf: [{ type: integer }, { type: string, pattern: "^baseline_x\\d+(\\.\\d+)?$" }]
+        expires:
+          type: [string, "null"]
+          description: How long the change lives once applied, such as `60m`; null for a permanent change, which always needs a person.
+          pattern: "^\\d+(s|m|h)$"
+        summary:
+          type: string
+          description: What the change does, in one sentence written by code from the typed change. This is the sentence a person approves.
+        reason:
+          type: string
+          description: Why, in the Warden's words. Text for people; never executed.
+        state:
+          type: string
+          description: >-
+            `awaiting_approval` until a person answers or the envelope check
+            passes; then `applied`, `rejected`, `kept` (a person made a temporary
+            change permanent) or `reverted`.
+          enum: [awaiting_approval, rejected, applied, kept, reverted]
+        drafted_at:
+          type: string
+          format: date-time
+        drafted_by:
+          type: string
+          description: The Warden, a person, or your own coding agent over MCP.
+          enum: [warden, person, mcp]
+        base_version:
+          type: integer
+          description: Policy version the draft was compiled against.
+        diff:
+          type: object
+          description: The change as a diff of the policy file.
+          properties:
+            added: { type: integer, minimum: 0 }
+            removed: { type: integer, minimum: 0 }
+            text: { type: string }
+        simulation:
+          type: object
+          description: The draft replayed on the last 24 hours with the evaluator the SDKs use.
+          properties:
+            window:
+              type: object
+              properties:
+                from: { type: string, format: date-time }
+                to: { type: string, format: date-time }
+            sessions_evaluated: { type: integer, minimum: 0 }
+            sessions_affected:
+              type: integer
+              description: Sessions that would meet a challenge or a throttle they did not meet under the current version.
+              minimum: 0
+            affected_share: { type: number, minimum: 0, maximum: 1 }
+            signed_in_affected: { type: integer, minimum: 0 }
+        tests:
+          type: array
+          description: The success test and the harm tests, declared before the change is applied.
+          items:
+            $ref: "#/components/schemas/ChangeTest"
+        envelope:
+          type: object
+          description: The envelope check on this draft.
+          properties:
+            outcome:
+              type: string
+              description: "`fits`: Core's workflow applies it without waiting. `needs_person`: it waits for `decideChange`."
+              enum: [fits, needs_person]
+            level:
+              type: string
+              enum: [explain, approve, envelope]
+            fits_envelope:
+              type: boolean
+              description: Whether the envelope's limits allow the draft, whatever the level is.
+            rule:
+              type: [string, "null"]
+              description: The allow rule it fitted, by its place in the envelope.
+              examples: ["allow[0]"]
+            reasons:
+              type: array
+              description: Why a person is needed; empty when it fits.
+              items:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    examples: [path_class_never]
+                  text: { type: string }
+        approver:
+          $ref: "#/components/schemas/Approver"
+        keep:
+          type: string
+          description: A person approves a change as temporary (it keeps its expiry) or permanent.
+          enum: [temporary, permanent]
+        workflow:
+          type: [string, "null"]
+          description: The run of Core's workflow that published it.
+          examples: [w_8831]
+        applied_version:
+          type: [integer, "null"]
+          description: The policy version that carries the change.
+        applied_at:
+          type: [string, "null"]
+          format: date-time
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        verdict:
+          oneOf:
+            - $ref: "#/components/schemas/ChangeVerdict"
+            - type: "null"
+        reverted_version:
+          type: [integer, "null"]
+          description: The policy version that took the change out again.
+        reverted_at:
+          type: [string, "null"]
+          format: date-time
+        revert_reason:
+          type: [string, "null"]
+          description: A failed harm test, the expiry, or a person.
+          enum: [harm_test, expiry, person, null]
+
+    ChangeDraftRequest:
+      type: object
+      description: >-
+        A change to draft for a case: a typed change with its parameters, a
+        `free_diff` with the whole draft `policy`, or `none` with a reason. A
+        typed change states its success test and its harm test here, before anyone
+        sees it.
+      required: [case_id, type, reason]
+      properties:
+        case_id:
+          type: string
+          pattern: "^CASE-[0-9]{4,}$"
+        type:
+          type: string
+          enum: [add_rule, set_path_cost, lower_cohort_budget, raise_tier, promote_rule, set_risk_weight, set_mint_limit, free_diff, none]
+        params:
+          type: object
+          description: The typed change's parameters, as in `Change.params`.
+        policy:
+          description: For `free_diff`, the whole draft policy. A person reads the whole diff.
+          $ref: "#/components/schemas/Policy"
+        expires:
+          type: string
+          description: How long the change lives once applied, such as `60m`.
+          pattern: "^\\d+(s|m|h)$"
+        reason:
+          type: string
+        tests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChangeTest"
+
+    ChangeDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, reject]
+        keep:
+          type: string
+          description: "Approve as temporary (the default: it reverts at its expiry) or permanent."
+          enum: [temporary, permanent]
+          default: temporary
+        via:
+          type: string
+          description: Where the person answered.
+          enum: [slack, console, pull_request, api]
+          default: api
+        comment:
+          type: string
+
+    Finding:
+      type: object
+      description: >-
+        What the Warden found in one investigation, with the receipt: the read
+        tools it ran, the rows each returned and the window it looked at. The
+        summary is written by the model from bands, hashes and class names; it never
+        contains text a visitor typed.
+      required: [id, case_id, at, summary, rows, window]
+      properties:
+        id:
+          type: string
+          examples: [f_0214_1]
+        case_id:
+          type: string
+          pattern: "^CASE-[0-9]{4,}$"
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          enum: [warden, person, mcp]
+        classification:
+          type: string
+          enum: [attack, organic_spike, false_positive, inconclusive]
+        summary:
+          type: string
+        window:
+          type: object
+          required: [from, to]
+          properties:
+            from: { type: string, format: date-time }
+            to: { type: string, format: date-time }
+        policy_version:
+          type: integer
+          description: The version in force while the Warden looked.
+        rows:
+          type: integer
+          description: Rows the queries returned, in all.
+          minimum: 0
+        queries:
+          type: array
+          items:
+            type: object
+            required: [tool, rows]
+            properties:
+              tool:
+                type: string
+                enum: [explain_decision, session_timeline, replay, metric, sql, prior_cases]
+              query:
+                type: string
+                description: The named query, for `metric`.
+                examples: [spend_by_path_class]
+              sql:
+                type: string
+                description: The statement, for `sql`.
+              rows:
+                type: integer
+                minimum: 0
+
+    Indicator:
+      type: object
+      description: >-
+        A network or client signal saved when a case closes, so the next case can
+        find it: `prior_cases` looks indicators up. Class names, network numbers
+        and hashes only.
+      required: [kind, value, case_id]
+      properties:
+        kind:
+          type: string
+          enum: [asn, network_prefix, ja4_family, ua_family]
+        value:
+          type: string
+          examples: [AS64501]
+        case_id:
+          type: string
+          description: The case that saved it.
+          pattern: "^CASE-[0-9]{4,}$"
+        first_seen:
+          type: string
+          format: date-time
+        cases:
+          type: array
+          description: Every case that saw it, oldest first.
+          items:
+            type: string
+      examples:
+        - { kind: asn, value: AS64501, case_id: CASE-0214, first_seen: "2026-11-16T10:05:00Z", cases: [CASE-0198, CASE-0214] }
+
+    Case:
+      type: object
+      description: >-
+        One incident from first sign to close, with a stable id a person can paste
+        anywhere. A case opens when the five-minute loop agrees with itself across
+        two windows or the tripwire fires (`attack`), when a visitor's reference is
+        quoted or a harm signal trips (`false_positive`), when the weekly pass finds
+        a stale rule (`drift`), or when a person asks (`question`). There is one
+        open case per cohort and intent, so an attack is one case, not five hundred
+        alerts. The case file is written under the `cases/` prefix in your bucket,
+        beside `decisions/`, and holds the six-stage timeline: Detect, Investigate,
+        Draft, Apply, Verify, Roll back.
+      required: [id, type, title, state, opened_at]
+      properties:
+        id:
+          type: string
+          pattern: "^CASE-[0-9]{4,}$"
+          examples: [CASE-0214]
+        site:
+          type: string
+          examples: [site_123]
+        type:
+          type: string
+          enum: [attack, false_positive, drift, question]
+        title:
+          type: string
+        state:
+          type: string
+          enum: [open, awaiting_approval, applied, closed]
+        stage:
+          type: string
+          description: The last stage the case reached.
+          enum: [detect, investigate, draft, apply, verify, roll_back]
+        classification:
+          type: [string, "null"]
+          description: What the investigation concluded.
+          enum: [attack, organic_spike, false_positive, inconclusive, null]
+        opened_by:
+          type: string
+          enum: [five_minute_loop, tripwire, quoted_reference, harm_signal, weekly_pass, person]
+        cohort:
+          oneOf:
+            - $ref: "#/components/schemas/CohortName"
+            - type: "null"
+        path_class:
+          $ref: "#/components/schemas/PathClassName"
+        opened_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: [string, "null"]
+          format: date-time
+        verdict:
+          type: [string, "null"]
+          description: The verdict on the case's applied change; null when nothing was applied.
+          enum: [worked, partly, no_effect, harmful, null]
+        minutes_to_verified:
+          type: [integer, "null"]
+          description: Minutes from Detect to a verified change.
+        file:
+          type: string
+          description: Object key of the case file in your bucket, under `cases/`.
+          examples: [cases/2026/11/16/CASE-0214.json]
+        refs:
+          type: array
+          description: Decision references quoted in the case, such as `BR-9Q2X`.
+          items:
+            type: string
+            pattern: "^BR-[0-9A-Z]{4,6}$"
+        states:
+          type: array
+          description: Windows of the `StateV1` states that opened the case.
+          items:
+            type: string
+        answers:
+          type: array
+          description: Ids of the decision model's answers behind it.
+          items:
+            type: string
+        related_cases:
+          type: array
+          description: Earlier cases that share an indicator.
+          items:
+            type: string
+        changes:
+          type: array
+          description: Ids of the changes drafted for the case.
+          items:
+            type: string
+        policy_versions:
+          type: array
+          description: The version in force when it opened, then every version the case published.
+          items:
+            type: integer
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Finding"
+        indicators:
+          type: array
+          items:
+            $ref: "#/components/schemas/Indicator"
+        timeline:
+          type: array
+          description: One entry per stage reached, in order.
+          items:
+            type: object
+            required: [stage, at, text]
+            properties:
+              stage:
+                type: string
+                enum: [detect, investigate, draft, apply, verify, roll_back]
+              at:
+                type: string
+                format: date-time
+              actors:
+                type: array
+                description: Who acted in the stage. The model works in Detect, Investigate and Draft; it never applies, verifies or reverts.
+                items:
+                  type: string
+                  enum: [code, model, person, envelope]
+              status:
+                type: string
+                description: "`waiting` marks an Apply stage that needs a person's answer."
+                enum: [done, waiting, rejected]
+              text:
+                type: string
+              evidence:
+                type: [string, "null"]
+                description: The receipt under the sentence.
+
+    AgentStatus:
+      type: object
+      description: >-
+        The state of BotRampart's agent, the Warden. It runs beside traffic, never
+        in the request path, on your own model key or a local model. It holds a
+        read-only key and nine tools: `explain_decision`, `session_timeline`,
+        `replay`, `metric`, `sql`, `suggest_policy_change`, `prior_cases`,
+        `write_finding` and `draft_change`. No tool publishes. Paused, or with its
+        model unreachable, the site is still defended: budgets, the challenge
+        ladder and the policy file keep working, cases queue and nothing is applied.
+      required: [name, state, level, tools]
+      properties:
+        name:
+          type: string
+          const: the Warden
+        state:
+          type: string
+          enum: [running, paused]
+        level:
+          description: The autonomy level the current policy sets.
+          type: string
+          enum: [explain, approve, envelope]
+        paused_at:
+          type: [string, "null"]
+          format: date-time
+        paused_by:
+          $ref: "#/components/schemas/Approver"
+        pause_reason:
+          type: [string, "null"]
+        cancelled_investigations:
+          type: integer
+          description: Investigations in flight that the pause cancelled.
+          minimum: 0
+        model:
+          type: object
+          description: The model the Warden investigates with.
+          properties:
+            source:
+              type: string
+              description: Your own key with a hosted provider, or a model running in your network.
+              enum: [own_key, local]
+            name: { type: string }
+            reachable:
+              type: boolean
+              description: False while the model does not answer; cases queue until it does.
+        credential:
+          type: string
+          description: The security scheme the Warden calls Core with.
+          const: agentKey
+        tools:
+          type: array
+          items:
+            type: string
+            enum: [explain_decision, session_timeline, replay, metric, sql, suggest_policy_change, prior_cases, write_finding, draft_change]
+        open_cases: { type: integer, minimum: 0 }
+        awaiting_approval:
+          type: integer
+          description: Drafts waiting for a person.
+          minimum: 0
+        queued_cases:
+          type: integer
+          description: "Cases waiting for the Warden: it is paused, its model is unreachable, or a limit is reached."
+          minimum: 0
+        cases_today: { type: integer, minimum: 0 }
+        paused_cohorts:
+          type: array
+          description: Cohorts where unattended changes are paused after a harmful verdict, until a person looks.
+          items:
+            $ref: "#/components/schemas/CohortName"
+        last_window:
+          type: string
+          format: date-time
+          description: Close of the last five-minute window the loop looked at.

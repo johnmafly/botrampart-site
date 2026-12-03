@@ -1,0 +1,634 @@
+{
+  "schema": "br.case.recording.v1",
+  "sample_data": true,
+  "note": "Sample data. A recorded case: `model` holds the model's typed answers exactly as stored, `recorded` holds the traffic counters and the people's answers. Replaying it runs the code in caseloop.mjs over them; no model is called and nothing is sent anywhere.",
+  "case": {
+    "id": "CASE-0031",
+    "site": "site_scenarios",
+    "scenario": "induced-friction",
+    "type": "attack",
+    "title": "search burst on /api/search · mobile networks",
+    "opened_by": "five_minute_loop",
+    "cohort": "new-sessions/mobile",
+    "path_class": "search"
+  },
+  "policy": {
+    "site": "site_scenarios",
+    "version": 4,
+    "parent_version": 3,
+    "published_at": "2026-11-20T10:00:00Z",
+    "published_by": "core-workflow",
+    "approver": {
+      "kind": "person",
+      "id": "mk",
+      "via": "pull_request",
+      "at": "2026-11-20T10:00:00Z"
+    },
+    "expires_at": null,
+    "policy": {
+      "version": 4,
+      "path_classes": [
+        {
+          "name": "static",
+          "match": [
+            "/assets/*",
+            "*.css",
+            "*.js",
+            "*.png"
+          ],
+          "cost": 0,
+          "min_tier": 0
+        },
+        {
+          "name": "general",
+          "match": [
+            "/*"
+          ],
+          "cost": 1,
+          "min_tier": 0
+        },
+        {
+          "name": "search",
+          "match": [
+            "/api/search*"
+          ],
+          "cost": 5,
+          "min_tier": 1
+        },
+        {
+          "name": "login",
+          "match": [
+            "POST /login",
+            "POST /api/session"
+          ],
+          "cost": 10,
+          "min_tier": 1
+        },
+        {
+          "name": "checkout",
+          "match": [
+            "/api/checkout*"
+          ],
+          "cost": 20,
+          "min_tier": 1
+        }
+      ],
+      "budget": {
+        "refill_per_min": 20,
+        "burst": 300,
+        "provisional": 30,
+        "grants": {
+          "pow": 300,
+          "human": 3000,
+          "step_up": 6000
+        },
+        "grant_decay": 0.5,
+        "identified_multiplier": 3,
+        "account_ceiling_per_hour": 20000,
+        "max_concurrent": 6
+      },
+      "mint": {
+        "ip": 20,
+        "prefix": 60,
+        "asn": "baseline_x5",
+        "ja4": "baseline_x5"
+      },
+      "risk_score": [
+        {
+          "when": "session.debt_ratio >= 1",
+          "add": 2
+        },
+        {
+          "when": "signals.automation_flag",
+          "add": 4
+        },
+        {
+          "when": "signals.no_input_after_30_requests",
+          "add": 2
+        },
+        {
+          "when": "signals.pow_ms_implausible",
+          "add": 1
+        },
+        {
+          "when": "net.mint_pressure",
+          "add": 2
+        },
+        {
+          "when": "session.network_changes_1h >= 5",
+          "add": 2
+        }
+      ],
+      "rules": [
+        {
+          "id": "verified-bots",
+          "when": "net.verified_bot in ['search_engine', 'monitoring']",
+          "then": "allow"
+        },
+        {
+          "id": "not-a-browser",
+          "when": "!ua.is_browser || ua.browser_age_years > 3",
+          "then": "block"
+        },
+        {
+          "id": "risk-5",
+          "when": "risk.score >= 5",
+          "then": "challenge(human)"
+        },
+        {
+          "id": "ai-escalation",
+          "when": "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']",
+          "then": "challenge(human)",
+          "mode": "log"
+        },
+        {
+          "id": "over-budget",
+          "when": "session.credits < request.cost",
+          "then": "challenge(next_tier) || throttle"
+        },
+        {
+          "id": "default",
+          "when": "true",
+          "then": "allow"
+        }
+      ],
+      "autonomy": {
+        "level": "envelope",
+        "approvers": [
+          "mk",
+          "ops-oncall"
+        ],
+        "envelope": {
+          "allow": [
+            {
+              "change": "lower_cohort_budget",
+              "path_classes": [
+                "search",
+                "general"
+              ],
+              "max_sessions_affected": "5%",
+              "max_signed_in_affected": 0,
+              "expires": "60m"
+            },
+            {
+              "change": "raise_tier",
+              "to": "pow",
+              "expires": "30m"
+            }
+          ],
+          "never": [
+            "login",
+            "checkout"
+          ],
+          "verify": {
+            "after_windows": 3,
+            "revert_if": [
+              "human_check.pass_rate < baseline - 2pt",
+              "signed_in.challenged_share > 0.5%"
+            ]
+          },
+          "limits": {
+            "cases_per_day": 20,
+            "model_usd_per_month": 40
+          }
+        }
+      }
+    }
+  },
+  "model": {
+    "decision_model": [
+      {
+        "window_to": "2026-11-21T14:15:00Z",
+        "answer_id": "a_01JDMX",
+        "cache": "miss",
+        "answers": {
+          "attack": {
+            "type": "noul",
+            "noul": 0.91,
+            "confidence": 0.91
+          },
+          "risk_level": {
+            "type": "score",
+            "score": 2.8,
+            "confidence": 0.58
+          },
+          "intent": {
+            "type": "choice",
+            "choice": "content_scraping",
+            "confidence": 0.88
+          },
+          "action": {
+            "type": "choice",
+            "choice": "lower_budget",
+            "confidence": 0.64
+          }
+        }
+      },
+      {
+        "window_to": "2026-11-21T14:20:00Z",
+        "answer_id": "a_01JDMX",
+        "cache": "hit",
+        "answers": {
+          "attack": {
+            "type": "noul",
+            "noul": 0.91,
+            "confidence": 0.91
+          },
+          "risk_level": {
+            "type": "score",
+            "score": 2.8,
+            "confidence": 0.58
+          },
+          "intent": {
+            "type": "choice",
+            "choice": "content_scraping",
+            "confidence": 0.88
+          },
+          "action": {
+            "type": "choice",
+            "choice": "lower_budget",
+            "confidence": 0.64
+          }
+        }
+      }
+    ],
+    "warden": {
+      "playbook": "attack",
+      "tool_calls": [
+        {
+          "call": "t1",
+          "at": "2026-11-21T14:20:00Z",
+          "tool": "metric",
+          "args": {
+            "query": "spend_by_path_class",
+            "window": {
+              "from": "2026-11-21T13:50:00Z",
+              "to": "2026-11-21T14:20:00Z"
+            }
+          }
+        },
+        {
+          "call": "t2",
+          "at": "2026-11-21T14:20:00Z",
+          "tool": "metric",
+          "args": {
+            "query": "session_samples",
+            "cohort": "new-sessions/mobile",
+            "path_class": "search",
+            "window": {
+              "from": "2026-11-21T13:50:00Z",
+              "to": "2026-11-21T14:20:00Z"
+            }
+          }
+        },
+        {
+          "call": "t3",
+          "at": "2026-11-21T14:20:00Z",
+          "tool": "metric",
+          "args": {
+            "query": "pass_rates",
+            "window": {
+              "from": "2026-11-21T13:50:00Z",
+              "to": "2026-11-21T14:20:00Z"
+            }
+          }
+        },
+        {
+          "call": "t4",
+          "at": "2026-11-21T14:20:00Z",
+          "tool": "metric",
+          "args": {
+            "query": "mint_pressure",
+            "window": {
+              "from": "2026-11-21T13:50:00Z",
+              "to": "2026-11-21T14:20:00Z"
+            }
+          }
+        },
+        {
+          "call": "t5",
+          "at": "2026-11-21T14:20:00Z",
+          "tool": "prior_cases",
+          "args": {
+            "indicators": [
+              "asn:AS64510",
+              "asn:AS64511"
+            ]
+          }
+        },
+        {
+          "call": "t6",
+          "at": "2026-11-21T14:21:00Z",
+          "tool": "write_finding",
+          "args": {
+            "classification": "attack"
+          }
+        },
+        {
+          "call": "t7",
+          "at": "2026-11-21T14:22:00Z",
+          "tool": "draft_change",
+          "args": {
+            "type": "lower_cohort_budget"
+          }
+        }
+      ],
+      "finding": {
+        "at": "2026-11-21T14:21:00Z",
+        "classification": "attack",
+        "summary": "690 sessions, each under budget, 34 searches apiece, pointer or key input in the 20_to_40pct band, five TLS families. No earlier case shares these networks. Signed-in sessions unaffected.",
+        "indicators": [
+          {
+            "kind": "asn",
+            "value": "AS64510"
+          },
+          {
+            "kind": "asn",
+            "value": "AS64511"
+          }
+        ],
+        "prior_cases": []
+      },
+      "draft_change": {
+        "at": "2026-11-21T14:22:00Z",
+        "type": "lower_cohort_budget",
+        "params": {
+          "cohort": "new-sessions/mobile",
+          "path_class": "search",
+          "budget_factor": 0.5
+        },
+        "expires": "60m",
+        "reason": "Each session stays under the search budget. Half the budget for this cohort puts 34 searches past it.",
+        "success": "cohort.spend_vs_baseline < 2",
+        "harm": "human_check.pass_rate < baseline - 2pt"
+      }
+    }
+  },
+  "recorded": {
+    "detect_windows": [
+      {
+        "from": "2026-11-21T14:10:00Z",
+        "to": "2026-11-21T14:15:00Z",
+        "cohort": {
+          "cost_spent": 13200,
+          "cost_baseline": 3000
+        }
+      },
+      {
+        "from": "2026-11-21T14:15:00Z",
+        "to": "2026-11-21T14:20:00Z",
+        "cohort": {
+          "cost_spent": 13800,
+          "cost_baseline": 3000
+        }
+      }
+    ],
+    "tool_results": [
+      {
+        "call": "t1",
+        "rows": 120
+      },
+      {
+        "call": "t2",
+        "rows": 690,
+        "result": {
+          "sessions": 690,
+          "over_budget": 0,
+          "searches_per_session": 34,
+          "with_pointer_or_key_input": "20_to_40pct",
+          "ja4_families": 5,
+          "signed_in": 0
+        }
+      },
+      {
+        "call": "t3",
+        "rows": 24
+      },
+      {
+        "call": "t4",
+        "rows": 911
+      },
+      {
+        "call": "t5",
+        "rows": 0,
+        "result": {
+          "matches": []
+        }
+      }
+    ],
+    "traffic_24h": {
+      "from": "2026-11-20T14:20:00Z",
+      "to": "2026-11-21T14:20:00Z",
+      "sessions": 18000,
+      "groups": [
+        {
+          "cohort": "new-sessions/mobile",
+          "signed_in": false,
+          "tier": 1,
+          "sessions": 690,
+          "spend": {
+            "search": 170,
+            "general": 9
+          },
+          "credits_left": 121,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "new-sessions/mobile",
+          "signed_in": false,
+          "tier": 1,
+          "sessions": 46,
+          "spend": {
+            "search": 160,
+            "general": 30
+          },
+          "credits_left": 110,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "new-sessions/mobile",
+          "signed_in": false,
+          "tier": 1,
+          "sessions": 5064,
+          "spend": {
+            "search": 20,
+            "general": 27
+          },
+          "credits_left": 253,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "new-sessions/mobile",
+          "signed_in": true,
+          "tier": 1,
+          "sessions": 610,
+          "spend": {
+            "search": 45,
+            "general": 33
+          },
+          "credits_left": 222,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "new-sessions/consumer-broadband",
+          "signed_in": false,
+          "tier": 1,
+          "sessions": 7100,
+          "spend": {
+            "search": 25,
+            "general": 31
+          },
+          "credits_left": 244,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "established/consumer-broadband",
+          "signed_in": true,
+          "tier": 1,
+          "sessions": 2900,
+          "spend": {
+            "search": 310,
+            "general": 140,
+            "checkout": 40
+          },
+          "credits_left": 96,
+          "risk": 0,
+          "risk_lines": []
+        },
+        {
+          "cohort": "established/mobile",
+          "signed_in": true,
+          "tier": 1,
+          "sessions": 1590,
+          "spend": {
+            "search": 165,
+            "general": 88,
+            "checkout": 20
+          },
+          "credits_left": 141,
+          "risk": 0,
+          "risk_lines": []
+        }
+      ],
+      "rule_matches": {
+        "ai-escalation": {
+          "sessions": 690,
+          "signed_in": 0
+        }
+      },
+      "mint": [
+        {
+          "key": "prefix",
+          "count_10m": 11,
+          "baseline_10m": 8,
+          "sessions": 690,
+          "signed_in": 0
+        }
+      ]
+    },
+    "baseline": {
+      "cohort": {
+        "cost_spent": 3000,
+        "cost_baseline": 3000
+      },
+      "human_check": {
+        "issued": 2000,
+        "passed": 1900
+      },
+      "signed_in": {
+        "sessions": 5200,
+        "challenged": 13
+      },
+      "complaints": {
+        "by_reference": 0
+      }
+    },
+    "decision": null,
+    "workflow": "w_0457",
+    "windows_after_apply": [
+      {
+        "from": "2026-11-21T14:22:00Z",
+        "to": "2026-11-21T14:27:00Z",
+        "cohort": {
+          "cost_spent": 9300,
+          "cost_baseline": 3000
+        },
+        "human_check": {
+          "issued": 120,
+          "passed": 113
+        },
+        "signed_in": {
+          "sessions": 900,
+          "challenged": 3
+        },
+        "complaints": {
+          "by_reference": 0
+        }
+      },
+      {
+        "from": "2026-11-21T14:27:00Z",
+        "to": "2026-11-21T14:32:00Z",
+        "cohort": {
+          "cost_spent": 6600,
+          "cost_baseline": 3000
+        },
+        "human_check": {
+          "issued": 300,
+          "passed": 270
+        },
+        "signed_in": {
+          "sessions": 880,
+          "challenged": 7
+        },
+        "complaints": {
+          "by_reference": 3
+        }
+      }
+    ],
+    "windows_after_revert": [
+      {
+        "from": "2026-11-21T14:32:00Z",
+        "to": "2026-11-21T14:37:00Z",
+        "cohort": {
+          "cost_spent": 9900,
+          "cost_baseline": 3000
+        },
+        "human_check": {
+          "issued": 200,
+          "passed": 189
+        },
+        "signed_in": {
+          "sessions": 870,
+          "challenged": 3
+        },
+        "complaints": {
+          "by_reference": 0
+        }
+      },
+      {
+        "from": "2026-11-21T14:37:00Z",
+        "to": "2026-11-21T14:42:00Z",
+        "cohort": {
+          "cost_spent": 10500,
+          "cost_baseline": 3000
+        },
+        "human_check": {
+          "issued": 120,
+          "passed": 114
+        },
+        "signed_in": {
+          "sessions": 890,
+          "challenged": 2
+        },
+        "complaints": {
+          "by_reference": 0
+        }
+      }
+    ]
+  }
+}

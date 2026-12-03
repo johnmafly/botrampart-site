@@ -204,3 +204,19 @@ The home page's first-screen console is sample figures too. It sits in `figure.f
 | `/` | 40 product pages in a minute | the scraper row | `.fs-rows li` (2nd) | [site/index.html:48](site/index.html#L48) |
 | `/` | no input after 30 requests | the headless browser row | `.fs-rows li` (3rd) | [site/index.html:49](site/index.html#L49) |
 | `/` | throttle 429 | the AI agent row's verdict (HTTP status) | `.fs-rows li` (4th) | [site/index.html:50](site/index.html#L50) |
+
+## Recorded cases (2026-12-03)
+
+The three recorded cases under `site/assets/cases/` are sample data, not measurements: no site's traffic was recorded and no model was asked. Each file carries `"sample_data": true` and a note that opens "Sample data."; `npm run replay` prints "Sample data." on its second line; the spec's examples built on them say "sample data" in their summaries. `site/assets/caseloop.mjs` computes every derived figure from the counters in the files, and `test/caseloop.test.mjs` fails when a figure here, in the spec or in the README drifts from what it computes.
+
+| Figure | What it stands for | Where | Source |
+| --- | --- | --- | --- |
+| 412 sessions, 38 searches apiece, two TLS families | the scrape in CASE-0214, as the Warden's finding states it | `/assets/cases/case-0214.json`, `/spec/openapi.yaml` (`Case0214`) | [site/assets/cases/case-0214.json](site/assets/cases/case-0214.json) `model.warden.finding`, `recorded.tool_results` |
+| six times its baseline (`x6_plus`) | cohort search spend in the two windows that open CASE-0214 (14,640 and 15,120 units against 2,400) | same | `recorded.detect_windows` |
+| 4 named queries, 1,930 rows | rows the Warden's read tools returned (120 + 412 + 24 + 1,374) | same | `recorded.tool_results` |
+| 1.9% of sessions affected, 0 signed-in | the simulation of the drafted change: 412 of 21,700 sessions in the recorded 24 hours | same, and `Change0214` in the spec | `recorded.traffic_24h` |
+| policy v12, v13, v14; 60-minute expiry; 10:05, 10:06, 10:07, 10:12, 10:27, 11:12 | the versions and times of CASE-0214 | same, and `PolicyVersion13` in the spec | `policy`, `recorded.decision`, `recorded.windows_after_apply` |
+| 1.2 times baseline; pass rate unchanged (94%); 22 min | the verdict three windows after the change went live, and detect to verified | same | `recorded.windows_after_apply`, `recorded.baseline` |
+| 230 sessions, 12 sign-in attempts apiece; 16 times its baseline; 1.0% of sessions, 0 signed-in | CASE-0217, the login change the envelope hands to a person | `/assets/cases/case-0217.json` | [site/assets/cases/case-0217.json](site/assets/cases/case-0217.json) |
+| 690 sessions; four times its baseline; 4.1% of sessions; pass rate down 5 pt; three complaints; reverted after 10 minutes | CASE-0031, the harmful change that reverts itself (scenario: induced friction) | `/assets/cases/case-0031.json` | [site/assets/cases/case-0031.json](site/assets/cases/case-0031.json) |
+| the six inbox rows (CASE-0217, 0216, 0215, 0214, 0212, 0198) and the Warden's status counts | the sample case inbox and agent status in the spec's examples | `/spec/openapi.yaml` (`listCases`, `AgentRunning`) | [spec/openapi.yaml](spec/openapi.yaml) |
