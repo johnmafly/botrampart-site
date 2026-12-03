@@ -1,8 +1,8 @@
 // Console preview: sample data and the views that render it.
 // Everything here is sample data, generated from a fixed seed per site, so the page reads the
 // same on every load and in the HTML written for readers without JavaScript (fillStatic below).
-// Field names and shapes follow spec/openapi.yaml: Decision, StateV1, Directive, AnswerV1,
-// PolicyVersion and SimulationResult, and the policy file in /docs/policy/.
+// Field names and shapes follow spec/openapi.yaml: Decision, StateV1, Directive, AnswerV1 and
+// SimulationResult. The window and the policy version are the ones the Cases view tells (below).
 // Nothing here talks to a network or stores anything.
 
 /* ---------- Seeded numbers ---------- */
@@ -35,12 +35,27 @@ const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 export const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /* ---------- The sample window and policy ---------- */
-export const WINDOW_END = Date.UTC(2026, 10, 18, 10, 0, 0);
+// One sample story with the Cases view. The window is the 24 hours that end at the Warden's last
+// five-minute window (the spec's AgentRunning example, 19 Nov 03:15 UTC). The policy is version 16,
+// the one CASE-0217 is drafted against, published when its recording says (18 Nov 08:30 UTC).
+// They are typed here because the browser runs this module: scripts/console.mjs reads both sources
+// and refuses to write the page when one disagrees; test/console-align.test.mjs holds the same.
+export const WINDOW_END = Date.UTC(2026, 10, 19, 3, 15, 0);
 const HOUR = 3_600_000;
 export const WINDOW_START = WINDOW_END - 24 * HOUR;
 export const WINDOW_LABEL = `${day(WINDOW_START)} ${hhmm(WINDOW_START)} to ${day(WINDOW_END)} ${hhmm(WINDOW_END)} UTC`;
+export const POLICY_VERSION = 16;
+export const POLICY_PUBLISHED = Date.UTC(2026, 10, 18, 8, 30, 0);
+// A decision carries the version in force when it was made.
+export const versionAt = (ms) => (ms < POLICY_PUBLISHED ? POLICY_VERSION - 1 : POLICY_VERSION);
+// The sample replay answer compares the current file with the oldest version the recordings carry
+// whole (CASE-0214 starts from it). `rules` are the rules in which the two files differ.
+export const REPLAY_BASE = { version: 12, rules: ["risk-5"] };
+// The seed's own clock. The hourly curve was first generated for a window that began at 10:00 UTC;
+// it still counts its hours from there, so moving the window changes no count, share or bar.
+const SEED_HOUR = 10;
 
-// The example policy from /docs/policy/ (version 12). Costs are units per request.
+// The path classes of the policy file (version 16). Costs are units per request.
 export const PATH_CLASSES = [
   { name: "static", cost: 0 }, { name: "general", cost: 1 }, { name: "search", cost: 5 },
   { name: "login", cost: 10 }, { name: "checkout", cost: 20 },
@@ -51,30 +66,8 @@ const PATHS = {
   search: ["/api/search", "/api/search/suggest"], login: ["/login", "/api/session"], checkout: ["/api/checkout", "/api/checkout/quote"],
 };
 
-export const POLICY_YAML = `version: 12
-path_classes:
-  - { name: static, match: ["/assets/*", "*.css", "*.js", "*.png"], cost: 0, min_tier: 0 }
-  - { name: general, match: ["/*"], cost: 1, min_tier: 0 }
-  - { name: search, match: ["/api/search*"], cost: 5, min_tier: 1 }
-  - { name: login, match: ["POST /login", "POST /api/session"], cost: 10, min_tier: 1 }
-  - { name: checkout, match: ["/api/checkout*"], cost: 20, min_tier: 1 }
-budget: { refill_per_min: 20, burst: 300, provisional: 30, grants: { pow: 300, human: 3000, step_up: 6000 }, grant_decay: 0.5, identified_multiplier: 3, account_ceiling_per_hour: 20000, max_concurrent: 6 }
-mint: { ip: 20, prefix: 60, asn: baseline_x5, ja4: baseline_x5 }
-risk_score:
-  - { when: "session.debt_ratio >= 1", add: 2 }
-  - { when: "signals.automation_flag", add: 4 }
-  - { when: "signals.no_input_after_30_requests", add: 2 }
-  - { when: "signals.pow_ms_implausible", add: 1 }
-  - { when: "net.mint_pressure", add: 2 }
-  - { when: "session.network_changes_1h >= 5", add: 2 }
-rules:
-  - { id: verified-bots, when: "net.verified_bot in ['search_engine', 'monitoring']", then: allow }
-  - { id: not-a-browser, when: "!ua.is_browser || ua.browser_age_years > 3", then: block }
-  - { id: risk-5, when: "risk.score >= 5", then: "challenge(human)" }
-  - { id: ai-escalation, when: "ai.attack >= 0.9 && ai.confidence >= 0.7 && request.path_class in ['search', 'login']", then: "challenge(human)", mode: log }
-  - { id: over-budget, when: "session.credits < request.cost", then: "challenge(next_tier) || throttle" }
-  - { id: default, when: "true", then: allow }`;
-
+// The file itself is not typed here: scripts/console.mjs prints the policy CASE-0217's recording
+// carries into the Policy view, with the version history. The browser leaves both as written.
 /* ---------- Sites ---------- */
 // Three sample sites, each with its own seed and the kind of automation it sees.
 export const SITES = [
@@ -97,7 +90,7 @@ export function siteData(siteId = SITES[0].id) {
   const hours = [];
   for (let i = 0; i < 24; i++) {
     const t = WINDOW_START + i * HOUR;
-    const h = new Date(t).getUTCHours();
+    const h = (SEED_HOUR + i) % 24;
     const diurnal = 0.55 + 0.45 * Math.sin(((h - 9) / 24) * 2 * Math.PI);
     const noise = 0.9 + r() * 0.2;
     const attacking = i >= a.from && i < a.to;
@@ -182,7 +175,7 @@ export function siteData(siteId = SITES[0].id) {
       if (r() < 0.5) parts.push({ when: "net.mint_pressure", add: 2 });
     }
     const risk = Math.min(10, parts.reduce((s, p) => s + p.add, 0));
-    const base = { ts: iso(t), t, ref: refOf(r), sid_hash: hex(r, 12), uid_hash: path_class === "login" && r() < 0.3 ? hex(r, 12) : null, policy_version: t < WINDOW_START + 3 * HOUR ? 11 : 12, risk_score: risk, risk_parts: parts, cost, path_class, path: pick(r, PATHS[path_class]), ai_answer_id: null, directive_id: null };
+    const base = { ts: iso(t), t, ref: refOf(r), sid_hash: hex(r, 12), uid_hash: path_class === "login" && r() < 0.3 ? hex(r, 12) : null, policy_version: versionAt(t), risk_score: risk, risk_parts: parts, cost, path_class, path: pick(r, PATHS[path_class]), ai_answer_id: null, directive_id: null };
     let rec;
     switch (rule.rule_id) {
       case "over-budget": rec = { ...base, action: "challenge", tier: risk >= 2 || r() < 0.4 ? "human" : "pow", rule_id: "over-budget", credits: Math.floor(r() * cost), outcome: pick(r, ["failed", "abandoned", "abandoned", "passed"]) }; break;
@@ -201,19 +194,16 @@ export function siteData(siteId = SITES[0].id) {
     decisions.push(rec);
   }
 
-  // Policy versions and a simulation of a stricter draft.
-  const versions = [
-    { version: 12, parent_version: 11, published_at: iso(WINDOW_START + 3 * HOUR - 1_380_000), published_by: "ana (sample)", approved_by: "ravi (sample)", comment: "Stage ai-escalation as a dry run (mode: log) on search and login", checksum: `sha256:${hex(r, 8)}` },
-    { version: 11, parent_version: 10, published_at: iso(WINDOW_START - 5 * 24 * HOUR + 7 * HOUR), published_by: "ravi (sample)", approved_by: "ana (sample)", comment: "Search costs 5 units and needs tier 1", checksum: `sha256:${hex(r, 8)}` },
-    { version: 10, parent_version: 9, published_at: iso(WINDOW_START - 12 * 24 * HOUR + 2 * HOUR), published_by: "ana (sample)", approved_by: "jo (sample)", comment: "Add the checkout path class at 20 units", checksum: `sha256:${hex(r, 8)}` },
-    { version: 9, parent_version: 8, published_at: iso(WINDOW_START - 26 * 24 * HOUR), published_by: "jo (sample)", approved_by: "ravi (sample)", comment: "Block browsers more than 3 years old", checksum: `sha256:${hex(r, 8)}` },
-  ];
+  // Four draws the seed spends here (once the checksums of a made-up version list; the history now
+  // comes from the recorded cases and the spec). They stay, so every later number is the seed's.
+  for (let k = 0; k < 4; k++) hex(r, 8);
+  // A simulation of a stricter draft.
   const evaluated = sessionsActive;
   const chCur = (powIssued + humanIssued) / evaluated / 2.4;
   const simulation = {
     draft: "risk-5 at risk.score >= 4",
     window: { from: iso(WINDOW_START), to: iso(WINDOW_END) },
-    current_version: 12, sessions_evaluated: evaluated, requests_evaluated: requests,
+    current_version: POLICY_VERSION, sessions_evaluated: evaluated, requests_evaluated: requests,
     challenged_share_current: +chCur.toFixed(4), challenged_share_draft: +(chCur * 1.21).toFixed(4),
     blocked_share_current: +(blocked / evaluated).toFixed(4), blocked_share_draft: +(blocked / evaluated).toFixed(4),
     throttled_share_current: +(throttled / evaluated).toFixed(4), throttled_share_draft: +(throttled / evaluated * 0.88).toFixed(4),
@@ -227,12 +217,12 @@ export function siteData(siteId = SITES[0].id) {
   };
 
   // Instances of the Node SDK reporting to Core.
-  const instances = Array.from({ length: 3 }, (_, k) => ({ id: `inst_${hex(r, 6)}`, framework: ["Express", "Express", "Next.js"][k], last_sync: hhmmss(WINDOW_END - 4_000 - k * 9_000), policy_version: 12 }));
+  const instances = Array.from({ length: 3 }, (_, k) => ({ id: `inst_${hex(r, 6)}`, framework: ["Express", "Express", "Next.js"][k], last_sync: hhmmss(WINDOW_END - 4_000 - k * 9_000), policy_version: POLICY_VERSION }));
 
   const data = {
     site, hours, requests, sessionsActive, sessionsNew, botSessions,
     tiers: { provisional, powIssued, powPassed, humanIssued, humanPassed, throttled, blocked },
-    signals, cohorts, decisions, versions, simulation, instances,
+    signals, cohorts, decisions, simulation, instances,
     spendTotal: sum((x) => SPEND_CLASSES.reduce((s, c) => s + x.spend[c], 0)),
   };
   data.agent = agentThread(data, r);
@@ -248,7 +238,7 @@ function explain(d) {
   const parts = d.risk_parts.map((p) => `${p.when} (+${p.add})`).join(", ");
   let text;
   if (r === "not-a-browser") text = `The request came from ${d.ua}, which the bundled release table does not treat as a current browser, so the first matching rule was not-a-browser and it was blocked before any budget was charged.`;
-  else if (r === "risk-5") text = `The session's risk score reached ${d.risk_score} from ${parts || "its scorecard"}. Rule risk-5 asks for a human check at 5 or more, so the request to ${d.path} was answered with a tier 2 challenge. The outcome was ${d.outcome}.`;
+  else if (r === "risk-5") text = `The session's risk score reached ${d.risk_score} from ${parts || "its scorecard"}. Rule risk-5 asks for a human check at 5 or more from a session that has sent no input, so the request to ${d.path} was answered with a tier 2 challenge. The outcome was ${d.outcome}.`;
   else if (r === "ai-escalation") text = `Rule ai-escalation matched, but it runs with mode: log, so the decision was logged and the request was served. The model's shadow answer for this cohort was ${d.network_class} ${d.path_class}: likely automated. That answer was logged, not acted on.`;
   else if (d.action === "throttle") text = `The session had ${d.credits} credits and the request to ${d.path} costs ${d.cost}. No grant was left worth offering, so the fallback of over-budget applied: throttle, a 429 with Retry-After until the budget refills.`;
   else text = `The session had ${d.credits} credits and the request to ${d.path} (${d.path_class}) costs ${d.cost}, so over-budget matched and asked for the next tier: ${d.tier === "human" ? "a human check (tier 2)" : "an invisible proof-of-work (tier 1)"}.${parts ? ` Its scorecard showed ${parts}.` : ""} The outcome was ${d.outcome}.`;
@@ -279,7 +269,7 @@ function agentThread(D, r) {
       tool: `metric(name: "pass_rates", window: "24h")`,
       cols: ["tier", "issued", "passed", "rate"],
       rows: [["1 · pow", fmt(t.powIssued), fmt(t.powPassed), pct(t.powPassed / t.powIssued)], ["2 · human", fmt(t.humanIssued), fmt(t.humanPassed), pct(t.humanPassed / t.humanIssued)]],
-      meta: { rows: 2, window: win, policy_version: 12, answer_id: ans() },
+      meta: { rows: 2, window: win, policy_version: POLICY_VERSION, answer_id: ans() },
     },
     {
       q: "Did the model flag anything?",
@@ -287,7 +277,7 @@ function agentThread(D, r) {
       tool: `metric(name: "shadow_answers", window: "24h")`,
       cols: ["cohort", "intent", "attack", "status"],
       rows: D.cohorts.slice(0, 3).map((c) => [`${c.cohort.network_class} · ${c.cohort.path_class}`, c.answer.intent, c.answer.attack.toFixed(2), "logged, not acted on"]),
-      meta: { rows: 3, window: win, policy_version: 12, answer_id: ans() },
+      meta: { rows: 3, window: win, policy_version: POLICY_VERSION, answer_id: ans() },
     },
   ];
   const more = [
@@ -297,7 +287,7 @@ function agentThread(D, r) {
       tool: `metric(name: "spend_by_path_class", window: "24h")`,
       cols: ["path class", "units", "share"],
       rows: spendBy.map((s) => [s.c, fmt(s.v), pct(s.v / D.spendTotal)]),
-      meta: { rows: 4, window: win, policy_version: 12, answer_id: ans() },
+      meta: { rows: 4, window: win, policy_version: POLICY_VERSION, answer_id: ans() },
     },
     {
       q: `Explain ${block.ref}`,
@@ -308,12 +298,12 @@ function agentThread(D, r) {
       meta: { rows: 4, window: `${hhmm(block.t)} UTC`, policy_version: block.policy_version, answer_id: ans() },
     },
     {
-      q: `Replay ${first.sid_hash.slice(0, 6)}… against version 11`,
-      a: `Under version 11 the same session would have spent the same units on ${first.path_class} and hit over-budget at the same minute: the rules that changed in version 12 (ai-escalation, a dry run) do not alter what it was asked.`,
-      tool: `replay(sid_hash: "${first.sid_hash}", version: 11)`,
+      q: `Replay ${first.sid_hash.slice(0, 6)}… against version ${REPLAY_BASE.version}`,
+      a: `Under version ${REPLAY_BASE.version} the same session would have spent the same units on ${first.path_class} and hit over-budget at the same minute. Path prices and budgets are the same in both files. They differ in one rule, ${REPLAY_BASE.rules.join(", ")}, which in version ${POLICY_VERSION} also asks that the session has sent no input; that does not alter what this session was asked.`,
+      tool: `replay(sid_hash: "${first.sid_hash}", version: ${REPLAY_BASE.version})`,
       cols: ["version", "decision", "tier"],
-      rows: [["12", first.action, first.tier || "none"], ["11", first.action, first.tier || "none"]],
-      meta: { rows: 2, window: `${first.timeline[0].minute} to ${hhmm(first.t)} UTC`, policy_version: 11, answer_id: ans() },
+      rows: [[String(first.policy_version), first.action, first.tier || "none"], [String(REPLAY_BASE.version), first.action, first.tier || "none"]],
+      meta: { rows: 2, window: `${first.timeline[0].minute} to ${hhmm(first.t)} UTC`, policy_version: REPLAY_BASE.version, answer_id: ans() },
     },
   ];
   return { items, more };
@@ -474,28 +464,38 @@ export function decisionDetail(d) {
   </article>`;
 }
 
-export function viewPolicy(D) {
-  const S = D.simulation;
+// The simulation card: the one part of the Policy view the browser renders again (for another site).
+export function policySimulation(D) {
+  const S = D.simulation, v = `v${S.current_version}`;
   const cmp = (label, cur, dr) => `<tr><th scope="row">${label}</th><td class="num">${pct(cur, 2)}</td><td class="num${dr > cur ? " hot" : ""}">${pct(dr, 2)}</td></tr>`;
+  return `<h3 id="sim-h" class="card-h">Simulation · ${esc(S.draft)}</h3>
+        <p class="sim-sub">Replayed against the last 24 hours: ${fmt(S.sessions_evaluated)} sessions, ${compact(S.requests_evaluated)} requests. Sample data.</p>
+        ${regionTable("Simulation shares", `<table><thead><tr><th scope="col">Share of sessions</th><th scope="col" class="num">${v}</th><th scope="col" class="num">Draft</th></tr></thead><tbody>${cmp("Challenged", S.challenged_share_current, S.challenged_share_draft)}${cmp("Blocked", S.blocked_share_current, S.blocked_share_draft)}${cmp("Throttled", S.throttled_share_current, S.throttled_share_draft)}</tbody></table>`)}
+        ${regionTable("Rule matches", `<table><thead><tr><th scope="col">rule_id</th><th scope="col" class="num">${v}</th><th scope="col" class="num">Draft</th></tr></thead><tbody>${S.rule_matches.map((m) => `<tr><td class="mono">${m.rule_id}</td><td class="num">${fmt(m.current)}</td><td class="num">${fmt(m.draft)}</td></tr>`).join("")}</tbody></table>`)}
+        <p class="sim-warn"><b>${S.signed_in_affected}</b> signed-in sessions would newly be challenged.</p>`;
+}
+
+// The Policy view. `story` comes from scripts/console.mjs, which reads it and never types it:
+// { version, yaml, history }: the file CASE-0217's recording carries, printed as YAML, and the
+// version list as HTML. The file and its history are the first sample site's, like the cases.
+export function viewPolicy(D, story) {
+  if (story.version !== POLICY_VERSION) throw new Error(`console: the policy file is version ${story.version}, the counters are stamped ${POLICY_VERSION}`);
   return `
   <div class="pol-layout">
-    <div class="dcard pol-file">
-      <div class="file-h"><p class="mono">botrampart.policy.yaml</p><span class="pill a-ok">v12 · current</span><span class="pill ro">Editable</span></div>
-      <pre tabindex="0" role="region" aria-label="Code: policy file version 12"><code>${esc(POLICY_YAML)}</code></pre>
-      <p class="card-foot">Edit it here or in Git. Core type-checks the file, compiles every condition, replays it against yesterday's traffic and publishes it as a new version once a second person approves.</p>
+    <div class="dcard pol-file" data-mock>
+      <div class="file-h"><p class="mono">botrampart.policy.yaml <span class="file-n">${story.yaml.split("\n").length} lines</span></p><span class="pill a-ok">v${story.version} · current</span><span class="pill ro">Editable</span><span class="sample">Sample data</span></div>
+      <pre tabindex="0" role="region" aria-label="Code: policy file version ${story.version}"><code>${esc(story.yaml).replace(/\n/g, "&#10;")}</code></pre>
+      <p class="card-foot">Edit it here or in Git. Core type-checks the file, compiles every condition and replays it against yesterday's traffic; the workflow publishes it as a new version once a person approves. A change the Warden drafts takes the same path. <a href="/docs/policy/">The policy file</a></p>
     </div>
     <div class="pol-side">
-      <section class="dcard" aria-labelledby="ver-h">
+      <section class="dcard" data-policy-history aria-labelledby="ver-h">
         <h3 id="ver-h" class="card-h">Version history</h3>
-        <ol class="versions">${D.versions.map((v, k) => `<li${k === 0 ? ' class="cur"' : ""}><p class="v-n mono">v${v.version}</p><div><p class="v-c">${esc(v.comment)}</p><p class="v-m">${esc(v.published_at.slice(0, 16).replace("T", " "))} UTC · ${esc(v.published_by)}, approved by ${esc(v.approved_by)}</p></div></li>`).join("")}</ol>
+        ${story.history}
         <p class="card-foot">Rolling back publishes an earlier version again.</p>
       </section>
-      <section class="dcard" aria-labelledby="sim-h">
-        <h3 id="sim-h" class="card-h">Simulation · ${esc(S.draft)}</h3>
-        <p class="sim-sub">Replayed against the last 24 hours: ${fmt(S.sessions_evaluated)} sessions, ${compact(S.requests_evaluated)} requests. Sample data.</p>
-        ${regionTable("Simulation shares", `<table><thead><tr><th scope="col">Share of sessions</th><th scope="col" class="num">v12</th><th scope="col" class="num">Draft</th></tr></thead><tbody>${cmp("Challenged", S.challenged_share_current, S.challenged_share_draft)}${cmp("Blocked", S.blocked_share_current, S.blocked_share_draft)}${cmp("Throttled", S.throttled_share_current, S.throttled_share_draft)}</tbody></table>`)}
-        ${regionTable("Rule matches", `<table><thead><tr><th scope="col">rule_id</th><th scope="col" class="num">v12</th><th scope="col" class="num">Draft</th></tr></thead><tbody>${S.rule_matches.map((m) => `<tr><td class="mono">${m.rule_id}</td><td class="num">${fmt(m.current)}</td><td class="num">${fmt(m.draft)}</td></tr>`).join("")}</tbody></table>`)}
-        <p class="sim-warn"><b>${S.signed_in_affected}</b> signed-in sessions would newly be challenged.</p>
+      <p class="dcard ci-none" data-policy-history-none hidden>No version history for <span class="mono" data-none-site></span> in this preview. The recorded cases, and the versions they published, belong to the first sample site.</p>
+      <section class="dcard" data-policy-sim aria-labelledby="sim-h">
+        ${policySimulation(D)}
       </section>
     </div>
   </div>`;
@@ -606,7 +606,7 @@ export function viewSettings(D) {
         <div><dt>Core</dt><dd>Cloudflare Workers · sample</dd></div>
         <div><dt>Decision log</dt><dd><span class="mono">s3://${esc(D.site.domain.split(".")[0])}-br-log/br/v1/</span> · your bucket</dd></div>
         <div><dt>The Warden</dt><dd>Slack app in your workspace and this console · read-only key</dd></div>
-        <div><dt>Decision model</dt><dd>Gemini Decision 1 · live on 2 rules, the rest in log mode</dd></div>
+        <div><dt>Decision model</dt><dd>Gemini Decision 1 · shadow mode: rule <span class="mono">ai-escalation</span> runs with <span class="mono">mode: log</span></dd></div>
         <div><dt>Site</dt><dd class="mono">${esc(D.site.id)} · ${esc(D.site.domain)}</dd></div>
       </dl>
     </section>
@@ -621,22 +621,23 @@ const STATIC_ONLY = { cases: true };
 export const VIEWS = {
   overview: (D) => viewOverview(D),
   decisions: (D) => viewDecisions(D),
-  policy: (D) => viewPolicy(D),
+  policy: (D, extra) => (extra.story ? viewPolicy(D, extra.story) : undefined),
   agent: (D) => viewAgent(D),
   benchmark: () => viewBenchmark(),
   settings: (D) => viewSettings(D),
 };
 
 // Writes each view's first, static render into the page between <!-- dash:NAME --> and
-// <!-- /dash:NAME -->, so the console reads without JavaScript. fillStatic(html) === html
-// means the page is current.
-// A view built outside this module (Cases, by scripts/console.mjs) is passed in `extra` as HTML;
-// without it that block is left as it is.
+// <!-- /dash:NAME -->, so the console reads without JavaScript.
+// Two views need what only scripts/console.mjs reads, passed in `extra`: Cases as HTML
+// (`extra.cases`) and the Policy view's file and history (`extra.story`). Without it that block is
+// left as it is, so fillStatic(html) === html still means the other views are current.
 export function fillStatic(html, siteId = SITES[0].id, extra = {}) {
   const D = siteData(siteId);
   return html.replace(/(<!-- dash:([a-z]+) -->)[\s\S]*?(<!-- \/dash:\2 -->)/g, (all, open, name, close) => {
-    if (name in STATIC_ONLY) { if (extra[name] === undefined) return all; return `${open}${extra[name].replace(/\n\s*/g, "\n")}\n${close}`; }
-    if (!VIEWS[name]) throw new Error(`unknown view ${name}`);
-    return `${open}${VIEWS[name](D).replace(/\n\s*/g, "\n")}\n${close}`;
+    if (!(name in STATIC_ONLY) && !VIEWS[name]) throw new Error(`unknown view ${name}`);
+    const view = name in STATIC_ONLY ? extra[name] : VIEWS[name](D, extra);
+    if (view === undefined) return all;
+    return `${open}${view.replace(/\n\s*/g, "\n")}\n${close}`;
   });
 }
