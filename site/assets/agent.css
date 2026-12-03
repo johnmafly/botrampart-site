@@ -34,6 +34,8 @@
 .ui-bar .dots { display: inline-flex; gap: 6px; flex: none; }
 .ui-bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); border: 1px solid var(--line-2); }
 .ui-path { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* On a phone the window title is the two words that fit, whole, not a longer one cut short. */
+@media (max-width: 700px) { .ui-path-x { display: none; } }
 .ui-tag { flex: none; padding: .28rem .42rem; border: 1px solid var(--line-2); border-radius: 5px; background: var(--ink-2); color: var(--bone-2); font: 500 .62rem/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .ui-bar .ui-tag { margin-left: auto; }
 .ui-cap { margin: 0; padding: .7rem 1.1rem; border-top: 1px solid var(--line); font: 400 .76rem/1.5 var(--f-mono); color: var(--bone-3); }
@@ -440,6 +442,7 @@ pre.term code { font-size: inherit; }
 
 /* The Warden benchmark: eight scenarios, three ways */
 .ab-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0 0 1rem; border: 1px solid var(--line-2); border-radius: 8px; background: var(--line-2); overflow: hidden; }
+.ab-stats-h { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0; padding: .65rem 1.3rem; background: var(--ink-1); color: var(--bone-3); font: 400 .78rem/1.2 var(--f-mono); }
 .ab-stat { display: grid; gap: .4rem; align-content: start; margin: 0; padding: 1.2rem 1.3rem; background: var(--ink-1); }
 .ab-stat b { color: var(--bone); font: 500 clamp(1.8rem, 1.3rem + 2vw, 2.8rem)/1 var(--f-mono); letter-spacing: -.03em; }
 .ab-stat span { color: var(--bone-2); font-size: .92rem; }

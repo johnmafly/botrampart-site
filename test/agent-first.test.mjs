@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AGENT_TOOLS, AUTONOMY_LEVELS, CHANGE_TYPES, STAGES as LOOP, VERDICTS, replayCase } from "../site/assets/caseloop.mjs";
+import { APPROVAL } from "../scripts/docs.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist");
@@ -138,7 +139,7 @@ test("home #before, #trust, #foundations, #work, #autoinstall, #solutions and #p
   assert.match(trust, /It can raise a bot's price\. It cannot lock a person out\./);
   assert.equal((section(home, "trust").match(/<ol class="rules7">[\s\S]*?<\/ol>/)[0].match(/<li>/g) ?? []).length, 7, "seven rules in brief");
   assert.match(trust, /br agent pause/);
-  assert.match(trust, /Pending work is cancelled; budgets, the challenge ladder and the policy file keep working\./);
+  assert.match(trust, /Budgets, the challenge ladder and the policy file keep working\./);
   const found = section(home, "foundations");
   assert.deepEqual([...found.matchAll(/<p class="cell-k">([^<]+)<\/p>/g)].map((m) => m[1]), ["Detection signals", "The challenge ladder", "Budgets and path prices", "The policy file"]);
   const work = text(section(home, "work"));
@@ -150,6 +151,55 @@ test("home #before, #trust, #foundations, #work, #autoinstall, #solutions and #p
   assert.match(auto, /<h2 id="autoinstall-h">It installs itself\./);
   assert.match(auto, /<div class="ex-home" data-ai>/, "the picker is kept as it was");
   for (const id of ["before", "trust", "foundations", "work", "solutions", "pricing"]) clean(text(section(home, id)), `#${id}`);
+});
+
+test("the Slack approval on the home page is the docs' message: the same channel and the same choices, in order", () => {
+  assert.equal(APPROVAL.channel, "#site-defense");
+  assert.equal(APPROVAL.ask.actions.length, 4);
+  const cards = [...home.matchAll(/<div class="art" data-mock>\s*<p class="art-h"><span>([^<]+) · Slack<\/span>[\s\S]*?<p class="slk-acts"[^>]*>([\s\S]*?)<\/p>/g)];
+  assert.equal(cards.length, 2, "the approval in #loop (Apply) and in #work");
+  for (const [, channel, acts] of cards) {
+    assert.equal(channel, APPROVAL.channel, "the channel the docs name");
+    assert.deepEqual([...acts.matchAll(/<span class="slk-btn[^"]*">([^<]+)<\/span>/g)].map((m) => m[1]), APPROVAL.ask.actions, "the four choices, in the docs' order");
+    assert.equal((acts.match(/class="slk-btn yes"/g) ?? []).length, 1, "one main choice");
+  }
+  assert.doesNotMatch(home + agent, /#bot-defense/);
+});
+
+test("roll back and pause say what the code and the spec do, on both pages", () => {
+  const spec = readFileSync(join(root, "spec", "openapi.yaml"), "utf8").replace(/\s+/g, " ");
+  assert.match(spec, /investigations in flight are cancelled, no draft is written and nothing is applied unattended\. Drafts already waiting for a person stay where they are\./, "the spec's pauseAgent");
+  for (const [name, page, pause] of [["/", home, section(home, "trust")], ["/agent/", agent, section(agent, "rules")]]) {
+    const t = text(section(page, "loop"));
+    assert.match(t, /Rolling back takes that one change out and publishes the result as the next version\./, `${name}: what rolling back is`);
+    assert.doesNotMatch(text(page), /publishing the previous version/, `${name}: rolling back is not the previous version`);
+    const p = text(pause);
+    assert.match(p, /Investigations in flight are cancelled and nothing is applied unattended\. Drafts already waiting for a person stay where they are, and applied temporary changes still expire and revert on time\. Budgets, the challenge ladder and the policy file keep working\./, `${name}: what pausing does`);
+    assert.doesNotMatch(text(page), /Pending (work|drafts)/i, `${name}: pausing cancels investigations, not drafts a person is reading`);
+  }
+  assert.match(text(section(home, "trust")), /Warden paused\. Investigations cancelled\. Drafts awaiting a person stay\. Still enforcing: policy file · budgets · challenge ladder/, "the terminal line");
+});
+
+test("/agent/#models: the two rows on samples and earlier cases are the rows of /docs/models/", () => {
+  const doc = readFileSync(join(root, "site", "docs", "models.md"), "utf8");
+  const models = section(agent, "models");
+  for (const row of ["Session samples", "Earlier cases"]) {
+    const cell = doc.match(new RegExp(`^\\| ${row} \\| (.+?) \\|$`, "m"))?.[1];
+    assert.ok(cell, `/docs/models/ has the row ${row}`);
+    assert.ok(models.includes(`<tr><th scope="row">${row}</th><td>${cell}</td></tr>`), `${row}: ${cell}`);
+  }
+  assert.doesNotMatch(text(models), /TLS family hashes|indicator hashes/, "indicators are network and TLS family ids, not hashes");
+});
+
+test("a window title on a phone is two whole words, and the Warden benchmark's figures carry the sample tag in their own band", () => {
+  for (const [name, page, rest] of [["/", home, " · shop.example.com"], ["/agent/", agent, " · CASE-0214"]]) {
+    assert.ok(page.includes(`<span class="ui-path">console · cases<span class="ui-path-x">${rest}</span></span>`), `${name}: the part of the title a phone drops is marked`);
+  }
+  assert.match(readFileSync(join(root, "site", "assets", "agent.css"), "utf8"), /@media \(max-width: 700px\) \{ \.ui-path-x \{ display: none; \} \}/);
+  const band = section(agent, "benchmark-agent").match(/<div class="ab-stats" data-mock>[\s\S]*?<\/div>/)[0];
+  assert.match(band, /<p class="ab-stats-h"><span>[^<]+<\/span><span class="pill">Sample figures for the private preview<\/span><\/p>/, "the tag sits in the stat band");
+  assert.equal((band.match(/<p class="ab-stat">/g) ?? []).length, 3);
+  assert.equal((section(agent, "benchmark-agent").match(/>Sample figures for the private preview</g) ?? []).length, 2, "and under the table");
 });
 
 test("/agent/: the compact header and the eight sections, in order, with the anchors other pages link to", () => {

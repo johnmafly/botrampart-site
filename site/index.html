@@ -26,7 +26,7 @@
           </div>
 
           <figure class="ui casefile hero-case" data-case data-mock aria-labelledby="hc-cap">
-            <div class="ui-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-path">console · cases · shop.example.com</span><span class="cf-clock" data-case-clock>10:05 to 11:12</span><span class="ui-tag">Sample data</span></div>
+            <div class="ui-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-path">console · cases<span class="ui-path-x"> · shop.example.com</span></span><span class="cf-clock" data-case-clock>10:05 to 11:12</span><span class="ui-tag">Sample data</span></div>
             <div class="cf-head">
               <p class="cf-id">CASE-0214</p>
               <p class="cf-title">slow scrape on /api/search · hosting networks</p>
@@ -193,13 +193,13 @@
               <h3>Nothing ships without a yes.</h3>
               <p>A named person approves in Slack, the console or a pull request, choosing temporary or permanent. With an envelope turned on, Core checks the change against the limits you wrote and applies it if it fits. Either way Core's workflow publishes a new policy version in steps: log, a share of the cohort, then enforce.</p>
               <div class="art" data-mock>
-                <p class="art-h"><span>#bot-defense · Slack</span><span class="ui-tag">Sample data</span></p>
+                <p class="art-h"><span>#site-defense · Slack</span><span class="ui-tag">Sample data</span></p>
                 <div class="slk">
                   <div class="avatar bot" aria-hidden="true">BR</div>
                   <div class="slk-b">
                     <p class="slk-n">BotRampart <span class="slk-app">APP</span> <span class="slk-t">10:07</span></p>
                     <p>The Warden drafted a change for <b>CASE-0214</b>: lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated: 1.9% of sessions affected, 0 signed-in.</p>
-                    <p class="slk-acts" aria-hidden="true"><span class="slk-btn yes">Approve for 60 min</span><span class="slk-btn">Reject</span><span class="slk-btn">Open the case</span></p>
+                    <p class="slk-acts" aria-hidden="true"><span class="slk-btn yes">Approve for 60 min</span><span class="slk-btn">Approve and keep</span><span class="slk-btn">Reject</span><span class="slk-btn">Open the case</span></p>
                   </div>
                 </div>
                 <p class="art-f">10:12 · approved by MK · published as policy v13 · workflow w_8831</p>
@@ -230,7 +230,7 @@
             <li class="ls" id="stage-rollback">
               <p class="ls-k"><span class="ls-n">06</span> Roll back <span class="who who-code">code</span><span class="who-note">automatic</span></p>
               <h3>And it undoes it.</h3>
-              <p>Automatic on a failed harm test, on expiry, or on one word from a person in Slack. Rolling back is publishing the previous version. The case closes with a verdict and a short note.</p>
+              <p>Automatic on a failed harm test, on expiry, or on one word from a person in Slack. Rolling back takes that one change out and publishes the result as the next version. The case closes with a verdict and a short note.</p>
               <div class="art" data-mock>
                 <p class="art-h"><span>CASE-0214 · policy versions</span><span class="ui-tag">Sample data</span></p>
                 <ol class="art-vers">
@@ -312,9 +312,11 @@
             <div class="cell">
               <p class="cell-k">The off switch</p>
               <h3>Pause it. You are still defended.</h3>
-              <p>Pause the Warden from Slack or the CLI. Pending work is cancelled; budgets, the challenge ladder and the policy file keep working.</p>
+              <p>Pause the Warden from Slack or the CLI. Investigations in flight are cancelled and nothing is applied unattended. Drafts already waiting for a person stay where they are, and applied temporary changes still expire and revert on time. Budgets, the challenge ladder and the policy file keep working.</p>
               <pre class="term"><code><span class="tp">$</span> br agent pause
-<span class="to">Warden paused. Pending drafts cancelled.</span>
+<span class="to">Warden paused.</span>
+<span class="to">Investigations cancelled.</span>
+<span class="to">Drafts awaiting a person stay.</span>
 <span class="to">Still enforcing: policy file · budgets · challenge ladder</span></code></pre>
               <p class="cell-more"><a class="more" href="/agent/#benchmark-agent">An open test against its own floor <span aria-hidden="true">→</span></a></p>
             </div>
@@ -373,14 +375,14 @@
               <h3><a class="cell-link" href="/docs/operate/">Say yes in one click.</a></h3>
               <p class="cell-s">The Warden posts the finding, the tested change and its expiry in your own workspace. One word in the thread reverts it.</p>
               <div class="art" data-mock>
-                <p class="art-h"><span>#bot-defense · Slack</span><span class="ui-tag">Sample data</span></p>
+                <p class="art-h"><span>#site-defense · Slack</span><span class="ui-tag">Sample data</span></p>
                 <div class="slk">
                   <div class="avatar bot" aria-hidden="true">BR</div>
                   <div class="slk-b">
                     <p class="slk-n">BotRampart <span class="slk-app">APP</span> <span class="slk-t">10:07</span></p>
                     <p>The Warden drafted a change for <b>CASE-0214</b> · slow scrape on /api/search · hosting networks.</p>
                     <p>Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in.</p>
-                    <p class="slk-acts" aria-hidden="true"><span class="slk-btn yes">Approve for 60 min</span><span class="slk-btn">Reject</span><span class="slk-btn">Open the case</span></p>
+                    <p class="slk-acts" aria-hidden="true"><span class="slk-btn yes">Approve for 60 min</span><span class="slk-btn">Approve and keep</span><span class="slk-btn">Reject</span><span class="slk-btn">Open the case</span></p>
                   </div>
                 </div>
                 <div class="slk slk-reply">

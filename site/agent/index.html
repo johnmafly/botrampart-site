@@ -75,7 +75,7 @@
             <p>A case is one incident from first sign to close, with a stable id a person can paste anywhere, the way a visitor already quotes <code>BR-9Q2X</code>. It holds the queries, the rows, the model's answer, the simulated effect, the policy version and who approved.</p>
           </div>
           <figure class="ui casefile cf-full" data-mock aria-labelledby="cff-cap">
-            <div class="ui-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-path">console · cases · CASE-0214</span><span class="ui-tag">Sample data</span></div>
+            <div class="ui-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-path">console · cases<span class="ui-path-x"> · CASE-0214</span></span><span class="ui-tag">Sample data</span></div>
             <div class="cf-head">
               <p class="cf-id">CASE-0214</p>
               <p class="cf-title">slow scrape on /api/search · hosting networks</p>
@@ -245,7 +245,7 @@
               </tr>
               <tr id="st-rollback">
                 <th scope="row"><span class="stg-n">06</span> Roll back <span class="stg-who"><span class="who who-code">code</span></span></th>
-                <td data-label="What happens">Automatic on a failed harm test, on expiry, or on one word from a person in Slack. Rolling back is publishing the previous version. The case closes with a verdict and a short note.</td>
+                <td data-label="What happens">Automatic on a failed harm test, on expiry, or on one word from a person in Slack. Rolling back takes that one change out and publishes the result as the next version. The case closes with a verdict and a short note.</td>
                 <td data-label="Leaves behind">A closed case; the reverting policy version.</td>
                 <td data-label="Guardrail">A harmful verdict pauses unattended changes for that cohort until a person looks. A fix that recurs three times becomes a draft to make it permanent.</td>
               </tr>
@@ -376,7 +376,7 @@
             <li class="cell">
               <p class="cell-k"><span class="job-n">7</span></p>
               <h3>An off switch that leaves you defended.</h3>
-              <p>Pause the Warden from Slack or the CLI. Pending work is cancelled; budgets, the challenge ladder and the policy file keep working.</p>
+              <p>Pause the Warden from Slack or the CLI. Investigations in flight are cancelled and nothing is applied unattended. Drafts already waiting for a person stay where they are, and applied temporary changes still expire and revert on time. Budgets, the challenge ladder and the policy file keep working.</p>
               <p class="rule-a">br agent pause</p>
             </li>
             <li class="cell rules-say">
@@ -512,8 +512,8 @@
                   <tr><th scope="row">Bands from the state</th><td><code>cost_vs_baseline: x6_plus</code></td></tr>
                   <tr><th scope="row">The decision model's answer</th><td>The answer id and its four typed answers, such as <code>intent: content_scraping</code></td></tr>
                   <tr><th scope="row">Results of named queries</th><td>Counts, rates and bands per path class, with each query's name, row count and window</td></tr>
-                  <tr><th scope="row">Session samples</th><td>Hashed session ids, request counts, counts of input events, TLS family hashes</td></tr>
-                  <tr><th scope="row">Earlier cases</th><td>Case ids and the indicator hashes they share</td></tr>
+                  <tr><th scope="row">Session samples</th><td>Counts for the cohort: sessions, requests apiece, sessions that sent pointer or key input, TLS families. One session is named by its hashed id</td></tr>
+                  <tr><th scope="row">Earlier cases</th><td>Case ids and the indicators they share</td></tr>
                   <tr><th scope="row">The playbook</th><td>Its fixed instructions and the tool definitions, the same for every site</td></tr>
                 </tbody>
               </table>
@@ -545,6 +545,7 @@
             <p>Eight recorded scenarios, replayed against the same origin and scored by code. Each runs three ways, so the result shows what the Warden adds beyond the floor: the default policy alone, with the five-minute loop's directives, and with the Warden.</p>
           </div>
           <div class="ab-stats" data-mock>
+            <p class="ab-stats-h"><span>Results · eight scenarios, three ways</span><span class="pill">Sample figures for the private preview</span></p>
             <p class="ab-stat"><b>8 of 8</b><span>scenarios passed with the Warden</span></p>
             <p class="ab-stat"><b>4 of 8</b><span>passed on the default policy alone, with the Warden paused</span></p>
             <p class="ab-stat"><b>0</b><span>harmful changes left standing after the verify step</span></p>
