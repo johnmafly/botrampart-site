@@ -233,7 +233,7 @@ export function siteData(siteId = SITES[0].id) {
 /* ---------- The Warden's answers (sample) ---------- */
 // The Warden uses fixed, named tools (explain_decision, session_timeline, replay, metric) and
 // attaches the query, row count, window, policy version and answer id to every answer.
-function explain(d) { if (d.why) return d.why; // a recorded row says why in its own words
+function explain(d) {
   const r = d.rule_id;
   const parts = d.risk_parts.map((p) => `${p.when} (+${p.add})`).join(", ");
   let text;
@@ -428,7 +428,7 @@ export function viewDecisions(D, selectedRef) {
         <label class="sel"><span>Action</span><select data-filter><option value="">All</option><option>challenge</option><option>throttle</option><option>block</option><option>log</option></select></label>
       </div>
       ${regionTable("Decision records", `<table class="dec-table"><caption class="visually-hidden">Non-allow decisions in the last 24 hours, newest first (sample data)</caption><thead><tr><th scope="col">Reference</th><th scope="col">Time UTC</th><th scope="col">Action · tier</th><th scope="col">Rule</th><th scope="col">Path</th><th scope="col" class="num">Risk</th></tr></thead><tbody>${rows}</tbody></table>`, " wide")}
-      <p class="card-foot" data-count>${D.decisions.length} records · sample data · allow decisions are not listed</p>
+      <p class="card-foot" data-count>${D.decisions.length} records · sample data · allow decisions are not listed</p>${D.unlisted ? unlistedNote(D.unlisted) : ""}
     </div>
     <div class="dec-detail" data-detail aria-live="polite">${decisionDetail(sel)}</div>
   </div>`;
@@ -441,7 +441,7 @@ export function decisionDetail(d) {
     ["path_class", d.path_class], ["path", d.path], ["outcome", d.outcome], ["ai_answer_id", d.ai_answer_id ?? "null"], ["directive_id", d.directive_id ?? "null"],
   ];
   const parts = d.risk_parts.length
-    ? d.risk_parts.map((p) => `<tr><td class="mono">${esc(p.when)}</td><td class="num">+${p.add}</td></tr>`).join("")
+    ? d.risk_parts.map((p) => `<tr><td class="mono">${esc(p.when).replace(/[._]/g, "$&<wbr>")}</td><td class="num">+${p.add}</td></tr>`).join("")
     : `<tr><td class="mono">no scorecard lines matched</td><td class="num">0</td></tr>`;
   const tl = d.timeline.map((m) => `<tr><td class="mono">${m.minute}</td><td class="num">${fmt(m.requests)}</td><td class="num">${fmt(m.spend)}</td></tr>`).join("");
   return `
@@ -458,7 +458,7 @@ export function decisionDetail(d) {
         ${regionTable(`risk scorecard for ${d.ref}`, `<table><thead><tr><th scope="col">risk_parts.when</th><th scope="col" class="num">add</th></tr></thead><tbody>${parts}</tbody></table>`)}
         ${regionTable(`session timeline for ${d.ref}`, `<table><thead><tr><th scope="col">minute</th><th scope="col" class="num">requests</th><th scope="col" class="num">spend</th></tr></thead><tbody>${tl}</tbody></table>`)}
       </div>
-      ${d.facts ? ruleTrace(d) : ""}${d.ai_answer_id ? `<p class="shadow-note">Model answer <span class="mono">${d.ai_answer_id}</span>: logged, not acted on (shadow mode).${d.case_id ? ` The same answer opened <a href="#${d.case_id.toLowerCase()}">${d.case_id}</a>.` : ""}</p>` : ""}
+      ${d.facts ? ruleTrace(d) : ""}${d.ai_answer_id ? `<p class="shadow-note">Model answer <span class="mono">${d.ai_answer_id}</span>: logged, not acted on (shadow mode).</p>` : ""}
     </div>
     <details class="fields"><summary>Decision record fields</summary><dl>${fields.map(([k, v]) => `<div><dt class="mono">${k}</dt><dd class="mono">${esc(v)}</dd></div>`).join("")}</dl></details>
   </article>`;
@@ -649,6 +649,8 @@ export function fillStatic(html, siteId = SITES[0].id, extra = {}) {
 // and risk lines. What the recording does not fix is sample data from the site's seed, kept in
 // proportion to its sessions: static requests, the hourly shape, challenges by tier, throttles and
 // blocks, the signals beyond the recorded group, and the decision rows. MOCK_FIGURES.md lists them.
+// No decision row carries the decision model's answer: a directive is in force from the sync after
+// the second window that agrees (directiveFrom below), and for this case that is where the 24 hours end.
 
 // A rule's condition, read over what a decision row shows. This is the policy file's grammar as far
 // as the file in force uses it: a field, !field, a comparison with a number or another field, and
@@ -677,6 +679,20 @@ export function holds(when, facts) {
 export const firstRule = (facts, rules = RECORDED.policy.rules) => rules.find((r) => holds(r.when, facts));
 // The fields a condition reads, in the order it names them.
 const fieldsOf = (when) => [...new Set(when.match(/[a-z][a-z_]*\.[a-z_0-9]+/g) ?? [])];
+// Whether a rule reads the decision model's answer.
+export const readsModel = (rule) => fieldsOf(rule.when).some((f) => f.startsWith("ai."));
+// Two windows must agree. The decision model answers once per five-minute window; its answer for a
+// cohort becomes a directive at the sync after the second consecutive window that gives the same
+// answer, and the ai.* fields of that cohort's sessions are unset until then. `at` is the end of
+// that second window; null when no two windows agree.
+const FIVE_MINUTES = 300_000;
+export function directiveFrom(answers = RECORDED.answers) {
+  for (let k = 1; k < answers.length; k++) {
+    const a = answers[k - 1], b = answers[k];
+    if (Date.parse(b.window_to) - Date.parse(a.window_to) === FIVE_MINUTES && a.intent === b.intent && a.action === b.action) return { at: Date.parse(b.window_to), answer_id: b.answer_id };
+  }
+  return null;
+}
 
 // Whole numbers that share `total` in proportion to `weights` and add up to it exactly.
 function spread(total, weights) {
@@ -762,14 +778,28 @@ function recordedSite(site0) {
     return { cohort: name, words: R.cohorts[name], sessions: gs.reduce((s, g) => s + g.sessions, 0), signed_in: gs.reduce((s, g) => s + (g.signed_in ? g.sessions : 0), 0), spend, units: priced.reduce((s, k) => s + spend[k], 0) };
   }).sort((x, y) => y.units - x.units);
 
-  const decisions = recordedDecisions(touched, r);
+  const decisions = recordedDecisions(r);
+  // The case's own sessions, read by the same rules. Their ai.* fields are unset inside the window
+  // (above), they spent units, so the file took them for a browser, and they had more credits at
+  // every request than they have left. The first rule that matches allows them: none is listed.
+  if (touched.length !== 1) throw new Error("console: the note under the decision records describes one recorded group");
+  const [g] = touched;
+  const allowedBy = firstRule({
+    net: { verified_bot: null }, ua: { is_browser: true, browser_age_years: 2 }, risk: { score: g.risk },
+    signals: { any_input: !g.risk_lines.includes("signals.no_input_after_30_requests") }, ai: { attack: null, confidence: null },
+    request: { path_class: c.path_class, cost: costOf[c.path_class] }, session: { credits: g.credits_left },
+  });
+  if (allowedBy.then !== "allow") throw new Error(`console: the case's sessions match ${allowedBy.id}, so their decisions belong in the list`);
+  const directive = directiveFrom();
+  if (!directive || directive.at !== Date.parse(c.opened_at)) throw new Error("console: the case does not open at the end of the second window that agrees");
+  const unlisted = { case_id: c.id, sessions: hotSessions, path_class: c.path_class, risk: g.risk, credits_left: g.credits_left, cost: costOf[c.path_class], rule_id: allowedBy.id, from: directive.at };
   // The drafted change's simulation, as its replay computed it, in the shape the other sites use.
   const simulation = { draft: R.change.id, current_version: POLICY_VERSION, ...R.change.simulation };
   const instances = Array.from({ length: 3 }, (_, k) => ({ id: `inst_${hex(r, 6)}`, framework: ["Express", "Express", "Next.js"][k], last_sync: hhmmss(WINDOW_END - 4_000 - k * 9_000), policy_version: POLICY_VERSION }));
   const data = {
     recorded: true, site: { ...site0, attack: { kind: R.answers.at(-1).intent, path_class: c.path_class, network_class: c.network_class } },
     hours, requests: sum((x) => x.requests), pricedRequests, sessionsActive, sessionsNew, signedIn, botSessions: hotSessions, hot: { sessions: hotSessions, units: hotUnits },
-    tiers, signals, cohorts: [], cohortRows, decisions, simulation, instances,
+    tiers, signals, cohorts: [], cohortRows, decisions, unlisted, directive, simulation, instances,
     spendTotal: sum((x) => SPEND_CLASSES.reduce((s, k) => s + x.spend[k], 0)),
   };
   data.agent = recordedThread(data, r);
@@ -778,16 +808,16 @@ function recordedSite(site0) {
 
 // Decision records of the recorded site, newest first: sample rows, each built as what a request
 // showed (the fields the rules read) and then stamped with the first rule of the file in force that
-// matches it, and with what that rule does. The newest rows are sign-in requests of the case's
-// cohort, made after the decision model's first answer for it: the log-mode rule matches them.
+// matches it, and with what that rule does. No row shows ai.* fields: no directive is in force
+// before the window ends, so the rule that reads them (ai-escalation, mode: log) matches none.
 const UAS = [
   { ua: "python-requests/2.32", is_browser: false, browser_age_years: null }, { ua: "Go-http-client/2.0", is_browser: false, browser_age_years: null },
   { ua: "curl/8.7", is_browser: false, browser_age_years: null }, { ua: "Chrome 96 (5 years old)", is_browser: true, browser_age_years: 5 },
 ];
 // Browsers released two years before the sample's days.
 const BROWSERS = ["Chrome 131", "Chrome 130", "Firefox 132", "Safari 18"];
-function recordedDecisions(touched, r) {
-  const R = RECORDED, c = R.case;
+function recordedDecisions(r) {
+  const R = RECORDED;
   const costOf = Object.fromEntries(PATH_CLASSES.map((p) => [p.name, p.cost]));
   const line = (key) => {
     const l = R.policy.risk_score.find((x) => x.when === key);
@@ -795,24 +825,20 @@ function recordedDecisions(touched, r) {
     return { when: l.when, add: l.add };
   };
   const NO_INPUT = "signals.no_input_after_30_requests", FLAG = "signals.automation_flag", POW = "signals.pow_ms_implausible", MINT = "net.mint_pressure";
-  const answerAt = (t) => R.answers.filter((a) => Date.parse(a.window_to) <= t).at(-1) ?? null;
-  const firstAnswer = Date.parse(R.answers[0].window_to);
+  const directive = directiveFrom();
+  if (directive && directive.at < WINDOW_END) throw new Error("console: a directive is in force inside the counters' window, and the sample decisions carry none");
   const out = [];
   let t = WINDOW_END - 9_000;
   for (let k = 0; k < 28; k++) {
-    const inCase = k < 7;
-    if (k === 7) t = Math.min(t, firstAnswer) - 45_000;
-    t -= 1000 * Math.round(inCase ? 16 + r() * 22 : 60 + r() * 2_400);
+    t -= 1000 * Math.round(60 + r() * 2_400);
     const x = r();
-    const kind = inCase ? "case" : x < 0.2 ? "not_a_browser" : x < 0.36 ? "risk" : x < 0.5 ? "throttle" : "budget";
-    const path_class = inCase ? c.path_class : pick(r, ["search", "search", "search", "search", "general", "general", "checkout", "login"]);
+    const kind = x < 0.2 ? "not_a_browser" : x < 0.36 ? "risk" : x < 0.5 ? "throttle" : "budget";
+    const path_class = pick(r, ["search", "search", "search", "search", "general", "general", "checkout", "login"]);
     const cost = costOf[path_class];
-    const network_class = inCase ? c.network_class : pick(r, ["consumer_broadband", "mobile", "hosting"]);
+    const network_class = pick(r, ["consumer_broadband", "mobile", "hosting"]);
     const client = kind === "not_a_browser" ? pick(r, UAS) : { ua: pick(r, BROWSERS), is_browser: true, browser_age_years: 2 };
-    const answer = inCase ? answerAt(t) : null;
     let keys, credits, next_tier = null;
-    if (kind === "case") { keys = touched[0].risk_lines; credits = touched[0].credits_left + Math.floor(r() * 100); }
-    else if (kind === "not_a_browser") { keys = []; credits = R.policy.provisional; }
+    if (kind === "not_a_browser") { keys = []; credits = R.policy.provisional; }
     else if (kind === "risk") { keys = pick(r, [[NO_INPUT, FLAG], [NO_INPUT, MINT, POW], [NO_INPUT, FLAG, MINT], [NO_INPUT, FLAG, POW]]); credits = cost + Math.round(40 + r() * 200); }
     else {
       keys = pick(r, [[], [], [POW], [MINT], [NO_INPUT], [NO_INPUT, POW], [MINT, POW], [NO_INPUT, MINT]]);
@@ -821,11 +847,11 @@ function recordedDecisions(touched, r) {
     }
     const risk_parts = keys.map(line);
     const risk_score = Math.min(10, risk_parts.reduce((s, p) => s + p.add, 0));
-    // What the rules read. No directive covers a session outside the case's cohort: its ai.* fields are unset.
+    // What the rules read. No directive is in force yet: the ai.* fields are unset.
     const facts = {
       net: { verified_bot: null }, ua: { is_browser: client.is_browser, browser_age_years: client.browser_age_years },
       risk: { score: risk_score }, signals: { any_input: !keys.includes(NO_INPUT) && kind !== "not_a_browser" },
-      ai: { attack: answer ? answer.attack : null, confidence: answer ? answer.confidence : null },
+      ai: { attack: null, confidence: null },
       request: { path_class, cost }, session: { credits },
     };
     const rule = firstRule(facts);
@@ -836,16 +862,12 @@ function recordedDecisions(touched, r) {
       : tier ? { action: "challenge", tier, outcome: pick(r, ["failed", "abandoned", "pending"]) } : null;
     if (!does) throw new Error(`console: a sample decision matched ${rule.id}, which this preview does not list`);
     const rec = {
-      ts: iso(t), t, ref: refOf(r), sid_hash: hex(r, 12), uid_hash: !inCase && path_class === "login" && r() < 0.3 ? hex(r, 12) : null, ...does, rule_id: rule.id,
+      ts: iso(t), t, ref: refOf(r), sid_hash: hex(r, 12), uid_hash: path_class === "login" && r() < 0.3 ? hex(r, 12) : null, ...does, rule_id: rule.id,
       policy_version: versionAt(t), risk_score, risk_parts, credits, cost, path_class, path: pick(r, PATHS[path_class]),
-      ai_answer_id: answer?.answer_id ?? null, directive_id: answer ? `d_01JD${ulid(r)}` : null, ua: client.ua, network_class, facts,
+      ai_answer_id: null, directive_id: null, ua: client.ua, network_class, facts,
     };
-    if (answer) {
-      rec.case_id = c.id;
-      rec.why = `Rule ${rule.id} matched: the decision model's answer ${answer.answer_id} for ${R.cohorts[c.cohort]} on ${path_class} reads ${answer.intent.replace(/_/g, " ")}, attack ${answer.attack.toFixed(2)}. The rule runs with mode: log, so the match was logged and the request to ${rec.path} was served: the session had ${credits} credits and the request costs ${cost}.`;
-    }
     rec.timeline = Array.from({ length: 5 }, (_, m) => {
-      const reqs = inCase ? 1 + Math.floor(r() * 3) : Math.max(1, Math.round((6 + r() * 16) / Math.sqrt(Math.max(1, cost))));
+      const reqs = Math.max(1, Math.round((6 + r() * 16) / Math.sqrt(Math.max(1, cost))));
       return { minute: hhmm(t - (4 - m) * 60_000), requests: reqs, spend: reqs * Math.max(1, cost) };
     });
     out.push(rec);
@@ -866,6 +888,7 @@ function recordedThread(D, r) {
   const last = R.detect_windows.at(-1), answer = R.answers.at(-1);
   const base = R.baseline.human_check;
   const cohort = R.cohorts[c.cohort];
+  const matches = R.rule_matches["ai-escalation"];
   const items = [
     {
       q: `Why was ${first.ref} challenged?`,
@@ -885,7 +908,7 @@ function recordedThread(D, r) {
     },
     {
       q: "Did the model flag anything?",
-      a: `Yes, one cohort: ${cohort} on ${c.path_class}, ${(last.cohort.cost_spent / last.cohort.cost_baseline).toFixed(1)} times its baseline in the five minutes to ${hhmm(Date.parse(last.to))} UTC. The model answered intent ${answer.intent}, attack ${answer.attack.toFixed(2)}, action ${answer.action}. It runs in shadow mode: rule ai-escalation would act on that answer and is staged with mode: log, so its ${fmt(R.rule_matches["ai-escalation"].sessions)} matching sessions were logged, not challenged. ${c.id} is open on this cohort.`,
+      a: `Yes, one cohort: ${cohort} on ${c.path_class}, ${(last.cohort.cost_spent / last.cohort.cost_baseline).toFixed(1)} times its baseline in the five minutes to ${hhmm(Date.parse(last.to))} UTC. The model answered intent ${answer.intent}, attack ${answer.attack.toFixed(2)}, action ${answer.action}. It runs in shadow mode: rule ai-escalation would act on that answer and is staged with mode: log. Replayed on these 24 hours, the rule's condition holds for ${fmt(matches.sessions)} sessions, ${matches.signed_in ? `${fmt(matches.signed_in)} of them` : "none"} signed in. The two windows agreed at ${hhmm(D.directive.at)} UTC, where the 24 hours end, so no decision in them carries the answer. ${c.id} is open on this cohort.`,
       tool: `metric(name: "shadow_answers", window: "24h")`,
       cols: ["window to", "answer", "intent", "attack", "status"],
       rows: R.answers.map((a) => [hhmm(Date.parse(a.window_to)), `${a.answer_id} · cache ${a.cache}`, a.intent, a.attack.toFixed(2), "logged, not acted on"]),
@@ -965,6 +988,12 @@ function simulationRecorded() {
         <p class="sim-what">${esc(ch.summary)}</p>
         ${regionTable("Simulation of the drafted change", `<table><thead><tr><th scope="col">Sessions</th><th scope="col" class="num">Draft on v${POLICY_VERSION}</th></tr></thead><tbody>${row("Evaluated", fmt(s.sessions_evaluated))}${row("Would meet a challenge or throttle they did not meet", fmt(s.sessions_affected))}${row("Share of sessions", pct(s.affected_share))}${row("Signed-in among them", fmt(s.signed_in_affected))}</tbody></table>`)}
         <p class="sim-warn"><b>${fmt(s.signed_in_affected)}</b> signed-in sessions would newly be challenged. The draft is ${esc(ch.state.replace(/_/g, " "))}: nothing is published.</p>`;
+}
+
+// Decisions, under the list: why the newest case's sessions are not in it.
+function unlistedNote(u) {
+  return `
+      <p class="card-foot dec-note" data-unlisted>The ${fmt(u.sessions)} sessions ${caseLink(u.case_id)} is about are not in this list. Version ${POLICY_VERSION} allowed their ${esc(u.path_class)} requests: risk ${u.risk}, ${fmt(u.credits_left)} credits left, ${u.cost} units a request, so the first rule to match was <span class="mono">${esc(u.rule_id)}</span>. Rule <span class="mono">ai-escalation</span> reads the decision model's answer once two windows agree: from the sync after ${hhmm(u.from)} UTC, where these 24 hours end.</p>`;
 }
 
 // Decisions, in the detail: the rules of the file in force in order, down to the first that matches,

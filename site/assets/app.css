@@ -169,6 +169,8 @@ button.ref[aria-pressed="true"] { color: var(--ember-2); text-decoration-color: 
 .mini-tables { display: grid; gap: .6rem; }
 .mini-tables table { font-size: .76rem; }
 .mini-tables th, .mini-tables td { padding: .45rem .6rem; }
+/* A scorecard line (signals.no_input_after_30_requests) is one long word: where the card is narrow it breaks, after a dot or an underscore first, so the add column stays in view. */
+.mini-tables td.mono { overflow-wrap: anywhere; }
 .shadow-note { margin: .9rem 0 0; font: 400 .76rem/1.4 var(--f-mono); color: var(--bone-3); }
 .fields { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .8rem; }
 .fields summary { cursor: pointer; font: 500 .8rem/1.4 var(--f-mono); color: var(--bone-2); }
@@ -545,7 +547,7 @@ select:focus-visible, input[type=search]:focus-visible { outline-color: var(--bo
    Overview: what stands out (the windows that opened the newest case) and the recorded cohorts.
    Policy: the drafted change's simulation. Decisions: the rules read for one record. */
 .ov-lead { margin: -.2rem 0 1rem; max-width: 64rem; font-size: .95rem; line-height: 1.55; color: var(--bone); }
-.ov-lead a, .ov-hot .card-foot a, [data-cohorts] .card-foot a, .sim-sub a, .shadow-note a { color: var(--bone); text-underline-offset: 2px; }
+.ov-lead a, .ov-hot .card-foot a, [data-cohorts] .card-foot a, .sim-sub a, .dec-note a { color: var(--bone); text-underline-offset: 2px; }
 .ov-hot { border-color: rgb(250 123 106 / .32); }
 .grid-2 > .span-all { grid-column: 1 / -1; }
 @media (min-width: 761px) { .sig-row .signals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

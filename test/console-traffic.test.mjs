@@ -5,7 +5,8 @@
 //   - what stands out on Overview is what the inbox explains: the two windows that opened
 //     CASE-0217; nothing attack-shaped sits in the window without a case;
 //   - every sample decision carries the first rule of the policy file in force that matches what
-//     the row shows, and the newest rows tie to CASE-0217 by the decision model's answer;
+//     the row shows; no row shows a rule that reads ai.* matching before the sync after the second
+//     window that agrees on the answer it names, which for CASE-0217 is where the 24 hours end;
 //   - the Policy view simulates the change that case drafted; the Warden's answers, Settings and
 //     the sidebar agree; what the recording does not fix is sample data in proportion;
 //   - no page of the built site still cites a figure the console showed before.
@@ -21,7 +22,7 @@ import { parseYaml } from "../scripts/yaml.mjs";
 import { fillRecorded, recordedFacts, sources, story } from "../scripts/console.mjs";
 import { recordedSources } from "../scripts/console-recorded.mjs";
 import { replayCase } from "../site/assets/caseloop.mjs";
-import { PATH_CLASSES, POLICY_VERSION, RECORDED, SITES, WINDOW_END, WINDOW_LABEL, WINDOW_START, decisionDetail, firstRule, fmt, holds, pct, siteData } from "../site/assets/dashboard-data.mjs";
+import { PATH_CLASSES, POLICY_VERSION, RECORDED, SITES, WINDOW_END, WINDOW_LABEL, WINDOW_START, decisionDetail, directiveFrom, firstRule, fmt, holds, pct, readsModel, siteData, viewDecisions } from "../site/assets/dashboard-data.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist");
@@ -215,7 +216,7 @@ test("every sample decision carries the first rule of the file in force that mat
     if (d.risk_score >= 5) assert.equal(d.rule_id, d.facts.ua.is_browser && d.facts.ua.browser_age_years <= 3 ? "risk-5" : "not-a-browser", `${d.ref}: risk ${d.risk_score}`);
     seen.add(d.rule_id);
   }
-  assert.deepEqual([...seen].sort(), ["ai-escalation", "not-a-browser", "over-budget", "risk-5"], "every listed rule of the file has a row");
+  assert.deepEqual([...seen].sort(), ["not-a-browser", "over-budget", "risk-5"], "every rule that can match inside the window has a row");
   assert.ok(D.decisions.some((d) => d.action === "throttle"));
   for (let k = 1; k < D.decisions.length; k++) assert.ok(D.decisions[k].t < D.decisions[k - 1].t, "newest first");
   for (const d of D.decisions) assert.match(d.ts, /^2026-11-1[89]T\d\d:\d\d:\d\dZ$/);
@@ -228,6 +229,7 @@ test("every sample decision carries the first rule of the file in force that mat
   ]);
   const budget = D.decisions.find((d) => d.rule_id === "over-budget");
   assert.deepEqual(trace(budget).map((x) => x[1]), ["verified-bots no", "not-a-browser no", "risk-5 no", "ai-escalation mode: log no", "over-budget match"]);
+  assert.equal(trace(budget)[3][2], `ai.attack unset ai.confidence unset request.path_class ${budget.path_class}`, "the rule that reads the model's answer found none");
   assert.equal(trace(budget).at(-1)[2], `session.credits ${budget.credits} request.cost ${budget.cost}`);
   // A condition or a field the preview cannot read stops the build.
   assert.throws(() => holds("request.path matches '/x'", risky.facts), /console: a rule condition this preview cannot read/);
@@ -236,34 +238,72 @@ test("every sample decision carries the first rule of the file in force that mat
   assert.doesNotMatch(decisionDetail(siteData("site_news").decisions[0]), /rule-trace/);
 });
 
-test("the newest decisions tie to CASE-0217: its cohort, its path class and the model's answer", () => {
-  const tied = D.decisions.filter((d) => d.case_id);
-  assert.equal(tied.length, 7);
-  assert.deepEqual(D.decisions.slice(0, tied.length), tied, "they are the newest rows");
-  const answer = REC.model.decision_model[0];
+test("no decision shows a rule that reads ai.* matching before two windows agree on the answer it names", () => {
+  // Two windows must agree: the answer is a directive from the sync after the second of them.
+  const answers = REC.model.decision_model.map((x) => ({ window_to: x.window_to, answer_id: x.answer_id, intent: x.answers.intent.choice, action: x.answers.action.choice }));
+  const second = REC.recorded.detect_windows[1];
+  assert.deepEqual(directiveFrom(), { at: Date.parse(second.to), answer_id: answers[1].answer_id });
+  assert.deepEqual(directiveFrom(answers), directiveFrom(), "the module's facts and the recording give the same");
+  assert.equal(directiveFrom().at, Date.parse(R0217.case.opened_at), "the case opens when the second window closes");
+  assert.equal(directiveFrom().at, WINDOW_END, "and that is where the counters' 24 hours end");
+  assert.equal(directiveFrom(answers.slice(0, 1)), null, "one window is not enough");
+  assert.equal(directiveFrom([answers[0], { ...answers[1], intent: "normal" }]), null, "nor two that disagree");
+  assert.equal(directiveFrom([answers[0], { ...answers[1], window_to: "2026-11-19T03:20:00Z" }]), null, "nor two that are not consecutive");
+  assert.deepEqual(directiveFrom([answers[0], { ...answers[1], intent: "normal" }, { ...answers[1], window_to: "2026-11-19T03:15:00Z", intent: "normal" }]), { at: Date.parse("2026-11-19T03:15:00Z"), answer_id: answers[1].answer_id });
+  const aiRules = POLICY.rules.filter(readsModel).map((r) => r.id);
+  assert.deepEqual(aiRules, ["ai-escalation"]);
+
+  // Every site: a row whose rule reads ai.* names an answer, and is dated at or after the end of
+  // the second window that agreed on it. A row whose rule does not read ai.* names none.
+  let read = 0;
+  for (const site of SITES) {
+    const S = siteData(site.id);
+    // The recorded site's answer has its two windows. A seeded site's answer is for the cohort of
+    // its attack, whose first two five-minute windows end ten minutes after the attack's first hour starts.
+    const from = site.recorded ? directiveFrom() : { at: S.hours.find((h) => h.attacking).t + 2 * 300_000, answer_id: S.cohorts[0].answer.answer_id };
+    for (const d of S.decisions) {
+      if (!aiRules.includes(d.rule_id)) { assert.deepEqual([d.ai_answer_id, d.directive_id], [null, null], `${site.id} ${d.ref}: no directive on a rule that reads none`); continue; }
+      read++;
+      assert.equal(d.ai_answer_id, from.answer_id, `${site.id} ${d.ref}: the answer it names`);
+      assert.ok(d.t >= from.at, `${site.id} ${d.ref}: ${d.ts} is before the second agreeing window ended`);
+    }
+  }
+  assert.ok(read >= 5, "the seeded sites hold such rows, so the check reads something");
+
+  // The first site: every row is inside the window, so none carries the answer, a directive or the rule.
+  for (const d of D.decisions) {
+    assert.ok(d.t >= WINDOW_START && d.t < directiveFrom().at, `${d.ref}: decided inside the 24 hours`);
+    assert.deepEqual([d.ai_answer_id, d.directive_id, d.facts.ai.attack, d.facts.ai.confidence, d.case_id], [null, null, null, null, undefined], d.ref);
+    assert.notEqual(d.action, "log", `${d.ref}: no log-mode match`);
+    assert.doesNotMatch(decisionDetail(d), /shadow-note|Model answer|a_01JD/, `${d.ref}: its detail names no model answer`);
+  }
+  const dec = view("decisions");
+  assert.doesNotMatch(dec, /a_01JD|d_01JD|badge-log|shadow mode/, "the Decisions view of the page names no answer and no directive");
+  assert.doesNotMatch(page.split("<!-- dash:decisions -->")[1].split("<!-- /dash:decisions -->")[0], /<td class="mono">ai-escalation<\/td>/);
+
+  // What it said before is gone, from the page and from the module.
+  const gone = ["matching sessions were logged, not challenged", "The same answer opened", "so the match was logged and the request", "Rule ai-escalation matched: the decision model", "BR-ZHYKS7", "BR-U55Q77", "d_01JD17X31VXAKC"];
+  for (const s of gone) {
+    assert.ok(!page.includes(s) && !text(page).includes(s), `the page: ${s}`);
+    assert.ok(!src("site/assets/dashboard-data.mjs").includes(s), `the module: ${s}`);
+    for (const x of [...D.agent.items, ...D.agent.more]) assert.ok(!x.a.includes(s), `${x.q}: ${s}`);
+  }
+
+  // The case's own sessions are not in the list, and the view says why: the rules allowed them.
   const group = T.groups.find((g) => inCohort(g) && g.risk_lines.length);
-  for (const d of tied) {
-    assert.deepEqual([d.case_id, d.rule_id, d.action, d.path_class, d.network_class, d.ai_answer_id], ["CASE-0217", "ai-escalation", "log", CASE.path_class, "consumer_broadband", answer.answer_id], d.ref);
-    assert.ok(d.t >= Date.parse(answer.window_to) && d.t < WINDOW_END, `${d.ref}: decided after the model's first answer for the cohort`);
-    assert.deepEqual([d.facts.ai.attack, d.facts.ai.confidence], [answer.answers.attack.noul, answer.answers.attack.confidence]);
-    assert.deepEqual(d.risk_parts.map((p) => p.when), group.risk_lines, `${d.ref}: the risk lines of the recorded group`);
-    assert.ok(d.credits >= group.credits_left && d.credits >= d.cost, `${d.ref}: not over budget, as the Warden's sample found`);
-    assert.equal(d.uid_hash, null, `${d.ref}: no login ID, as the recording says of these sessions`);
-    assert.match(d.directive_id, /^d_01JD/);
-    const html = decisionDetail(d);
-    assert.match(html, new RegExp(`Model answer <span class="mono">${answer.answer_id}</span>: logged, not acted on \\(shadow mode\\)\\. The same answer opened <a href="#case-0217">CASE-0217</a>\\.`));
-    assert.ok(text(html).includes(`Rule ai-escalation matched: the decision model's answer ${answer.answer_id} for new sessions on consumer broadband networks on login reads credential stuffing, attack 0.97. The rule runs with mode: log, so the match was logged and the request to ${d.path} was served`));
-  }
-  for (const d of D.decisions.filter((x) => !x.case_id)) {
-    assert.deepEqual([d.ai_answer_id, d.directive_id, d.facts.ai.attack], [null, null, null], `${d.ref}: no directive covers it`);
-    assert.ok(d.t < Date.parse(answer.window_to), `${d.ref}: decided before the model's answer`);
-  }
-  // The case file names the same answer and the same sessions.
-  assert.ok(text(view("cases")).includes(`answer ${answer.answer_id}`));
-  assert.equal(T.rule_matches["ai-escalation"].sessions, sessionsOf((g) => g === group), "the rule's log-mode matches are that group's sessions");
-  // The page opens the Decisions view on the newest of them.
-  assert.match(view("decisions"), new RegExp(`<tr data-row="${tied[0].ref}"[^>]* class="on">`));
-  assert.match(view("decisions"), /<ol class="rule-trace"[\s\S]*?ai-escalation[\s\S]*?match/);
+  assert.equal(T.rule_matches["ai-escalation"].sessions, sessionsOf((g) => g === group), "the rule's replayed matches are that group's sessions");
+  const facts = { net: { verified_bot: null }, ua: { is_browser: true, browser_age_years: 2 }, risk: { score: group.risk }, signals: { any_input: false }, ai: { attack: null, confidence: null }, request: { path_class: CASE.path_class, cost: price[CASE.path_class] }, session: { credits: group.credits_left } };
+  assert.deepEqual([byHand(facts), firstRule(facts).then], ["default", "allow"], "with no answer to read, the first rule that matches the group allows it");
+  const live = { ...facts, ai: { attack: REC.model.decision_model[1].answers.attack.noul, confidence: REC.model.decision_model[1].answers.attack.confidence } };
+  assert.equal(byHand(live), "ai-escalation", "and with the agreed answer the staged rule matches it: the replay count");
+  assert.equal(group.risk, group.risk_lines.reduce((s, k) => s + POLICY.risk_score.find((l) => l.when === k).add, 0));
+  const note = dec.match(/<p class="card-foot dec-note" data-unlisted>[\s\S]*?<\/p>/)[0];
+  assert.equal(text(note).replace(/ \./g, "."), `The ${group.sessions} sessions CASE-0217 is about are not in this list. Version ${POLICY_VERSION} allowed their login requests: risk ${group.risk}, ${group.credits_left} credits left, ${price.login} units a request, so the first rule to match was default. Rule ai-escalation reads the decision model's answer once two windows agree: from the sync after ${second.to.slice(11, 16)} UTC, where these 24 hours end.`);
+  assert.match(note, /<a href="#case-0217">CASE-0217<\/a>/);
+  assert.doesNotMatch(viewDecisions(siteData("site_news")), /data-unlisted/, "a seeded site has no such note");
+  // The case file names the answer; the page opens the Decisions view on its newest row.
+  assert.ok(text(view("cases")).includes(`answer ${answers[0].answer_id}`));
+  assert.match(dec, new RegExp(`<tr data-row="${D.decisions[0].ref}"[^>]* class="on">`));
 });
 
 test("the Warden's answers, Settings and the sidebar agree with those figures", () => {
@@ -275,7 +315,8 @@ test("the Warden's answers, Settings and the sidebar agree with those figures", 
   assert.equal(rates.a, `Proof-of-work passed ${pct(t.powPassed / t.powIssued)} of ${fmt(t.powIssued)} issued. Human checks passed ${pct(t.humanPassed / t.humanIssued)} of ${fmt(t.humanIssued)}, level with the baseline of 94% that the harm test of CASE-0217 compares against.`);
   assert.deepEqual(R0217.change.tests.find((x) => x.kind === "harm").expr, "human_check.pass_rate < baseline - 2pt", "that harm test is the case's");
   const w = REC.recorded.detect_windows.at(-1), a = REC.model.decision_model.at(-1).answers;
-  assert.equal(flagged.a, `Yes, one cohort: new sessions on consumer broadband networks on login, ${(w.cohort.cost_spent / w.cohort.cost_baseline).toFixed(1)} times its baseline in the five minutes to 03:10 UTC. The model answered intent ${a.intent.choice}, attack ${a.attack.noul.toFixed(2)}, action ${a.action.choice}. It runs in shadow mode: rule ai-escalation would act on that answer and is staged with mode: log, so its ${T.rule_matches["ai-escalation"].sessions} matching sessions were logged, not challenged. CASE-0217 is open on this cohort.`);
+  assert.equal(flagged.a, `Yes, one cohort: new sessions on consumer broadband networks on login, ${(w.cohort.cost_spent / w.cohort.cost_baseline).toFixed(1)} times its baseline in the five minutes to 03:10 UTC. The model answered intent ${a.intent.choice}, attack ${a.attack.noul.toFixed(2)}, action ${a.action.choice}. It runs in shadow mode: rule ai-escalation would act on that answer and is staged with mode: log. Replayed on these 24 hours, the rule's condition holds for ${T.rule_matches["ai-escalation"].sessions} sessions, none signed in. The two windows agreed at ${w.to.slice(11, 16)} UTC, where the 24 hours end, so no decision in them carries the answer. CASE-0217 is open on this cohort.`);
+  assert.equal(T.rule_matches["ai-escalation"].signed_in, 0);
   assert.deepEqual(flagged.rows.map((r) => [r[0], r[1].split(" ")[0], r[2], r[3]]), REC.model.decision_model.map((x) => [x.window_to.slice(11, 16), x.answer_id, x.answers.intent.choice, x.answers.attack.noul.toFixed(2)]));
   const total = PRICED.reduce((s, p) => s + units(p.name), 0);
   const login = units("login");
@@ -313,7 +354,7 @@ test("what the recording does not fix is sample data in proportion to its sessio
   }
   assert.equal(D.signals.find((s) => s.key === "no_input_after_30_requests").n >= R0217.change.simulation.sessions_affected, true);
   // The same on every load.
-  assert.deepEqual([D.requests, t.powIssued, t.humanIssued, t.throttled + t.blocked, D.decisions[0].ref], [2026814, 19694, 1140, 169, "BR-ZHYKS7"]);
+  assert.deepEqual([D.requests, t.powIssued, t.humanIssued, t.throttled + t.blocked, D.decisions[0].ref], [2026814, 19694, 1140, 169, "BR-KS730J"]);
   // Every sample surface still carries its tag.
   for (const name of ["overview", "decisions", "policy"]) assert.match(view(name), /Sample data|sample data/, name);
   for (const fig of view("overview").match(/<figure[\s\S]*?<\/figure>/g)) assert.match(fig, /<span class="sample">Sample data<\/span>/);
@@ -352,7 +393,7 @@ test("the sample-figure ledger lists what changed and what it supersedes", () =>
   const t = D.tiers;
   for (const n of [T.sessions, D.signedIn, D.pricedRequests, D.requests, D.requests - D.pricedRequests, D.spendTotal, t.powIssued + t.humanIssued, t.humanIssued, t.powIssued, t.powPassed, t.humanPassed, t.provisional, t.throttled + t.blocked, t.throttled, t.blocked,
     ...PRICED.map((p) => units(p.name)), ...PRICED.map((p) => units(p.name) / p.cost), ...D.signals.map((s) => s.n), D.hot.units, D.hot.sessions, ...REC.recorded.detect_windows.map((w) => w.cohort.cost_spent)]) assert.ok(block.includes(fmt(n)), `the block lists ${fmt(n)}`);
-  for (const s of [WINDOW_LABEL, "BR-ZHYKS7", "a_01JDEQ", "chg_0217_1", "site_123", ...D.instances.map((i) => i.id), "supersedes", "55,342", "BR-L4F4P6", "site_tickets", "site_news"]) assert.ok(block.includes(s), s);
+  for (const s of [WINDOW_LABEL, D.decisions[0].ref, "a_01JDEQ", "chg_0217_1", "site_123", ...D.instances.map((i) => i.id), "supersedes", "55,342", "BR-L4F4P6", "site_tickets", "site_news"]) assert.ok(block.includes(s), s);
   // The earlier blocks are as they were: this one only adds.
   assert.ok(ledger.includes("| `/dashboard/` | 55,342 sessions, 2,753,892 requests, 11,742 challenges, 1,457 throttled or blocked, the 28 decision records (BR-L4F4P6 first) and every other counter |"));
 });
@@ -420,31 +461,42 @@ test("in a browser: Overview leads with what stands out, fits, and its case link
   }
 });
 
-test("in a browser: a decision shows the rules read down to its match, and the case's rows open the case", { skip }, async () => {
-  const risky = D.decisions.find((d) => d.rule_id === "risk-5");
+test("in a browser: a decision shows the rules read down to its match, its scorecard fits a phone, and the note opens the case", { skip }, async () => {
+  const risky = D.decisions.find((d) => d.rule_id === "risk-5" && d.risk_parts.some((p) => p.when === "signals.no_input_after_30_requests"));
+  const blocks = D.decisions.filter((d) => d.action === "block").length;
   for (const [w, h, phone] of SIZES) {
     const { ctx, p, errors } = await open(w, h, phone, "/dashboard/#decisions");
     assert.equal(await p.locator("#decisions tr[data-row]").count(), 28);
     assert.equal(await p.locator("#decisions .detail h3").textContent(), D.decisions[0].ref);
-    assert.deepEqual(await p.locator("#decisions .rule-trace li.on .rt-h").allTextContents(), ["ai-escalationmode: logmatch"]);
+    assert.deepEqual(await p.locator("#decisions .rule-trace li.on .rt-h").allTextContents(), [`${D.decisions[0].rule_id}match`]);
+    assert.equal(await p.locator("#decisions .shadow-note").count(), 0);
     await p.locator(`#decisions button[data-ref="${risky.ref}"]`).click();
     assert.equal(await p.locator("#decisions .detail h3").textContent(), risky.ref);
     assert.deepEqual(await p.locator("#decisions .rule-trace li .rt-h").allTextContents(), ["verified-botsno", "not-a-browserno", "risk-5match"]);
     assert.equal(await sideways(p), w, `${w}px: no sideways scroll`);
     assert.ok(await p.evaluate(() => document.querySelector("#decisions .rule-trace").getBoundingClientRect().right <= innerWidth), `${w}px: the reading fits its card`);
+    // The scorecard and the timeline fit their boxes: the add column of the longest line is in view.
+    const tables = await p.evaluate(() => [...document.querySelectorAll("#decisions .mini-tables .tablewrap")].map((x) => {
+      const last = x.querySelector("tbody tr td:last-child").getBoundingClientRect(), box = x.getBoundingClientRect();
+      return [x.scrollWidth <= x.clientWidth, last.right <= box.right + 0.5 && last.left >= box.left, x.textContent.includes("signals.no_input_after_30_requests")];
+    }));
+    assert.deepEqual(tables, [[true, true, true], [true, true, false]], `${w}px: neither small table scrolls sideways`);
     // The filter still works on the new rows.
+    await p.selectOption("#decisions [data-filter]", "block");
+    assert.equal(await p.locator("#decisions tr[data-row]:not([hidden])").count(), blocks);
+    assert.equal(await p.locator("#decisions [data-count]").textContent(), `${blocks} of 28 records · sample data · allow decisions are not listed`);
     await p.selectOption("#decisions [data-filter]", "log");
-    assert.equal(await p.locator("#decisions tr[data-row]:not([hidden])").count(), 7);
-    assert.equal(await p.locator("#decisions [data-count]").textContent(), "7 of 28 records · sample data · allow decisions are not listed");
-    await p.locator(`#decisions button[data-ref="${D.decisions[0].ref}"]`).click();
-    await p.locator("#decisions .shadow-note a").click();
+    assert.equal(await p.locator("#decisions [data-count]").textContent(), "0 of 28 records · sample data · allow decisions are not listed");
+    assert.equal(await p.locator("#decisions [data-unlisted]").isVisible(), true, `${w}px: the note stays under the list`);
+    await p.locator("#decisions [data-unlisted] a").click();
     await p.waitForFunction(() => document.querySelector(".view.on")?.id === "cases");
     assert.equal(await p.evaluate(() => document.querySelector(".ci-file.on")?.dataset.caseFile), "CASE-0217");
-    // A seeded site's records show no reading.
+    // A seeded site's records show no reading and no note.
     await p.evaluate(() => { location.hash = "decisions"; });
     await p.waitForFunction(() => document.querySelector(".view.on")?.id === "decisions");
     await p.selectOption("[data-site]", "site_tickets");
     assert.equal(await p.locator("#decisions .rule-trace").count(), 0);
+    assert.equal(await p.locator("#decisions [data-unlisted]").count(), 0);
     assert.deepEqual(errors, [], `${w}px: no console error`);
     await ctx.close();
   }
@@ -454,7 +506,8 @@ test("in a browser: with JavaScript off the first site's counters read complete"
   const { ctx, p } = await open(390, 844, true, "/dashboard/", { javaScriptEnabled: false });
   assert.equal(await p.locator("#overview [data-standout]").isVisible(), true);
   assert.equal(await p.locator("#overview [data-cohorts] tbody tr").count(), 5);
-  assert.equal(await p.locator("#decisions .rule-trace li").count(), 4);
+  assert.equal(await p.locator("#decisions .rule-trace li").count(), POLICY.rules.findIndex((r) => r.id === D.decisions[0].rule_id) + 1);
+  assert.equal(await p.locator("#decisions [data-unlisted]").count(), 1);
   assert.match(await p.locator("[data-policy-sim]").textContent(), /Simulation · chg_0217_1/);
   assert.equal(await sideways(p), 390);
   await ctx.close();
