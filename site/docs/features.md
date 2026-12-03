@@ -1,8 +1,8 @@
 ---
 title: Features
 nav: Features
-group: Concepts
-order: 6
+group: User guide
+order: 21
 description: What BotRampart does, by job: detection, sessions and tiers, budgets, policy, the five-minute loop, explanations, the console, privacy controls and editions.
 lede: See what BotRampart does for you, grouped by the job it does. Each feature links to the reference that defines it.
 ---

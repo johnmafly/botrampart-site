@@ -2,7 +2,7 @@
 title: Changelog
 nav: Changelog
 group: More
-order: 17
+order: 61
 description: Dated changes to BotRampart's site, user guide and OpenAPI spec, each linked to the pull request that made it.
 lede: Every change to this site, the guide and the spec, newest first. Each entry links to the merged pull request, where the diff and its checks are.
 ---
@@ -24,7 +24,7 @@ The current spec is [spec/openapi.yaml](/spec/openapi.yaml); the [API reference]
 - **A docs home you can start from.** The first command and a prompt for your coding agent open the page, followed by cards by goal ([docs home](/docs/)).
 - **A quickstart that runs today.** Four numbered steps from a clone to a session you charge yourself, each with its expected output, and no install command ([Quickstart, 5 min](/docs/getting-started/)).
 - **One page template.** Pages open with what you get and close with next steps. The repeated "When to use" sections are gone; an old link to one opens the top of its page.
-- **Docs for AI agents.** `llms.txt` and `llms-full.txt` are served under `/docs/` as well as the root, `llms.txt` opens with how an agent should use the docs, and every page sends a `Link` header that names its Markdown ([Docs for AI agents](/docs/agents/)).
+- **Docs for AI agents.** `llms.txt` and `llms-full.txt` are served under `/docs/` as well as the root, `llms.txt` opens with how an agent should use the docs, and every page sends a `Link` header that names its Markdown ([Docs for coding agents](/docs/coding-agents/)).
 - **Autoinstall.** Express is renamed Autoinstall, so nobody reads it as Express.js. `/docs/express/` redirects to [/docs/autoinstall/](/docs/autoinstall/) with its anchors.
 - **Dark by default.** The docs are dark unless you switch, like the rest of the site, and the header sits where it does on every other page.
 

@@ -1,8 +1,8 @@
 ---
 title: Security model
 nav: Security model
-group: Operate
-order: 12
+group: User guide
+order: 24
 description: BotRampart's security model: trust boundaries, the signed session token, credentials, data kept and never collected, model guardrails and remaining threats.
 lede: Give your security review what it asks for: what BotRampart trusts, what it signs, what it keeps, and which threats remain after every control is in place.
 ---

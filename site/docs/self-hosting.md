@@ -1,8 +1,8 @@
 ---
 title: Self-hosting and operations
 nav: Self-hosting and operations
-group: Operate
-order: 11
+group: User guide
+order: 23
 description: Run BotRampart yourself: where Core runs, sizing and cost, the lake, rolling out from observe to enforce, key rotation, monitoring and failure behaviour.
 lede: Run every part of BotRampart on your own infrastructure, free under the Community edition. This is the operator's view: what to run, what it costs, and how to change it safely.
 ---

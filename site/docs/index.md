@@ -24,7 +24,7 @@ cd botrampart-site && npm test
 - [Look up a route or schema](/docs/api/): Every operation, generated from the OpenAPI spec on each build.
 - [Write and test a policy](/docs/policy/): Path costs, budgets and rules, replayed against real traffic before you publish.
 - [Run it in production](/docs/self-hosting/): Where Core runs, what it costs and how to roll out safely.
-- [Point an agent at the docs](/docs/agents/): One index, the whole guide in one file, and Markdown for every page.
+- [Point a coding agent at the docs](/docs/coding-agents/): One index, the whole guide in one file, and Markdown for every page.
 
 ## What BotRampart is {#what}
 
@@ -34,10 +34,10 @@ BotRampart keeps scrapers, headless browsers and AI agents from draining your si
 
 | Section | Pages |
 | --- | --- |
-| Get started | [Quickstart, 5 min](/docs/getting-started/), [Autoinstall](/docs/autoinstall/), [Docs for AI agents](/docs/agents/) |
-| Concepts | [Overview and concepts](/docs/overview/), [Design and architecture](/docs/architecture/), [Inside BotRampart](/docs/inside/), [Features](/docs/features/) |
-| Integrate | [Choose how to integrate](/docs/choose/), [Wire it in](/docs/wire/), [Integrations](/docs/integrations/), [Configuration](/docs/configuration/) |
-| Operate | [Self-hosting and operations](/docs/self-hosting/), [Security model](/docs/security/) |
+| Get started | [Quickstart, 5 min](/docs/getting-started/), [Autoinstall](/docs/autoinstall/), [Docs for coding agents](/docs/coding-agents/) |
+| User guide | [Overview and concepts](/docs/overview/), [Features](/docs/features/), [Self-hosting and operations](/docs/self-hosting/), [Security model](/docs/security/) |
+| Developer guide | [Choose how to integrate](/docs/choose/), [Wire it in](/docs/wire/), [Integrations](/docs/integrations/), [Configuration](/docs/configuration/) |
+| Architecture | [Architecture design](/docs/architecture/), [Inside BotRampart](/docs/inside/) |
 | Reference | [API reference](/docs/api/), [SDK reference](/docs/sdk/), [Policy and cohort reference](/docs/policy/) |
 | More | [FAQ](/docs/faq/), [Changelog](/docs/changelog/) |
 
@@ -48,7 +48,7 @@ BotRampart keeps scrapers, headless browsers and AI agents from draining your si
 - Every page is Markdown at its address plus `.md`, such as [/docs/api.md](/docs/api.md). **View as Markdown** and **Copy page** sit at the top of each page.
 - The wire contract is [spec/openapi.yaml](/spec/openapi.yaml). The [API reference](/docs/api/) is generated from it, and a test fails the build when the two drift apart.
 
-[Docs for AI agents](/docs/agents/) has the prompt, the headers and the rules.
+[Docs for coding agents](/docs/coding-agents/) has the prompt, the headers and the rules.
 
 ## Conventions {#conventions}
 

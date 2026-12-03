@@ -2,7 +2,7 @@
 title: API reference
 nav: API reference
 group: Reference
-order: 13
+order: 50
 description: Every BotRampart HTTP operation and schema, generated from the OpenAPI spec: the SDK routes under /_br on your origin and the Core API.
 lede: Call every SDK route and Core endpoint from any language, with bodies, responses and examples. Generated from the OpenAPI spec on every build; a test fails when the two disagree.
 ---

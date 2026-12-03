@@ -137,7 +137,7 @@ for (const d of $$(".cp-more")) {
 const SUGGESTED = [
   ["Quickstart", "/docs/getting-started/", "Run the engine from source in five minutes"],
   ["Autoinstall", "/docs/autoinstall/", "One prompt for your coding agent"],
-  ["Docs for AI agents", "/docs/agents/", "llms.txt, Markdown pages and a ready prompt"],
+  ["Docs for coding agents", "/docs/coding-agents/", "llms.txt, Markdown pages and a ready prompt"],
   ["Choose how to integrate", "/docs/choose/", "App SDK or an edge adapter"],
   ["API reference", "/docs/api/", "Every route, generated from the spec"],
   ["Policy and cohort reference", "/docs/policy/", "Path classes, budgets, rules"],

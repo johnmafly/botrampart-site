@@ -1,8 +1,8 @@
 ---
 title: Configuration
 nav: Configuration
-group: Integrate
-order: 10
+group: Developer guide
+order: 33
 description: Every BotRampart setting: backend and browser SDK options, Core's settings and secrets, credentials, site keys, the cookie, headers and failure modes.
 lede: Find any setting fast: where it lives and what it changes. The policy file has its own reference; this page covers everything around it.
 ---

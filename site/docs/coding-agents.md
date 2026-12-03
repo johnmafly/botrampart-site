@@ -1,8 +1,8 @@
 ---
-title: Docs for AI agents
-nav: Docs for AI agents
+title: Docs for coding agents
+nav: Docs for coding agents
 group: Get started
-order: 2.5
+order: 3
 description: Point a coding agent at BotRampart's docs: llms.txt, the whole guide in one file, Markdown for every page by address or Accept header, and a ready prompt.
 lede: Give your coding agent the docs in the form it reads best: one index, one full-text file, Markdown for every page, and a prompt that runs the quickstart to the end.
 ---

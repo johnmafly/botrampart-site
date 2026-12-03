@@ -1,8 +1,8 @@
 ---
 title: Choose how to integrate
 nav: Choose how to integrate
-group: Integrate
-order: 7
+group: Developer guide
+order: 30
 description: Where BotRampart checks requests: a backend SDK in your app, or nginx, a Cloudflare Worker or CloudFront at your edge. Every option starts in observe mode.
 lede: Stop bad requests before your app does the work, inside your app or at your edge. Every option runs in your infrastructure or your cloud account: no vendor proxy sits in the path, and no one else sees your traffic.
 ---

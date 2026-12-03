@@ -34,3 +34,8 @@
 /docs/express/              /docs/autoinstall/     301
 /docs/express.md            /docs/autoinstall.md   301
 /docs.md                    /docs/index.md         301
+# The page for coding agents moved (2026-12-03): "agent" in the docs now means the Warden, so
+# /docs/agents/ is /docs/coding-agents/. Its anchors are unchanged.
+/docs/agents                /docs/coding-agents/     301
+/docs/agents/               /docs/coding-agents/     301
+/docs/agents.md             /docs/coding-agents.md   301
