@@ -99,20 +99,26 @@ test("the comparison names at least three vendors, is dated and says where they 
   assert.ok((html.match(/is the better choice/g) || []).length >= 4, "says where vendors are the better choice");
 });
 
-test("home page leads with the gate and keeps every section and its honest labels", () => {
+test("home page runs in the plan's order, keeps every section and its honest labels", () => {
   const home = pages.find((p) => p.name === "index.html").html;
-  const ids = ["gate", "products", "detect", "autopilot", "agent", "console", "autoinstall", "integrations", "benchmark", "solutions", "economics", "pricing", "source"];
+  // Plan section 10: the hero, before and with, the loop, trust, foundations, where you work,
+  // Autoinstall, the benchmark, solutions, pricing, open source.
+  const ids = ["top", "before", "loop", "trust", "foundations", "work", "autoinstall", "benchmark", "solutions", "pricing", "source"];
   let at = -1;
   for (const id of ids) {
     const i = home.indexOf(`id="${id}"`);
     assert.ok(i > at, `#${id} is present and in order`);
     at = i;
   }
-  // One telling of the four visitors after the first screen (audit #9): the gate carries the
-  // threat figures, and no second decision log repeats them.
-  const gate = home.split('id="gate"')[1].split('id="products"')[0];
-  assert.match(gate, /<ul class="odds3"/, "the threat in four numbers sits in the gate section");
-  assert.doesNotMatch(home, /data-feed|id="threat"|class="layer-card"/, "no second decision log on the home page");
+  const main = home.split('<main id="main">')[1].split("</main>")[0];
+  assert.deepEqual([...main.matchAll(/<section class="[^"]*" id="([^"]+)"/g)].map((m) => m[1]), ids, "and no other section");
+  // The four full sections the foundations replace (detection, autopilot, the console, budgets as an
+  // add-on) and the old agent section are gone; their sourced threat figures stay, told once.
+  for (const old of ["gate", "products", "detect", "autopilot", "agent", "console", "integrations", "economics"]) assert.doesNotMatch(main, new RegExp(`<section[^>]* id="${old}"`), `#${old} is folded into the new page`);
+  const before = home.split('id="before"')[1].split('id="loop"')[0];
+  assert.match(before, /<ul class="odds3"/, "the threat in four numbers sits under the before-and-with table");
+  assert.equal((home.match(/<ul class="odds3"/g) ?? []).length, 1, "told once");
+  assert.doesNotMatch(home, /data-feed|id="threat"|class="layer-card"/, "no decision log on the home page");
   const bench = home.split('id="benchmark"')[1].split("<section")[0];
   assert.doesNotMatch(bench, /not measured|to be measured|pending|no results/i, "the benchmark reads finished");
   assert.match(bench, /Sample figures for the private preview/, "the sample-figures note sits in the benchmark section");

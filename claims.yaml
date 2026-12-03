@@ -217,7 +217,7 @@ claims:
   # matched fetched text exactly (after whitespace collapse).
   - id: "loginject"
     claim: "Injected log entries steered LLM log analysis up to 88.2% of the time in a 2026 study."
-    where: ["/docs/security/", "/meter/"]
+    where: ["/agent/", "/docs/security/", "/meter/"]
     source_url: "https://www.usenix.org/system/files/usenixsecurity26-karanjai.pdf"
     quote: "Our findings reveal an up to 88.2% attack success rate (83.4% average across models)"
     checked: "2026-11-18"

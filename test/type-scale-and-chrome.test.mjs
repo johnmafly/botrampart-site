@@ -43,7 +43,7 @@ test("type scale: one token each for the hero, page titles, section headings and
 });
 
 test("type scale: no marketing h1 or h2 sets its own size; each uses the scale", () => {
-  for (const file of ["site.css", "home.css", "app.css"]) {
+  for (const file of ["site.css", "home.css", "agent.css", "app.css"]) {
     const css = src(`site/assets/${file}`);
     for (const m of css.matchAll(/(^|\n)([^{}\n@]*\bh[12]\b[^{}]*)\{([^}]*)\}/g)) {
       const sel = m[2].trim();
@@ -53,11 +53,16 @@ test("type scale: no marketing h1 or h2 sets its own size; each uses the scale",
     }
   }
   assert.match(src("site/assets/picker.css"), /\.ai-h \{ font-size: var\(--h2\);/, "the Autoinstall picker's h2s use the section size");
-  // The section the owner flagged ("The bots have browsers now", larger than the h1) merged into
-  // the gate (audit #9); the gate's heading is an h2 at the one section size.
+  // The section the owner flagged ("The bots have browsers now", larger than the h1) is gone, and
+  // since the agent-first page (2026-12) so is the gate it merged into. The loop, the page's
+  // centrepiece, is an h2 like every other section: no rule gives it a size of its own, and the home
+  // hero is the only heading at the display size.
   assert.doesNotMatch(src("site/index.html"), /The bots have browsers now/);
-  assert.match(src("site/index.html"), /<h2 id="gate-h">/);
-  assert.match(src("site/assets/home.css"), /\.gate-sec h2 \{ font-size: var\(--h2\);/, "and it uses the one section size");
+  assert.match(src("site/index.html"), /<h2 id="loop-h">/);
+  for (const file of ["home.css", "agent.css"]) assert.doesNotMatch(src(`site/assets/${file}`), /\.loop[\w-]* h2[^{]*\{[^}]*font-size/, `${file}: the loop heading keeps the one section size`);
+  const display = [...src("site/assets/home.css").matchAll(/([^{}]+)\{[^}]*font-size: var\(--display\)/g)].map((m) => m[1].trim());
+  assert.deepEqual([...new Set(display)], [".fs h1"], "only the home hero uses the display size");
+  assert.doesNotMatch(src("site/assets/agent.css"), /var\(--display\)/, "the Warden's page opens with the compact header, not a hero");
 });
 
 test("no Pause motion control: no button, no paused state; reduced motion and off-screen still stop all motion", () => {
@@ -67,8 +72,8 @@ test("no Pause motion control: no button, no paused state; reduced motion and of
   const css = src("site/assets/home.css");
   assert.doesNotMatch(js, /paused|data-motion-toggle/);
   assert.doesNotMatch(css, /motion-btn|data-motion="paused"/);
-  for (const guard of [/if \(roll && !reduce\)/, /if \(gateEl && !reduce/, /if \(chat && !reduce/]) assert.match(js, guard);
-  assert.match(js, /if \(!onScreen \|\| document\.hidden\) return;/, "the headline only rolls while on screen and the tab is visible");
+  for (const guard of [/if \(caseEl && !reduce && "IntersectionObserver" in window\)/, /if \(loop && !reduce && "IntersectionObserver" in window\)/]) assert.match(js, guard);
+  assert.match(js, /if \(!onScreen \|\| document\.hidden\) return;/, "the hero case only plays while on screen and the tab is visible");
 });
 
 test("no Quickstart button or menu item on any page; Quickstart stays one click away in the docs", () => {
@@ -79,13 +84,15 @@ test("no Quickstart button or menu item on any page; Quickstart stays one click 
     assert.doesNotMatch(page, /<a class="(?:btn|signin|cta)[^"]*" href="[^"]*"[^>]*>\s*Quickstart\b/, `${file}: a Quickstart button`);
   }
   // The playbook's same-ctas gate: every page keeps "Get a demo" and one second call to action, each
-  // with one target. Since 2026-11-24 (audit #1) "Get a demo" goes to the honest /access/ page, the
-  // closing band's main button is "Open the console", and "Copy agent prompt" copies the prompt.
+  // with one target. Since 2026-11-24 (audit #1) "Get a demo" goes to the honest /access/ page and
+  // "Copy agent prompt" copies the prompt. Since the agent-first plan (2026-12, the hero's main
+  // action) the closing band's main button is "Watch it work a case", the full case file on /agent/.
   for (const file of pages()) {
     const page = readFileSync(file, "utf8");
     const band = page.match(/<section class="cta-band"[\s\S]*?<\/section>/)?.[0];
     assert.ok(band, `${file}: the closing band`);
-    assert.match(band, /<a class="btn btn-primary" href="\/dashboard\/">Open the console/);
+    assert.match(band, /<a class="btn btn-primary" href="\/agent\/#case">Watch it work a case/);
+    assert.equal((band.match(/<a class="btn/g) ?? []).length, 2, `${file}: two doors in the closing band`);
     assert.match(band, /<a class="btn btn-ghost" href="\/#autoinstall" data-copy-agent-prompt>Copy agent prompt<\/a>/);
     const header = page.slice(0, page.indexOf("</header>"));
     assert.match(header, /<a class="cta-pill" href="\/access\/"><span>Get a demo<\/span>/, `${file}: Get a demo in the header`);

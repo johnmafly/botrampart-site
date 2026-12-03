@@ -17,7 +17,7 @@ const css = (name) => readFileSync(join(root, "site", "assets", name), "utf8");
 
 // Marketing inner pages: everything that is not the home page, the docs or an app screen
 // (console, sign-in, sign-up, the /try/ session).
-const INNER = ["own", "solutions", "meter", "field", "autoinstall", "access", "solutions/commerce", "solutions/saas", "solutions/publishers", "solutions/accounts"];
+const INNER = ["agent", "own", "solutions", "meter", "field", "autoinstall", "access", "solutions/commerce", "solutions/saas", "solutions/publishers", "solutions/accounts"];
 
 for (const route of INNER) {
   test(`/${route}/: a compact header with title, one sub-line and a main button`, () => {

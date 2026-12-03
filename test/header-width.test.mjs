@@ -52,7 +52,7 @@ const server = createServer((req, res) => {
 });
 const base = await new Promise((ok) => server.listen(0, "127.0.0.1", () => ok(`http://127.0.0.1:${server.address().port}`)));
 
-const MARKETING = ["/", "/own/", "/solutions/", "/solutions/commerce/", "/meter/", "/field/", "/autoinstall/", "/access/", "/signin/", "/signup/", "/dashboard/", "/try/"];
+const MARKETING = ["/", "/agent/", "/own/", "/solutions/", "/solutions/commerce/", "/meter/", "/field/", "/autoinstall/", "/access/", "/signin/", "/signup/", "/dashboard/", "/try/"];
 const EVERY = [...MARKETING, "/docs/", "/docs/getting-started/"];
 
 // Header controls a person can see: their boxes, and the page's scroll width.

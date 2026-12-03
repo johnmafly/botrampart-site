@@ -270,3 +270,46 @@ These pages show the loop with the same sample cases as the recordings above. No
 | `/assets/cases/*.json` | `priced_paths` counts in each baseline and window: 97% completed in CASE-0214 and CASE-0217; 96% then 92% after the change in CASE-0031, 97% after its revert | what `priced_paths.completion_rate` reads; no recorded case declares a test on it | not on a page | `recorded.baseline`, `recorded.windows_after_apply`, `recorded.windows_after_revert` |
 
 Not sample figures: the 20% default of `autonomy.limits.max_sessions_affected` is a setting a reader changes in their own file, and the 72 and 96 columns the CLI wraps at are formatting.
+
+## The Warden: the canonical case, the case inbox and the Warden benchmark (2026-12, agent-first)
+
+The agent-first home page and the Warden's page (`/agent/`) show one made-up case, CASE-0214, the console's case inbox and the Warden benchmark. None of it was measured: no part of the Warden has been built or run. Each block carries `data-mock` and sits beside "Sample data" and the note "Sample figures for the private preview". The case's ids, times and numbers are the same on every page, in the console, in the spec examples and in the reference replay; change them everywhere or nowhere.
+
+The first-screen console and the gate that the "First screen and top bar (2026-11-19)" table above lists were replaced on the home page by the hero case; those rows describe figures the page no longer shows.
+
+### The canonical case and the case inbox
+
+| Page | Figure | What it stands for | Selector | Source file |
+| --- | --- | --- | --- | --- |
+| `/`, `/agent/` | CASE-0214 · 10:05 to 11:12 · closed · contained · 22 min | the case's id, its first and last entry, and detect (10:05) to verified (10:27) | `.cf-head`, `.ui-bar` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | 10:05 detect · six times its baseline · state_5m 10:00, 10:05 · answer a_01JD7K · bands cost_vs_baseline x6_plus | the detect entry: two five-minute windows and the decision model's answer id | `.cf-stage`, `.cf-row` (1st), `#stage-detect .art` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | 10:06 investigate · 412 sessions · 38 searches apiece · two TLS families · CASE-0198 · 4 named queries · 1,930 rows · window 09:35 to 10:05 | the investigate entry and its evidence line | `.cf-stage`, `.cf-row` (2nd), `#stage-investigate .art` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | 10:07 draft · sessions under 10 minutes old · expire in 60 minutes · last 24 hours · 1.9% of sessions affected, 0 signed-in · diff +6 −0 against policy v12 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt | the draft entry: the change, its simulation and its two tests | `.cf-stage`, `.cf-row` (3rd), `#stage-draft .art` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | lower_cohort_budget · search · new-sessions/hosting · expires 60m · chg_0214_1 · budget_factor: 0.5 | the typed change and the six added lines of its diff | `#stage-draft .art`, `.cf-panel`, `.cf-diff` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | 10:12 apply · policy v13 · 60-minute expiry · approver mk@ · workflow w_8831 | the apply entry | `.cf-stage`, `.cf-row` (4th), `#stage-apply .art` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | 10:27 verify · three windows later · 1.2 times baseline | the verify entry | `.cf-stage`, `.cf-row` (5th), `#stage-verify .art` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | 11:12 roll back · v13's change reverted as v14 · v12 → v13 → v14 | the roll back entry and the three policy versions | `.cf-stage`, `.cf-row` (6th), `#stage-rollback .art`, `.cf-meta` | site/index.html, site/agent/index.html |
+| `/` | Slack: 10:07 drafted · Approve for 60 min · 10:12 approved · 10:27 published as policy v13 | the approval message in Slack, the same case | `#stage-apply .slk`, `#work .w-slack` | site/index.html |
+| `/`, `/agent/` | pull request: +6 −0 · compiles against policy v12 · last 24 hours: 1.9% of sessions, 0 signed-in · expires 60 minutes after merge | the same change as a pull request on the policy file | `.w-pr .art`, `.if-pr .art` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | CASE-0217 · CASE-0216 · BR-9Q2X · rule risk-5 · CASE-0215 · traffic x4 · CASE-0214 · 22 min · CASE-0212 · 30 days · CASE-0198 | the console's case inbox, newest first | `.inbox`, `.cases-t` | site/index.html, site/agent/index.html |
+| `/agent/` | BR-9Q2X · 10:31 · challenged at 10:12 · risk-5 · policy v12 · (+4) · 34 requests · (+2) · risk 6 · 4 rows · window 10:07–10:12 · CASE-0216 | the Slack answer for BR-9Q2X, now filed as CASE-0216 | `.if-slack .art` | site/agent/index.html |
+
+### The Warden benchmark
+
+Eight scenarios, each run three ways. No vendor is named or tested: the comparison is BotRampart's own floor against itself.
+
+| Page | Figure | What it stands for | Selector | Source file |
+| --- | --- | --- | --- | --- |
+| `/agent/` | 8 of 8 | scenarios passed with the Warden | `#benchmark-agent .ab-stats` (1st) | site/agent/index.html |
+| `/agent/` | 4 of 8 | scenarios passed on the default policy alone | `#benchmark-agent .ab-stats` (2nd) | site/agent/index.html |
+| `/agent/` | 0 | harmful changes left standing after the verify step | `#benchmark-agent .ab-stats` (3rd) | site/agent/index.html |
+| `/agent/` | scenario 1: spend stays at 6 times baseline · contained for 60 min · contained in 22 min · 0 signed-in sessions affected | slow distributed scrape, the three runs | `#benchmark-agent tbody tr` (1st) | site/agent/index.html |
+| `/agent/` | scenario 2: human check for the cohort in 10 min, lapses in 60 min · draft ready in 3 min · 0 unattended changes on login | credential stuffing burst on login | `#benchmark-agent tbody tr` (2nd) | site/agent/index.html |
+| `/agent/` | scenario 3: 41% of the wave gets through · 12% gets through · 96.8% of real sign-ups complete · 3% gets through · 99.2% of real sign-ups complete | fake sign-up wave | `#benchmark-agent tbody tr` (3rd) | site/agent/index.html |
+| `/agent/` | scenario 4: throttled at budget · 0 blocked | AI browser agents at scale | `#benchmark-agent tbody tr` (4th) | site/agent/index.html |
+| `/agent/` | scenario 5: 0.4% of people see a visible check | an organic spike | `#benchmark-agent tbody tr` (5th) | site/agent/index.html |
+| `/agent/` | scenario 6: 0.4% · 3.9% of people slowed · 1.7% for 15 min | induced friction | `#benchmark-agent tbody tr` (6th) | site/agent/index.html |
+| `/agent/` | scenario 7: rule found in 1 min · 37 other sessions it caught | a false-positive complaint | `#benchmark-agent tbody tr` (7th) | site/agent/index.html |
+| `/agent/` | scenario 8: directives expire within 60 min · 4 cases queue · 0 changes applied | the model is down, or slow | `#benchmark-agent tbody tr` (8th) | site/agent/index.html |
+| `/agent/` | passed · partly · failed: 4 · 1 · 3, then 3 · 4 · 1, then 8 · 0 · 0, of 8 scenarios | the totals row for the three runs | `#benchmark-agent tfoot` | site/agent/index.html |
+| `/agent/` | scenario numbers 1 2 3 4 5 6 7 8 | row labels, not figures | `#benchmark-agent tbody th` | site/agent/index.html |
