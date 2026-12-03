@@ -806,7 +806,7 @@ test("what the br CLI prints: the inbox, a list of changes, a change's receipt a
     "last look  19 Nov 03:15, the last five-minute window",
   ].join("\n"));
   const paused = formatAgent(spec.paths["/v1/agent/pause"].post.responses["200"].content["application/json"].examples.paused.value);
-  assert.match(paused, /^the Warden · paused · L2 Envelope\npaused     19 Nov 03:20 by mk in Slack · Search index rebuild until\n           05:00 · 0 investigations cancelled$/m);
+  assert.match(paused, /^the Warden · paused · L2 Envelope\npaused     19 Nov 03:20 by mk from the CLI · Search index rebuild until\n           05:00 · 0 investigations cancelled$/m);
   assert.match(paused, /\n\nBudgets, the challenge ladder and the policy file keep deciding every\nrequest\.$/);
   for (const line of paused.split("\n")) assert.ok(line.length <= 72, line);
   assert.match(formatAgent({ ...spec.components.examples.AgentRunning.value, level: "approve", model: { source: "local", name: "local-1", reachable: false }, paused_cohorts: ["new-sessions/mobile"] }),

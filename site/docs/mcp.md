@@ -47,7 +47,7 @@ args = ["mcp"]
 > [!NOTE]
 > The entry starts `br mcp` and nothing else. It installs nothing and holds no key: `br` reads `BR_AGENT_KEY` from the environment, and that key is read-only.
 
-`br mcp` also starts on a person's console token, because the read operations take either credential. Give a coding agent an agent key all the same: with it, Core itself refuses a decision from that agent.
+Core itself refuses a decision from that key: approve, reject, revert, pause and resume each answer 403.
 
 ## What the server exposes {#tools}
 
@@ -290,7 +290,7 @@ last look  19 Nov 03:15, the last five-minute window
 br agent pause --reason "Search index rebuild until 05:00."
 
 the Warden · paused · L2 Envelope
-paused     19 Nov 03:20 by mk in Slack · Search index rebuild until
+paused     19 Nov 03:20 by mk from the CLI · Search index rebuild until
            05:00 · 0 investigations cancelled
 model      tool-model-1 · your own key · answering
 key        agentKey, read-only · 9 tools, none publishes
@@ -309,7 +309,7 @@ model      tool-model-1 · your own key · answering
 key        agentKey, read-only · 9 tools, none publishes
 cases      2 open · 1 awaiting approval · 0 queued · 1 opened today
 cohorts    no cohort paused
-last look  19 Nov 03:15, the last five-minute window
+last look  19 Nov 05:00, the last five-minute window
 ```
 <!-- /tabs -->
 
@@ -320,7 +320,7 @@ Paused, the Warden investigates nothing and drafts nothing. Request economics is
 <!-- table: wide -->
 | Credential | Who holds it | What it does, and what it cannot |
 | --- | --- | --- |
-| Console token ([`consoleToken`](/docs/api/#security-consoletoken)), in `BR_CONSOLE_TOKEN` | A person: you at a terminal, in the console, in Slack | Every `br` command. Approve and reject also need your name in `autonomy.approvers`; a name outside it gets 403 on a decision. |
+| Console token ([`consoleToken`](/docs/api/#security-consoletoken)), in `BR_CONSOLE_TOKEN` | A person: you at a terminal, in the console, in Slack | Every `br` command a person runs: the reads, approve, reject, revert, pause and resume. Approve and reject also need your name in `autonomy.approvers`; a name outside it gets 403 on a decision. |
 | Agent key ([`agentKey`](/docs/api/#security-agentkey)), in `BR_AGENT_KEY` | The Warden, and `br mcp` for your coding agent | The read commands, the read tools and `draft_change`. Approve, reject, revert, pause and resume each answer 403. |
 | Core's workflow credential | Core, and nothing else | Publishes each approved change as the next policy version, and each revert. It never leaves Core: no person, CLI or agent holds it. |
 
@@ -343,7 +343,7 @@ Authorization: Bearer <agent key>
 
 This is CASE-0214 worked from a terminal. It replays the recording `npm run replay` reads, with your coding agent in the Draft seat and MK answering from the CLI. Sample data.
 
-**1. The agent reads the case.** It runs on the agent key, so reading is all it can do to a case file.
+**1. The agent reads the case.** It runs on the agent key: it can read the case and file a draft on it, and nothing else.
 
 ```shell op=getCase title="1. Your coding agent reads the case"
 br cases show CASE-0214

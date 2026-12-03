@@ -93,7 +93,7 @@ Authorization: Bearer <instance key>
 { "policy": null,
   "directives": [ { "id": "d_01JD…", "match": { "asn_class": "hosting", "session_age": "under_10m", "path_class": "search" },
                     "set": { "ai.attack": 0.96, "ai.intent": "content_scraping", "ai.action": "human_check", "ai.confidence": 0.64 },
-                    "answer": "a_01JD7K…", "expires": 1794827400 } ],
+                    "answer": "a_01JD7K…", "expires": 1794826800 } ],
   "revoked": [ "a41b77c2d9e0" ],
   "mint_pressure": [ { "key": "prefix:203.0.113.0/24", "multiplier": 4 } ],
   "spent": [ { "sid": "7c1e09a4b2d3", "total": 1240 } ],

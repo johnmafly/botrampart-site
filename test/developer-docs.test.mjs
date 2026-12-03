@@ -94,6 +94,78 @@ test("decision BR-7F3K2Q carries one time everywhere, 10:02:41Z, under policy v1
   assert.ok(sync.since < sync.events[0].ts && sync.policy_version === 12);
 });
 
+test("the decision model's answer is asked before anything that names it, and no decision under policy v12 is dated once v13 is live", () => {
+  const t = (v) => (typeof v === "number" ? v * 1000 : Date.parse(v));
+  const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
+  const v13 = Date.parse(r14.versions.find((v) => v.version === 13).published_at);
+  assert.equal(iso(v13), "2026-11-16T10:12:00Z");
+
+  // 1. The spec, read as data: every answer, directive and decision in every example.
+  const answers = [], directives = [], decisions = [], stamped = [];
+  (function walk(v, path) {
+    if (Array.isArray(v)) return v.forEach((x, i) => walk(x, `${path}[${i}]`));
+    if (!v || typeof v !== "object") return;
+    if (typeof v.answer_id === "string" && v.asked_at) answers.push({ ...v, path });
+    if (/^d_/.test(v.id ?? "") && v.answer && v.expires) directives.push({ ...v, path });
+    if (/^BR-/.test(v.ref ?? "") && v.ts && v.policy_version != null) decisions.push({ ...v, path });
+    if (v.policy_version === 12) stamped.push({ ...v, path });
+    for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
+  })(spec, "spec");
+  assert.ok(answers.length >= 2 && directives.length >= 2 && decisions.length >= 2, `read ${answers.length} answers, ${directives.length} directives, ${decisions.length} decisions`);
+  const answer = (id) => { const hits = answers.filter((a) => a.answer_id === id); assert.ok(hits.length, `an example of answer ${id}`); return hits; };
+  for (const a of answers) {
+    assert.deepEqual([a.asked_at, a.expires_at], [answers.find((b) => b.answer_id === a.answer_id).asked_at, answers.find((b) => b.answer_id === a.answer_id).expires_at], `${a.path}: one time for ${a.answer_id}`);
+    assert.equal(t(a.expires_at) - t(a.asked_at), 3600_000, `${a.path}: an answer is cached for an hour`);
+  }
+  for (const d of directives) for (const a of answer(d.answer)) {
+    assert.ok(t(a.asked_at) < t(d.expires), `${d.path}: ${d.id} follows the answer it carries`);
+    assert.ok(t(d.expires) <= t(a.expires_at), `${d.path}: ${d.id} does not outlive answer ${a.answer_id}`);
+  }
+  let named = 0;
+  for (const d of decisions) {
+    if (d.policy_version === 12) assert.ok(t(d.ts) < v13, `${d.path}: ${d.ref} is stamped policy v12 at ${d.ts}, with v13 live from 10:12:00`);
+    if (d.ai_answer_id) for (const a of answer(d.ai_answer_id)) { named += 1; assert.ok(t(a.asked_at) < t(d.ts) && t(d.ts) < t(a.expires_at), `${d.path}: ${d.ref} at ${d.ts} names answer ${a.answer_id}, asked ${a.asked_at}`); }
+    if (d.directive_id) for (const dir of directives.filter((x) => x.id === d.directive_id)) { named += 1; assert.ok(t(d.ts) < t(dir.expires), `${d.path}: ${d.ref} is decided while ${dir.id} is in force`); }
+  }
+  assert.ok(named >= 2, "a decision that names the answer and its directive");
+  // Anything else stamped v12 that carries a time: a sync request and the events inside it.
+  for (const o of stamped) for (const at of [o.ts, o.since, ...(o.events ?? []).map((e) => e.ts)].filter((x) => x != null)) assert.ok(t(at) < v13, `${o.path}: policy v12 at ${iso(t(at))}`);
+
+  // 2. The same answer in the recording CASE-0214 replays: asked as the 10:00 window closes, a
+  // cache miss there, a hit on the next window, and cited by Detect at 10:05.
+  const [a] = answer(directives[0].answer);
+  const [miss, hit] = rec("0214").model.decision_model;
+  assert.ok(a.answer_id.startsWith(miss.answer_id) && hit.answer_id === miss.answer_id);
+  assert.deepEqual([miss.cache, hit.cache, a.cache], ["miss", "hit", "miss"]);
+  assert.ok(t(a.asked_at) >= t(miss.window_to) && t(a.asked_at) < t(miss.window_to) + 60_000, `asked ${a.asked_at}, as the window to ${miss.window_to} closes`);
+  const detect = r14.timeline.find((e) => e.stage === "detect");
+  assert.ok(detect.evidence.includes(`answer ${miss.answer_id}`) && t(a.asked_at) < t(detect.at) && t(detect.at) < t(a.expires_at));
+  // The sync that reports BR-7F3K2Q is answered with the directive: the answer exists by then.
+  const sync = spec.paths["/v1/sync"].post.requestBody.content["application/json"].examples.plan126.value;
+  for (const e of sync.events) assert.ok(t(a.asked_at) < t(e.ts), "the answer is asked before the sync whose reply carries its directive");
+
+  // 3. Every page, built and source: the times printed beside these ids are the spec's, and no
+  // code block that says policy_version 12 holds a ts or a since at or after 10:12:00.
+  const walkFiles = (dir) => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? walkFiles(p) : /\.(html|md|txt|yaml|json|js|mjs)$/.test(n) ? [p] : []; });
+  const seen = { asked: 0, expires: 0, v12: 0 };
+  const short = miss.answer_id;
+  for (const f of [...walkFiles(dist), ...walkFiles(join(root, "site")), join(root, "spec", "openapi.yaml"), join(root, "README.md")]) {
+    const text = readFileSync(f, "utf8").replace(/&quot;/g, '"').replace(/<\/?span[^>]*>/g, "");
+    for (const [, at] of text.matchAll(/"?asked_at"?: "(2026-11-16T[\d:]+Z)"/g)) { seen.asked += 1; assert.equal(at, a.asked_at, `${f}: asked_at`); }
+    for (const [, id, unix] of text.matchAll(new RegExp(`"?answer"?: "?(${short}[A-Z0-9…]*)"?,?\\s+"?expires"?: (\\d{10})\\b`, "g"))) { seen.expires += 1; assert.equal(Number(unix), directives[0].expires, `${f}: the directive carrying ${id} expires at ${iso(directives[0].expires * 1000)}`); }
+    const blocks = f.endsWith(".md") ? [...text.matchAll(/^(`{3}|~{4})[^\n]*\n([\s\S]*?)\n\1$/gm)].map((m) => m[2]) : f.endsWith(".html") ? [...text.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/g)].map((m) => m[1]) : [];
+    for (const block of blocks) {
+      // A sync message and the reply printed under it are one block: only the lines up to the
+      // reply's own policy belong to the message stamped v12.
+      for (const part of block.split(/\n(?=\{ "policy": )/)) {
+        if (!/"?policy_version"?: 12\b/.test(part)) continue;
+        for (const [, at] of part.matchAll(/"?(?:ts|since)"?: "?(\d{10}|\d{4}-\d\d-\d\dT[\d:]+Z)\b/g)) { seen.v12 += 1; const ms = /^\d{10}$/.test(at) ? Number(at) * 1000 : Date.parse(at); assert.ok(ms < v13, `${f}: policy_version 12 beside ${iso(ms)}`); }
+      }
+    }
+  }
+  assert.ok(seen.asked >= 2 && seen.expires >= 6 && seen.v12 >= 12, `times read: ${JSON.stringify(seen)}`);
+});
+
 // ---------------------------------------------------------------------------------------------
 // Quickstart: "Replay a case"
 // ---------------------------------------------------------------------------------------------
@@ -212,11 +284,22 @@ test("mcp: each command's printed output is what the code prints for the spec's 
   assert.equal(revert.output, formatChange(reverted));
   assert.ok(revert.command.startsWith(`br changes revert ${reverted.id} `) && revert.command.includes(spec.paths["/v1/changes/{id}/revert"].post.requestBody.content["application/json"].examples.early.value.comment));
   assert.equal(terminal("mcp", "br agent status (sample data)").output, formatAgent(EX.AgentRunning.value));
-  assert.equal(terminal("mcp", "br agent resume (sample data)").output, formatAgent(EX.AgentRunning.value));
   const paused = content("/v1/agent/pause", "post", "200", "paused");
   const pause = terminal("mcp", "br agent pause (sample data)");
   assert.equal(pause.output, formatAgent(paused));
   assert.ok(pause.command.includes(paused.pause_reason));
+  // A command typed in a terminal is recorded as answered from the CLI, and prints so.
+  assert.equal(paused.paused_by.via, "cli");
+  assert.equal(S.AgentStatus.properties.paused_by.$ref, "#/components/schemas/Approver");
+  assert.ok(S.Approver.properties.via.enum.includes("cli"), "paused_by.via accepts cli");
+  assert.match(pause.output, /^paused     19 Nov 03:20 by mk from the CLI · /m);
+  assert.doesNotMatch(section("mcp", "agent"), /in Slack|in the console/, "br agent prints nothing a terminal did not do");
+  // Status, pause, resume read in order: each last look is no earlier than the one before it.
+  const resumed = content("/v1/agent/resume", "post", "200", "resumed");
+  assert.equal(terminal("mcp", "br agent resume (sample data)").output, formatAgent(resumed));
+  assert.equal(resumed.state, "running");
+  assert.ok(Date.parse(EX.AgentRunning.value.last_window) <= Date.parse(paused.paused_at) && Date.parse(paused.paused_at) <= Date.parse(paused.last_window) && Date.parse(paused.last_window) <= Date.parse(resumed.last_window), "status, then pause, then resume");
+  assert.match(terminal("mcp", "br agent resume (sample data)").output, /^last look  19 Nov 05:00, /m);
   // The same status block on the configuration page.
   assert.equal(terminal("configuration", "br agent status (sample data)").output, formatAgent(EX.AgentRunning.value));
   // What an agent key gets back from the decision call is the spec's 403.
@@ -521,3 +604,60 @@ test("sample figures sit beside a sample-data label, and each code block is in t
     }
   }
 });
+
+// ---------------------------------------------------------------------------------------------
+// One credential story for the MCP server, on every docs page
+// ---------------------------------------------------------------------------------------------
+
+test("no docs page lists the MCP server as a holder of a person's credential: br mcp runs on an agent key", () => {
+  const PERSON = /consoleToken|console token|person['’]s (?:role-scoped )?credential|BR_CONSOLE_TOKEN/i;
+  const MCP = /\bMCP\b|`br mcp`/;
+  const pages = readdirSync(join(root, "site", "docs")).filter((n) => n.endsWith(".md")).map((n) => n.replace(/\.md$/, ""));
+  assert.ok(pages.length >= 25 && ["mcp", "architecture", "agent-security", "security"].every((p) => pages.includes(p)));
+  let holderTables = 0;
+  for (const slug of pages) {
+    const text = md(slug);
+    // 1. No table row grants a person's credential and names the MCP server in the same row.
+    for (const row of rows(text)) assert.ok(!(PERSON.test(row) && MCP.test(row)), `/docs/${slug}/: a table row puts the MCP server beside a person's credential: ${row.slice(0, 120)}`);
+    // 2. In a table of who holds what, the agent key's holders include br mcp and the person's do not.
+    const lines = text.split("\n");
+    lines.forEach((line, i) => {
+      const head = line.startsWith("| ") ? line.split("|").map((c) => c.trim()) : [];
+      const col = head.findIndex((c) => /^(Held by|Who holds it)$/.test(c));
+      if (col < 0) return;
+      holderTables += 1;
+      const body = [];
+      for (let j = i + 2; j < lines.length && lines[j].startsWith("| "); j += 1) body.push(lines[j].split("|").map((c) => c.trim()));
+      const agent = body.find((r) => /agentKey/.test(r[1]));
+      const person = body.find((r) => /consoleToken/.test(r[1]));
+      assert.ok(agent && person, `/docs/${slug}/: the table names agentKey and consoleToken`);
+      assert.match(agent[col], /`br mcp`/, `/docs/${slug}/: br mcp is listed under the agent key`);
+      assert.match(agent[col], /coding agent/);
+      assert.doesNotMatch(person[col], /MCP|coding agent|agent\b/i, `/docs/${slug}/: the person's credential is held by people`);
+    });
+    // 3. No sentence has the MCP server start on, run on, carry, hold, use or take a person's credential.
+    const prose = text.replace(/^(`{3}|~{4})[^\n]*\n[\s\S]*?\n\1$/gm, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+    for (const sentence of prose.split(/(?<=[.!?:;])\s+|\n+|\s*\|\s*/)) {
+      if (!(PERSON.test(sentence) && MCP.test(sentence))) continue;
+      assert.doesNotMatch(sentence, /(?:MCP(?: server)?|`br mcp`)[^.]*?\b(?:starts? on|runs? on|carr(?:y|ies)|holds?|uses?|takes?|with|under)\b[^.]*?(?:consoleToken|console token|person['’]s (?:role-scoped )?credential)/i, `/docs/${slug}/: ${sentence}`);
+      // What is left says the opposite: a person's credential decides, and no MCP tool does.
+      assert.match(sentence, /no MCP tool|a person['’]s credential decides/, `/docs/${slug}/: ${sentence}`);
+    }
+  }
+  assert.equal(holderTables, 3, "architecture, the agent threat model and the MCP page each hold one table of credentials");
+  // The pages that draw the boundary say it the same way.
+  const boundary = rows(section("security", "boundaries")).map((r) => r.split("|").map((c) => c.trim()));
+  assert.ok(boundary.some((r) => r[1] === "Console, Slack and CLI to Core" && /console token/.test(r[3])));
+  const agentRow = boundary.find((r) => /^Your coding agent to Core, through `br mcp`$/.test(r[1]));
+  assert.ok(agentRow && /^An agent key, read-only: deciding, reverting, pausing and resuming answer 403\.$/.test(agentRow[3]), "security #boundaries: your coding agent crosses on an agent key");
+  assert.equal(boundary.findIndex((r) => r === agentRow), boundary.findIndex((r) => r[1] === "The Warden to Core") + 1);
+  // The spec: the scheme that names br mcp is the agent key, and the person's scheme does not.
+  assert.match(spec.components.securitySchemes.agentKey.description, /`br mcp`/);
+  assert.doesNotMatch(spec.components.securitySchemes.consoleToken.description, /MCP|br mcp/);
+  // The layers diagram and its description: a person's credential decides, on a label that ends
+  // before the Slack box.
+  const svg = readFileSync(join(root, "site", "assets", "docs", "warden-layers.svg"), "utf8");
+  assert.ok(svg.includes(">a person's credential decides<") && !svg.includes("credential only"));
+  assert.match(html("architecture"), /aria-label="BotRampart in three layers\.[^"]*the CLI and MCP server, where a person(?:'|&#39;|’)s credential decides\./);
+});
+
