@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { parseYaml } from "./yaml.mjs";
 import { APPROVAL } from "./docs.mjs";
 import { AUTONOMY_LEVELS, STAGES, describeTest, policyLines, replayCase } from "../site/assets/caseloop.mjs";
-import { PATH_CLASSES, POLICY_PUBLISHED, POLICY_VERSION, REPLAY_BASE, WINDOW_END, WINDOW_LABEL, WINDOW_START, esc, fillStatic, fmt } from "../site/assets/dashboard-data.mjs";
+import { PATH_CLASSES, POLICY_PUBLISHED, POLICY_VERSION, REPLAY_BASE, SITES, WINDOW_END, WINDOW_LABEL, WINDOW_START, esc, fillStatic, fmt } from "../site/assets/dashboard-data.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const PAGE = `${root}site/dashboard/index.html`;
@@ -382,6 +382,7 @@ export function story(S = sources()) {
   // What dashboard-data.mjs types, held against what was just read.
   const end = Date.parse(S.agent.last_window);
   must(end === WINDOW_END, `the counters' window ends ${new Date(WINDOW_END).toISOString()}, the Warden's last window is ${S.agent.last_window}`);
+  must(current.site === SITES[0].id, `the first sample site is ${SITES[0].id}, the recorded cases belong to ${current.site}`);
   must(current.version === POLICY_VERSION, `the counters are stamped policy v${POLICY_VERSION}, ${CURRENT_CASE} is drafted against v${current.version}`);
   must(Date.parse(current.published_at) === POLICY_PUBLISHED, `policy v${current.version} is published ${current.published_at} in the recording, ${new Date(POLICY_PUBLISHED).toISOString()} in the counters`);
   must(same(current.policy.path_classes.map((c) => [c.name, c.cost]), PATH_CLASSES.map((c) => [c.name, c.cost])), "the counters price path classes differently from the policy file");

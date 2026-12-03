@@ -69,9 +69,9 @@ const PATHS = {
 // The file itself is not typed here: scripts/console.mjs prints the policy CASE-0217's recording
 // carries into the Policy view, with the version history. The browser leaves both as written.
 /* ---------- Sites ---------- */
-// Three sample sites, each with its own seed and the kind of automation it sees.
+// Three sample sites, each with its own seed. The first carries the id the recorded cases give it.
 export const SITES = [
-  { id: "site_shop", domain: "shop.example.com", seed: 1201, base: 180_000, attack: { kind: "content_scraping", path_class: "search", network_class: "hosting", from: 1, to: 7, x: 4.6 } },
+  { id: "site_123", domain: "shop.example.com", seed: 1201, base: 180_000, attack: { kind: "content_scraping", path_class: "search", network_class: "hosting", from: 1, to: 7, x: 4.6 } },
   { id: "site_tickets", domain: "tickets.example.org", seed: 4417, base: 64_000, attack: { kind: "credential_stuffing", path_class: "login", network_class: "hosting", from: 13, to: 18, x: 9.5 } },
   { id: "site_news", domain: "news.example.net", seed: 9083, base: 320_000, attack: { kind: "content_scraping", path_class: "general", network_class: "hosting", from: 5, to: 12, x: 1.9 } },
 ];

@@ -70,6 +70,8 @@ test("the window is the 24 hours that end at the Warden's last window, and the p
 
 test("the policy version is the one CASE-0217 is drafted against, published when its recording says", () => {
   assert.equal(REC.policy.version, POLICY_VERSION);
+  assert.deepEqual([SITES[0].id, REC.policy.site, R0214.case.site], [REC.case.site, REC.case.site, REC.case.site], "the first sample site carries the id the recordings give it");
+  assert.match(view("settings"), new RegExp(`<dt>Site</dt><dd class="mono">${REC.case.site} · `));
   assert.equal(R0217.change.base_version, POLICY_VERSION, "the newest case is drafted against the version in force");
   assert.equal(Date.parse(REC.policy.published_at), POLICY_PUBLISHED);
   assert.equal(REC.policy.parent_version, POLICY_VERSION - 1);
@@ -194,7 +196,7 @@ const counts = (D) => ({
   instances: D.instances.map((i) => [i.id, i.framework]),
   answers: [...D.agent.items, ...D.agent.more].map((x) => [x.meta.rows, x.meta.answer_id, x.cols, x.tool.startsWith("replay(") ? x.rows.map((r) => r.slice(1)) : x.rows.map((r) => r.filter((c) => !/^\d\d:\d\d$/.test(c)))]),
 });
-const SEED = { site_shop: "7ad270c656898bd7", site_tickets: "e5837fd7606b8703", site_news: "48f048c158254a86" };
+const SEED = { site_123: "7ad270c656898bd7", site_tickets: "e5837fd7606b8703", site_news: "48f048c158254a86" };
 
 test("moving the window changed no count, share, reference or id", () => {
   for (const s of SITES) assert.equal(createHash("sha256").update(JSON.stringify(counts(siteData(s.id)))).digest("hex").slice(0, 16), SEED[s.id], s.id);
@@ -271,7 +273,7 @@ test("in a browser: the Policy view fits, the file scrolls in its box, and anoth
     assert.match(other, /14,576 sessions/);
     assert.match(other, new RegExp(`v${POLICY_VERSION}`));
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w, `${w}px: no sideways scroll on the other site`);
-    await p.selectOption("[data-site]", "site_shop");
+    await p.selectOption("[data-site]", "site_123");
     assert.equal(await p.locator("[data-policy-history]").isVisible(), true);
     assert.equal(await simText(), sim, `${w}px: back on the first site the page reads as it was written`);
     // The history's case link opens that case.
@@ -298,7 +300,7 @@ test("in a browser: every counter view shows the window and the version it was w
     const written = await read();
     await p.selectOption("[data-site]", "site_news");
     assert.notDeepEqual(await read(), written);
-    await p.selectOption("[data-site]", "site_shop");
+    await p.selectOption("[data-site]", "site_123");
     assert.deepEqual(await read(), written, `${w}px: the browser's render equals the page`);
     assert.deepEqual(errors, [], `${w}px: no console error`);
     await ctx.close();
