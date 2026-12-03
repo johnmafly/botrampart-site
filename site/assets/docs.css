@@ -257,6 +257,98 @@ html.docs { scroll-padding-top: 4.5rem; }
 .docs-shell .sources-block { margin-top: 3rem; }
 .docs-shell .diagram { border-color: var(--line); background: var(--ink-1); }
 
+/* ---------- The Warden: the six-stage strip, the case file, the approval message ----------
+   Written by scripts/docs.mjs from one loop and one sample case (LOOP, CASE, APPROVAL), so every
+   page shows the same stages and the same numbers. Hairline shared borders, mono labels, no
+   shadow. Who acts is always said in words; the one accent (data) marks the model's work, so the
+   strip reads the same in greyscale. Light and dark both come from the theme tokens. */
+.loop { margin: 1.5rem 0 2rem; }
+.docs-shell .guide .loopstrip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--line-2); border-radius: 12px; background: var(--ink-1); overflow: hidden; }
+.docs-shell .guide .loopstrip li { position: relative; display: grid; gap: .3rem; align-content: start; margin: 0; padding: .95rem .6rem .9rem .7rem; border-left: 1px solid var(--line); }
+.docs-shell .guide .loopstrip li:first-child { border-left: 0; }
+/* Who acts, as a rule along the stage's top edge: neutral for code, the data accent for the model,
+   solid for a person. Draft is half and half: the model drafts, code compiles and simulates. */
+.loopstrip li::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--bone-3); }
+.loopstrip li[data-actor~="model"]::before { background: var(--data); }
+.loopstrip li[data-actor="model code"]::before { background: linear-gradient(90deg, var(--data) 50%, var(--bone-3) 50%); }
+.loopstrip li[data-actor="person"]::before { background: var(--bone); }
+.docs-shell .guide .loopstrip li[aria-current="step"] { background: var(--selected); }
+.ls-n { font: 500 .68rem/1 var(--f-mono); letter-spacing: .08em; color: var(--bone-2); }
+.docs-shell .guide .loopstrip b { font: 620 .98rem/1.25 var(--f-display); color: var(--bone); }
+.ls-who { font: 400 .7rem/1.45 var(--f-mono); color: var(--bone-2); }
+.docs-shell .guide .ls-key { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.1rem; margin: .6rem 0 0; font: 400 .74rem/1.5 var(--f-mono); color: var(--bone-2); }
+.ls-key .ls-k { letter-spacing: .08em; text-transform: uppercase; color: var(--bone-3); }
+.ls-key [data-actor] { display: inline-flex; align-items: center; gap: .45rem; }
+.ls-key [data-actor]::before, .cf-stage::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--bone-3); }
+.ls-key [data-actor="model"]::before, .cf-row[data-actor~="model"] .cf-stage::before { background: var(--data); }
+.ls-key [data-actor="person"]::before, .cf-row[data-actor="person"] .cf-stage::before { background: var(--bone); }
+@media (max-width: 720px) {
+  .docs-shell .guide .loopstrip { grid-template-columns: 1fr 1fr; }
+  .docs-shell .guide .loopstrip li { border-left: 0; border-top: 1px solid var(--line); }
+  .docs-shell .guide .loopstrip li:nth-child(even) { border-left: 1px solid var(--line); }
+  .docs-shell .guide .loopstrip li:nth-child(-n+2) { border-top: 0; }
+}
+
+.casefile { margin: 1.5rem 0 2rem; border: 1px solid var(--line-2); border-radius: 12px; background: var(--ink-1); overflow: hidden; }
+.cf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .8rem; padding: .75rem 1rem; border-bottom: 1px solid var(--line-2); font: 450 .8rem/1.45 var(--f-mono); color: var(--bone-2); }
+.cf-id { font-weight: 600; color: var(--bone); }
+.cf-title { color: var(--body); }
+.cf-state { margin-left: auto; color: var(--bone); white-space: nowrap; }
+.docs-shell .guide .cf-rows { list-style: none; margin: 0; padding: 0; }
+.docs-shell .guide .cf-row { display: grid; grid-template-columns: 3.1rem 7rem minmax(0, 1fr); gap: 0 .75rem; align-items: baseline; margin: 0; padding: .8rem 1rem .85rem; border-top: 1px solid var(--line); }
+.docs-shell .guide .cf-row:first-child { border-top: 0; }
+.cf-time { font: 400 .78rem/1.5 var(--f-mono); color: var(--bone-3); }
+.cf-stage { display: inline-flex; align-items: center; gap: .45rem; font: 500 .72rem/1.5 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--bone); white-space: nowrap; }
+.docs-shell .guide .cf-body p { margin: 0; font-size: .93rem; line-height: 1.55; color: var(--body); }
+.docs-shell .guide .cf-body .cf-ev { margin-top: .4rem; padding-left: .6rem; border-left: 2px solid var(--line-2); font: 400 .74rem/1.5 var(--f-mono); color: var(--bone-2); overflow-wrap: anywhere; }
+.docs-shell .guide .cf-note, .docs-shell .guide .approval .illus { margin: 0; padding: .55rem 1rem; border-top: 1px solid var(--line); font: 400 .72rem/1.5 var(--f-mono); color: var(--bone-3); }
+@media (max-width: 600px) {
+  .cf-state { margin-left: 0; white-space: normal; }
+  .docs-shell .guide .cf-row { grid-template-columns: auto minmax(0, 1fr); gap: .35rem .75rem; }
+  .cf-body { grid-column: 1 / -1; }
+}
+
+/* A table of sentences ("<!-- table: wide -->") keeps a readable width on a phone and scrolls inside
+   its own labelled region, as four- and five-column tables already do (site.css). */
+.nb { white-space: nowrap; }
+@media (max-width: 720px) {
+  .docs-shell .guide .tablewrap.tw-read table { min-width: 33rem; }
+}
+
+/* The approval message uses the site's Slack conversation (site.css .chat) inside the docs frame. */
+.docs-shell .guide .approval { margin: 1.5rem 0 2rem; padding: 0; border-radius: 12px; overflow: hidden; }
+.docs-shell .guide .ap-chan { margin: 0; padding: .6rem 1rem; border-bottom: 1px solid var(--line); font: 500 .78rem/1.4 var(--f-mono); color: var(--bone-2); }
+.approval .chat-msg { padding: 1rem 1rem 0; }
+.approval .chat-msg + .chat-msg { margin-top: 0; }
+.approval .chat-msg:last-of-type { padding-bottom: 1rem; }
+.docs-shell .guide .approval .chat-body p { margin: 0 0 .55rem; font-size: .93rem; line-height: 1.55; color: var(--body); }
+.docs-shell .guide .approval .ap-head { font: 500 .8rem/1.45 var(--f-mono); color: var(--bone); overflow-wrap: anywhere; }
+.docs-shell .guide .approval .chat-cite { color: var(--bone-2) !important; overflow-wrap: anywhere; }
+.approval .chat-name { color: var(--bone); }
+.approval .chat-actions span { color: var(--bone); }
+.approval .chat-actions span:first-child { background: var(--bone); border-color: var(--bone); color: var(--ink-0); }
+.approval .avatar.bot { background: var(--bone); color: var(--ink-0); }
+@media (max-width: 600px) {
+  .approval .chat-msg { grid-template-columns: 2rem minmax(0, 1fr); gap: .65rem; padding: .85rem .8rem 0; }
+  .approval .avatar { width: 2rem; height: 2rem; border-radius: 8px; }
+  .approval .chat-actions span { display: inline-flex; align-items: center; min-height: 2.25rem; }
+}
+
+/* The Warden's diagrams (site/assets/docs/warden-*.svg) carry classes beside their fill and stroke
+   attributes: the file alone is the dark diagram, and inline here it follows the reader's theme. */
+.diagram svg .wd-bg { fill: var(--ink-1); }
+.diagram svg :is(.wd-box, .wd-box-model, .wd-box-you) { fill: var(--ink-0); }
+.diagram svg .wd-box { stroke: var(--line-2); }
+.diagram svg .wd-box-model { stroke: var(--data); }
+.diagram svg .wd-box-you { stroke: var(--bone); }
+.diagram svg .wd-band { fill: var(--ink-2); stroke: var(--line-2); }
+.diagram svg .wd-t { fill: var(--bone); }
+.diagram svg :is(.wd-s, .wd-m) { fill: var(--bone-2); }
+.diagram svg :is(.wd-line, .wd-line-dash) { stroke: var(--bone-3); }
+.diagram svg :is(.wd-arrow, .wd-dot-code) { fill: var(--bone-3); }
+.diagram svg .wd-dot { fill: var(--bone); }
+.diagram svg .wd-dot-model { fill: var(--data); }
+
 /* ---------- Search (dialog, built by docs.js) ---------- */
 .search-dlg { width: min(40rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100vh - 6rem)); margin: 5rem auto auto; padding: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--ink-1); color: var(--body); box-shadow: var(--shadow); overflow: hidden; }
 .search-dlg[open] { display: flex; flex-direction: column; }

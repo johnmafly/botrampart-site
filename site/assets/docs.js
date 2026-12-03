@@ -135,6 +135,9 @@ for (const d of $$(".cp-more")) {
 
 // ---------- Search ----------
 const SUGGESTED = [
+  ["The Warden", "/docs/agent/", "The loop, the ladder and the seven rules"],
+  ["Cases", "/docs/cases/", "Read a case file and the inbox"],
+  ["Autonomy and the envelope", "/docs/autonomy/", "Set what applies without you"],
   ["Quickstart", "/docs/getting-started/", "Run the engine from source in five minutes"],
   ["Autoinstall", "/docs/autoinstall/", "One prompt for your coding agent"],
   ["Docs for coding agents", "/docs/coding-agents/", "llms.txt, Markdown pages and a ready prompt"],

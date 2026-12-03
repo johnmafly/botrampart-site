@@ -60,7 +60,7 @@ const IA = [
 ];
 // Pages of the architecture that arrive with their own pull request. A slug leaves this list in
 // the pull request that adds its page; from then on the page is required like the rest.
-const ARRIVING = new Set(["agent", "cases", "playbooks", "changes", "autonomy", "verify", "models", "agent-security", "operate", "mcp"]);
+const ARRIVING = new Set(["operate", "mcp"]);
 const SECTIONS = pages.map((p) => p.slug).filter((s) => s !== "index");
 
 test("the sidebar groups are the seven of the agent-first architecture, in order", () => {
@@ -240,7 +240,8 @@ const samples = () => pages.filter((p) => p.slug !== "api").flatMap((p) =>
   [...html(p.route).matchAll(/<pre\b[^>]*><code([^>]*)>([\s\S]*?)<\/code><\/pre>/g)].map(([, attrs, body]) => ({ route: p.route, op: attrs.match(/data-op="([^"]+)"/)?.[1], code: decode(body), lang: attrs.match(/language-([a-z]+)/)?.[1] })));
 
 test("guide code samples that call the product name their operation", () => {
-  const callsProduct = /\bbr\.[a-z]+\(|\/_br\/|\/v1\/(sync|challenge|keys|ingest|policy|decisions)|@botrampart\//;
+  // The Warden's surface counts too: a br command, or a call to the case, change and agent routes.
+  const callsProduct = /\bbr\.[a-z]+\(|\/_br\/|\/v1\/(sync|challenge|keys|ingest|policy|decisions|cases|changes|agent)|@botrampart\/|^br (cases|changes|agent|mcp)\b/m;
   const all = samples();
   assert.ok(all.length >= 20, `guide has code samples (${all.length})`);
   for (const s of all) if (callsProduct.test(s.code)) assert.ok(s.op, `${s.route}: sample calling the product lacks data-op: ${s.code.slice(0, 80)}`);
@@ -324,7 +325,7 @@ test("every h2 and h3 in the guide's content has an id", () => {
 test("docs pages use the three-column frame: grouped sidebar, article, On this page; no marketing hero", () => {
   // A group shows once it has a page; the order is always the architecture's.
   const shown = IA_GROUPS.filter((g) => pages.some((p) => p.meta.group === g));
-  for (const g of ["Get started", "User guide", "Developer guide", "Architecture", "Reference", "More"]) assert.ok(shown.includes(g), `group ${g} has pages`);
+  assert.deepEqual(shown, IA_GROUPS, "every group has pages");
   for (const p of pages) {
     const page = html(p.route);
     assert.doesNotMatch(page, /class="page-head"/, `${p.route}: no marketing hero`);
