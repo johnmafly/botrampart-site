@@ -247,6 +247,13 @@ test("/agent/: the compact header and the eight sections, in order, with the anc
   assert.deepEqual([...ifs.matchAll(/<p class="cell-k">([^<]+)<\/p>/g)].map((m) => m[1]), ["Slack", "Pull request", "Console", "MCP", "The br CLI"]);
   assert.deepEqual([...ifs.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0].matchAll(/<code>([^<]+)<\/code>/g)].map((m) => m[1]).sort(), Object.keys(AGENT_TOOLS).sort(), "the nine tools, as caseloop.mjs names them");
   assert.equal(Object.keys(AGENT_TOOLS).length, 9);
+  // The MCP server exposes seven of the nine (/docs/mcp/#tools): the two it leaves out say so, and only those two.
+  const toolRows = Object.fromEntries([...ifs.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0].matchAll(/<li><code>([^<]+)<\/code><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]));
+  assert.equal(Object.keys(toolRows).length, 9, "every tool row has a name and a label");
+  assert.deepEqual(Object.keys(toolRows).filter((t) => toolRows[t] === "Warden only").sort(), ["suggest_policy_change", "write_finding"], "exactly the two tools the MCP server does not expose are marked Warden only");
+  assert.ok(Object.entries(toolRows).every(([t, label]) => /Warden/.test(label) === ["suggest_policy_change", "write_finding"].includes(t)), "the seven exposed tools do not carry the mark");
+  const mcpDoc = readFileSync(join(root, "site", "docs", "mcp.md"), "utf8");
+  assert.match(mcpDoc, /Seven tools: the six that read, and `draft_change`\./, "/docs/mcp/#tools still says seven");
   for (const cmd of ["br cases list", "br cases show CASE-0214", "br changes show", "br changes approve", "br agent status", "br agent pause", "br mcp"]) assert.ok(text(ifs).includes(cmd), cmd);
   assert.match(text(ifs), /No tool publishes\./);
   // Models: your key or a local model, exactly what a call contains, the cost rule in words.
