@@ -23,16 +23,9 @@ Every change arrives with the same seven things, so approving one is reading a s
 6. **A harm test**: what would show that people got hurt.
 7. **An expiry**, when the change is temporary.
 
-```text title="The change in CASE-0214 (sample data)"
-change      lower_cohort_budget
-path class  search
-cohort      new-sessions/hosting
-expires     60m
-diff        +6 −0 against policy v12
-simulated   last 24 hours · 1.9% of sessions affected · 0 signed-in
-success     cohort spend back under x2
-harm        human-check pass rate −2 pt
-```
+<!-- @case-change -->
+
+A temporary change is one entry under `overrides` in the policy file, which is why this diff adds six lines and removes none. When Core publishes the version it stamps `expires` as a time, and the SDK stops applying the entry at that time even if Core is unreachable. [Policy and cohort reference](/docs/policy/) is the reference for the file.
 
 In the case file it is the Draft row:
 
@@ -45,14 +38,26 @@ This is the whole vocabulary. "Unattended at L2" says whether Core may apply the
 <!-- table: wide -->
 | Change | Unattended at L2 | Note |
 | --- | --- | --- |
-| `add_rule` in `log` mode | Yes | Acts on nothing. It gathers evidence for a later change. |
-| `set_path_cost`, raise only | Yes, with an expiry | The gentlest lever. Lowering a cost needs a person. |
+| `add_rule` | Yes, in `log` mode | Acts on nothing. It gathers evidence for a later change. |
+| `set_path_cost` | Yes, raise only, with an expiry | The gentlest lever. Lowering a cost needs a person. |
 | `lower_cohort_budget` | Yes, with an expiry | What the decision model's directive already does for up to 60 minutes. |
-| `raise_tier` for a cohort | To proof-of-work only | Invisible to people. A visible human check needs a person. |
-| `promote_rule` from `log` to enforce | No | Permanent, so a person approves. |
+| `raise_tier` | Yes, to proof-of-work only, with an expiry | Invisible to people. A visible human check needs a person. |
+| `promote_rule` | No | Moves a rule from `log` to enforce. Permanent, so a person approves. |
 | `set_risk_weight` | No | Changes who looks suspicious across the site. |
 | `set_mint_limit` | No | Changes how many new sessions a network may start. |
 | Anything else, as a free diff | No | The Warden drafts it with `suggest_policy_change`; a person reads the whole diff. |
+
+Each typed change takes its own parameters and no others. Core drops a draft with one missing or one extra.
+
+| Change | Parameters |
+| --- | --- |
+| `add_rule` | `rule` |
+| `set_path_cost` | `path_class`, `cost` |
+| `lower_cohort_budget` | `cohort`, `path_class`, `budget_factor` |
+| `raise_tier` | `cohort`, `path_class`, `to` |
+| `promote_rule` | `rule_id` |
+| `set_risk_weight` | `when`, `add` |
+| `set_mint_limit` | `key`, `limit` |
 
 ## What is never drafted {#never}
 
@@ -63,16 +68,18 @@ Four things are outside the Warden's vocabulary. No tool takes them and no chang
 - Keys, and signal or privacy modes.
 - The envelope itself.
 
+Core refuses a draft that names one. These six never compile: `block_client`, `allow_client`, `delete_rule`, `rotate_keys`, `set_privacy_mode` and `set_envelope`.
+
 > [!NOTE]
 > The model never blocks or allows a client. A block is always the work of a rule a person wrote or approved.
 
 ## From draft to a policy version {#path}
 
-1. **Compile.** Core type-checks the change against the current policy. A change that does not compile is dropped and the case records why.
+1. **Compile.** Core rebuilds the change from its type and its checked parameters, and nothing else the model wrote is carried over. A change that does not compile is dropped and the case records why.
 2. **Simulate.** Core replays the last 24 hours with the change. A change that touches more sessions than the limit never reaches a person.
 3. **Decide.** At L1 a named person approves or rejects, and chooses temporary or permanent. At L2 Core checks the change against the envelope.
 4. **Publish in steps.** Core's workflow publishes a new policy version: first in `log` mode, then for a share of the cohort, then enforced.
-5. **Verify.** After the set number of windows, [the two tests are evaluated](/docs/verify/).
+5. **Verify.** Core checks the harm tests on every window and the success test after the set number of windows. [Verify and roll back](/docs/verify/) has the rules.
 
 A recorded decision to change nothing is a valid outcome. It is written to the case like any other.
 
@@ -95,7 +102,7 @@ br changes reject chg_0214_1
 br changes revert chg_0214_1
 ```
 
-Approving and rejecting take a person's credential. A token that belongs to the Warden, to the MCP server or to another agent cannot decide a change.
+Approving, rejecting and reverting take a person's credential, and approving or rejecting also needs that person to be listed under `approvers`. The Warden's key is answered with 403 on all three.
 
 The same over HTTP:
 

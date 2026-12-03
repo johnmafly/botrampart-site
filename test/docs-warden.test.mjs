@@ -11,7 +11,9 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { extname, join } from "node:path";
-import { listPages, LOOP, CASE, CASE_NOTE, CASE_CHANGE, APPROVAL, caseFileText, markdownToHtml, toMarkdown, SITE_URL } from "../scripts/docs.mjs";
+import { listPages, LOOP, CASE, CASE_CHANGE, APPROVAL, caseOf, caseNote, caseFileText, caseChangeMarkdown, markdownToHtml, toMarkdown, SITE_URL } from "../scripts/docs.mjs";
+import { parseYaml } from "../scripts/yaml.mjs";
+import { STAGES, CHANGE_TYPES, AGENT_TOOLS, NEVER_DRAFTED, METRICS, parseTest, replayCase } from "../site/assets/caseloop.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist");
@@ -30,6 +32,9 @@ const WARDEN = [
   ["autonomy", "Autonomy and the envelope"], ["verify", "Verify and roll back"], ["models", "Models and cost"], ["agent-security", "Agent threat model"],
 ];
 const SLUGS = WARDEN.map(([s]) => s);
+// The recorded cases the spec package ships, and what the reference loop computes from each.
+const recording = (id) => JSON.parse(src(`site/assets/cases/${id}.json`));
+const replay = (id) => replayCase(recording(id));
 
 test("the group The Warden has its eight pages, in order, each with a Markdown twin and an llms.txt entry", () => {
   const group = pages.filter((p) => p.meta.group === "The Warden");
@@ -52,6 +57,9 @@ test("the group The Warden has its eight pages, in order, each with a Markdown t
 test("the loop is always the same six stages in the same order, with who acts in each", () => {
   assert.deepEqual(LOOP.map((x) => x.name), ["Detect", "Investigate", "Draft", "Apply", "Verify", "Roll back"]);
   assert.deepEqual(LOOP.map((x) => x.who), ["code + the decision model", "the Warden, read-only", "the Warden drafts, code compiles and simulates", "you, or your envelope", "code", "code, automatic"]);
+  // The docs do not keep their own copy: the stages are the reference loop's.
+  assert.deepEqual(LOOP.map((x) => [x.id, x.name, x.who]), STAGES.map((x) => [x.id, x.label, x.who]), "the strip's stages are caseloop.mjs STAGES");
+  for (const x of LOOP) for (const mark of x.actor.split(" ")) assert.ok(STAGES.find((y) => y.id === x.id).actors.map((y) => (y === "envelope" ? "person" : y)).includes(mark), `${x.id}: the mark ${mark} is one of the stage's actors`);
   let strips = 0;
   for (const slug of SLUGS) {
     for (const [, strip] of article(slug).matchAll(/<ol class="loopstrip"[^>]*>([\s\S]*?)<\/ol>/g)) {
@@ -84,42 +92,62 @@ const CANON = `CASE-0214 · slow scrape on /api/search · hosting networks · cl
 11:12 roll back Expiry reached; v13's change reverted as v14. Spend stayed at baseline for three more windows. Case closed; networks saved as indicators.`;
 const flat = (s) => s.replace(/\s+/g, " ").trim();
 
-test("the case file is the canonical CASE-0214, the same on every page that shows it, and says it is sample data", () => {
+test("every case file is a replay of a recorded case; CASE-0214 is the brief's, word for word, on every page that tells it", () => {
   assert.equal(flat(caseFileText()), flat(CANON), "the case file's text is the brief's, word for word");
-  assert.deepEqual(CASE.rows.map((r) => r.stage), LOOP.map((x) => x.id), "one row per stage, in the loop's order");
+  // The docs take the case from the code: what a page shows is what replayCase computes.
+  const r = replay("case-0214");
+  assert.equal(`${CASE.id} · ${CASE.title} · ${CASE.state}`, r.case.header, "the header is the replay's");
+  assert.deepEqual(CASE.rows.map((x) => [x.time, x.stage, x.text, x.evidence]), r.timeline.map((t) => [t.time, t.stage, t.text, t.evidence ?? ""]), "the rows are the replay's timeline");
+  assert.deepEqual(CASE.rows.map((x) => x.stage), LOOP.map((x) => x.id), "one row per stage, in the loop's order");
   assert.deepEqual(CASE_CHANGE, { change: "lower_cohort_budget", path_class: "search", cohort: "new-sessions/hosting", expires: "60m" });
+  assert.deepEqual(CASE_CHANGE, { change: r.change.type, path_class: r.change.params.path_class, cohort: r.change.params.cohort, expires: r.change.expires });
   let shown = 0;
+  const where = {};
   for (const slug of SLUGS) {
     for (const [fig] of article(slug).matchAll(/<figure class="casefile"[\s\S]*?<\/figure>/g)) {
       shown += 1;
+      const id = fig.match(/<span class="cf-id">(CASE-\d{4})<\/span>/)[1].toLowerCase();
+      (where[id] ??= []).push(slug);
+      const k = caseOf(id);
+      const rr = replay(id);
       assert.match(fig, /^<figure class="casefile" data-mock>/, `/docs/${slug}/: the case file is marked as sample data`);
-      assert.ok(fig.includes(`<p class="cf-note">${CASE_NOTE}</p>`), `/docs/${slug}/: the sample note sits in the case file`);
-      assert.match(decode(fig), /CASE-0214 slow scrape on \/api\/search · hosting networks closed · contained · 22 min/, `/docs/${slug}/: the header`);
-      // Every row a page shows is one of the canonical rows, whole.
+      assert.ok(fig.includes(`<p class="cf-note">${caseNote(id)}</p>`), `/docs/${slug}/: the sample note sits in the case file`);
+      const head = fig.match(/<figcaption class="cf-head"><span class="cf-id">([^<]+)<\/span><span class="cf-title">([^<]+)<\/span><span class="cf-state">([^<]+)<\/span><\/figcaption>/);
+      assert.equal(head.slice(1).map((x) => decode(x)).join(" · "), rr.case.header, `/docs/${slug}/: the header is the replay's`);
+      assert.equal(k.id, rr.case.id);
+      // Every row a page shows is one of the replay's rows, whole.
       const rows = [...fig.matchAll(/<li class="cf-row"[^>]*><span class="cf-time">([^<]+)<\/span><span class="cf-stage">([^<]+)<\/span><div class="cf-body"><p>([\s\S]*?)<\/p>(?:<p class="cf-ev">([\s\S]*?)<\/p>)?<\/div><\/li>/g)];
       assert.ok(rows.length >= 1, `/docs/${slug}/: rows`);
       for (const [, time, stage, body, ev] of rows) {
-        const row = CASE.rows.find((r) => r.time === time);
-        assert.ok(row, `/docs/${slug}/: ${time} is a canonical time`);
-        assert.equal(stage, LOOP.find((x) => x.id === row.stage).name);
+        const row = rr.timeline.find((t) => t.time === time && t.label === stage);
+        assert.ok(row, `/docs/${slug}/: ${time} ${stage} is a row of ${k.id}`);
         assert.equal(decode(body.replace(/<\/?span[^>]*>/g, "")).trim(), row.text);
-        assert.equal(decode(ev ?? "").trim(), row.evidence);
+        assert.equal(decode(ev ?? "").trim(), row.evidence ?? "");
       }
-      assert.ok(md(slug).includes(CASE_NOTE), `/docs/${slug}.md carries the sample note`);
+      assert.ok(md(slug).includes(caseNote(id)), `/docs/${slug}.md carries the sample note`);
     }
   }
-  assert.ok(shown >= 5, `case files shown (${shown})`);
+  assert.ok(shown >= 7, `case files shown (${shown})`);
+  assert.deepEqual(Object.keys(where).sort(), ["case-0031", "case-0214", "case-0217"], "the three recorded cases are all shown");
+  assert.deepEqual([where["case-0217"], where["case-0031"]], [["autonomy"], ["verify"]], "the login change that waits is on Autonomy; the harmful change is on Verify");
   assert.equal([...article("agent").matchAll(/<li class="cf-row"/g)].length, 6, "the Warden's page shows the whole case");
   assert.equal([...article("cases").matchAll(/<li class="cf-row"/g)].length, 6, "and so does the Cases page");
   assert.ok(md("cases").includes(caseFileText()), "the Markdown twin prints the case as text");
-  // No page tells the case with other numbers.
+  // CASE-0217 stops at Apply, waiting; CASE-0031 is applied by an envelope rule, trips and reverts.
+  assert.match(article("autonomy"), /<li class="cf-row" data-actor="person" data-status="waiting"><span class="cf-time">03:12<\/span><span class="cf-stage">Apply<\/span>/);
+  assert.match(words("autonomy"), /reason path_class_never · approvers mk, ops-oncall · no answer means no change/);
+  assert.match(words("verify"), /approver envelope rule allow\[0\] · workflow w_0457/);
+  assert.match(words("verify"), /Harm test failed; v5's change reverted as v6, 10 minutes after it went live\./);
+  // No page tells CASE-0214 with other numbers (the other two cases keep their own).
   for (const slug of SLUGS) {
-    const t = words(slug);
+    const t = decode(article(slug).replace(/<figure class="casefile"[\s\S]*?<\/figure>/g, (fig) => (fig.includes('<span class="cf-id">CASE-0214</span>') ? fig : "")));
     for (const [bad, why] of [[/CASE-0214[^.]{0,80}\b(2[013-9]|1\d|3\d) min/, "22 min"], [/\b41[013-9] sessions/, "412 sessions"], [/policy v1[0156]\b/, "v12 to v14"]]) assert.doesNotMatch(t, bad, `/docs/${slug}/: the case is ${why}`);
   }
-  // The sample case is recorded where every sample figure is.
+  // The sample cases are recorded where every sample figure is.
   const mock = src("MOCK_FIGURES.md");
-  for (const what of ["CASE-0214", "412 sessions", "1,930 rows", "1.9% of sessions", "22 min", "/docs/cases/"]) assert.ok(mock.includes(what), `MOCK_FIGURES.md lists ${what}`);
+  for (const what of ["CASE-0214", "412 sessions", "1,930 rows", "1.9% of sessions", "22 min", "/docs/cases/", "CASE-0217", "CASE-0031", "/docs/verify/"]) assert.ok(mock.includes(what), `MOCK_FIGURES.md lists ${what}`);
+  assert.throws(() => markdownToHtml("<!-- @case-file: case-9999 -->"), /no recorded case/);
+  assert.match(toMarkdown("<!-- @case-file: case-0031 verify -->"), /```text title="CASE-0031 \(sample data\)"\nCASE-0031 · search burst/);
 });
 
 test("the inbox on the Cases page is the six canonical cases, newest first, beside a sample note", () => {
@@ -134,6 +162,21 @@ test("the inbox on the Cases page is the six canonical cases, newest first, besi
   const w = words("cases");
   for (const x of ["Attack", "False positive", "Drift", "Question", "Organic spike", "Inconclusive", "worked", "partly", "no effect", "harmful"]) assert.ok(w.includes(x), `cases: ${x}`);
   assert.match(w, /under the cases\/ prefix in your own bucket, beside decisions\//);
+  // The same six rows as the spec's listCases example, and the spec's states and schema names.
+  const spec = parseYaml(src("spec/openapi.yaml"));
+  const inbox = spec.paths["/v1/cases"].get.responses["200"].content["application/json"].examples.inbox.value.cases;
+  const shown = [...table.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>[\s\S]*?<\/td><td>([\s\S]*?)<\/td>/g)].map((m) => [m[1], decode(m[2]).trim()]);
+  assert.deepEqual(shown, inbox.map((c) => [c.id, c.title]), "ids and titles are the spec's");
+  const states = spec.components.schemas.Case.properties.state.enum;
+  assert.deepEqual(states, ["open", "awaiting_approval", "applied", "closed"]);
+  const st = a.slice(a.indexOf('<h2 id="states">'), a.indexOf('<h2 id="one-case">'));
+  for (const x of states) assert.ok(st.includes(`<b>${x.replace("_", " ")}</b>`), `cases: the state ${x}`);
+  for (const x of ["Case", "Finding", "Change", "ChangeVerdict", "Indicator"]) {
+    assert.ok(spec.components.schemas[x], `${x} is a schema`);
+    assert.ok(a.includes(`<a href="/docs/api/#schema-${x}"><code>${x}</code></a>`), `cases: ${x} links to its schema`);
+  }
+  assert.doesNotMatch(w, /Hashes of the networks/);
+  assert.match(w, /The networks \(ASNs\) and TLS families in the case/);
 });
 
 const ENVELOPE = `autonomy:
@@ -159,6 +202,8 @@ const ENVELOPE = `autonomy:
 
 test("autonomy: three levels with Approve as the default, the envelope YAML as written, and the Slack approval message", () => {
   assert.ok(md("autonomy").includes("```yaml title=\"botrampart.policy.yaml: the autonomy block\"\n" + ENVELOPE + "\n```"), "the envelope block is the brief's, character for character");
+  // And it is the autonomy block of the recorded policy the sample case runs on.
+  assert.deepEqual(parseYaml(ENVELOPE).autonomy, recording("case-0214").policy.policy.autonomy, "the envelope block is the recording's");
   const a = article("autonomy");
   const levels = a.match(/<h2 id="levels">[\s\S]*?<table>([\s\S]*?)<\/table>/)[1];
   assert.deepEqual([...levels.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map((m) => m[1]), ["L0 Explain", "L1 Approve, the default", "L2 Envelope, off until you turn it on"]);
@@ -175,6 +220,9 @@ test("autonomy: three levels with Approve as the default, the envelope YAML as w
   assert.deepEqual([...msg[0].matchAll(/<div class="chat-actions">([\s\S]*?)<\/div>/g)].flatMap((m) => [...m[1].matchAll(/<span>([^<]+)<\/span>/g)].map((x) => x[1])), APPROVAL.ask.actions);
   assert.deepEqual(APPROVAL.ask.actions, ["Approve for 60 min", "Approve and keep", "Reject", "Open the case"]);
   assert.ok(t.includes("Approved by MK") && t.includes("policy v13 with a 60-minute expiry") && t.includes("approver mk@ · workflow w_8831"));
+  // Verify is code: the message does not have the Warden checking its own change.
+  assert.ok(t.includes("Core checks it at 10:27, three windows from now, and reverts it if the harm test trips."));
+  assert.doesNotMatch(t, /\bI (check|undo|revert)\b/);
   assert.match(t, /Sample conversation\. CASE-0214 is made up to show the format\./);
   assert.match(msg[0], /<figcaption class="illus">/);
   // The message is not a control: nothing in it is a link or a button a reader could try to press.
@@ -185,41 +233,87 @@ test("autonomy: three levels with Approve as the default, the envelope YAML as w
   assert.match(w, /Only a person can make a change permanent\./);
 });
 
-test("changes: the typed list, what may apply unattended, and what is never drafted", () => {
+test("changes: the typed list, what may apply unattended, and what is never drafted, as the code has them", () => {
   const a = article("changes");
   const table = a.match(/<h2 id="list">[\s\S]*?<table>([\s\S]*?)<\/table>/)[1];
-  const rows = [...table.matchAll(/<tr><th scope="row">([\s\S]*?)<\/th><td>([\s\S]*?)<\/td>/g)].map((m) => [decode(m[1]).trim(), decode(m[2]).trim()]);
-  assert.deepEqual(rows, [
-    ["add_rule in log mode", "Yes"],
-    ["set_path_cost , raise only", "Yes, with an expiry"],
-    ["lower_cohort_budget", "Yes, with an expiry"],
-    ["raise_tier for a cohort", "To proof-of-work only"],
-    ["promote_rule from log to enforce", "No"],
-    ["set_risk_weight", "No"],
-    ["set_mint_limit", "No"],
-    ["Anything else, as a free diff", "No"],
-  ]);
-  const never = decode(a.slice(a.indexOf('<h2 id="never">'), a.indexOf('<h2 id="path">')));
-  for (const x of ["Blocking or allowing a client", "Deleting a rule", "Keys, and signal or privacy modes", "The envelope itself"]) assert.ok(never.includes(x), `never drafted: ${x}`);
-  // The change of the sample case, with the seven things every change carries.
+  const cells = (t) => [...t.matchAll(/<tr><th scope="row">([\s\S]*?)<\/th><td>([\s\S]*?)<\/td>/g)].map((m) => m.slice(1, 3).map((x) => decode(x).replace(/\s+,/g, ",").trim()));
+  const rows = cells(table);
+  const params = cells(a.match(/<h2 id="list">[\s\S]*?<table>[\s\S]*?<\/table>[\s\S]*?<table>([\s\S]*?)<\/table>/)[1]);
+  const typed = Object.entries(CHANGE_TYPES);
+  assert.equal(typed.length, 7);
+  assert.deepEqual(rows.map((x) => x[0]), [...typed.map(([name]) => name), "Anything else, as a free diff"], "the seven typed changes of caseloop.mjs, in its order, then the free diff");
+  typed.forEach(([name, t], k) => {
+    assert.match(rows[k][1], t.unattended ? /^Yes/ : /^No$/, `${name}: unattended`);
+    if (t.unattended && t.needs_expiry) assert.match(rows[k][1], /with an expiry/, `${name}: needs an expiry`);
+    for (const word of (t.condition ?? "").split(", ").filter(Boolean)) assert.ok(rows[k][1].includes(word.replace("with expiry", "with an expiry").replace("in log mode", "log mode")), `${name}: ${word}`);
+  });
+  assert.deepEqual(rows[7], ["Anything else, as a free diff", "No"]);
+  assert.deepEqual(params, typed.map(([name, t]) => [name, t.params.join(", ")]), "each change's parameters are the code's");
+  const never = a.slice(a.indexOf('<h2 id="never">'), a.indexOf('<h2 id="path">'));
+  for (const x of ["Blocking or allowing a client", "Deleting a rule", "Keys, and signal or privacy modes", "The envelope itself"]) assert.ok(decode(never).includes(x), `never drafted: ${x}`);
+  assert.deepEqual([...never.matchAll(/<code>([a-z_]+)<\/code>/g)].map((m) => m[1]), [...NEVER_DRAFTED], "the names that never compile are the code's");
+  // The change of the sample case and its diff are printed from the replay.
   const m = md("changes");
-  assert.match(m, /change {6}lower_cohort_budget\npath class {2}search\ncohort {6}new-sessions\/hosting\nexpires {5}60m\n/);
+  const c = replay("case-0214").change;
+  assert.ok(m.includes(caseChangeMarkdown()), "the change block is generated");
+  assert.match(m, /id {13}chg_0214_1\nchange {9}lower_cohort_budget\ncohort {9}new-sessions\/hosting\npath_class {5}search\nbudget_factor {2}0\.5\nexpires {8}60m\n/);
+  assert.ok(m.includes("simulated      412 of 21,700 sessions (1.9%) · 0 signed-in · last 24 hours"));
+  assert.ok(m.includes(`\`\`\`text title="Its diff against policy v12: +6 −0"\n${c.diff.text.trimEnd()}\n\`\`\``), "the diff is the compiled change's, line for line");
+  assert.deepEqual([c.diff.added, c.diff.removed, c.base_version], [6, 0, 12]);
   const w = words("changes");
   for (const x of ["The typed change", "The diff", "The reason", "The simulated effect", "A success test", "A harm test", "An expiry"]) assert.ok(w.includes(x), `a change carries: ${x}`);
-  assert.match(w, /Approving and rejecting take a person's credential\./);
+  assert.match(w, /Approving, rejecting and reverting take a person's credential/);
+  assert.match(w, /The Warden's key is answered with 403 on all three\./);
   assert.match(w, /It has no tool that approves\./);
+  assert.match(w, /the SDK stops applying the entry at that time even if Core is unreachable/);
 });
 
-test("playbooks: the nine tools, none of which publishes, and the caps on every investigation", () => {
+test("playbooks: the nine tools as the code has them, none of which publishes, the attack playbook in the order the recording runs it, and the caps", () => {
   const a = article("playbooks");
   const table = a.match(/<h2 id="tools">[\s\S]*?<table>([\s\S]*?)<\/table>/)[1];
-  assert.deepEqual([...table.matchAll(/<th scope="row"><code>([a-z_]+)<\/code><\/th>/g)].map((m) => m[1]),
-    ["explain_decision", "session_timeline", "replay", "metric", "sql", "prior_cases", "write_finding", "draft_change", "suggest_policy_change"]);
+  const rows = [...table.matchAll(/<tr><th scope="row"><code>([a-z_]+)<\/code><\/th>/g)].map((m) => m[1]);
+  assert.deepEqual(rows, Object.keys(AGENT_TOOLS), "the nine tools of caseloop.mjs, in its order");
+  assert.equal(rows.length, 9);
+  // What each tool writes, as the code has it: six write nothing, one a finding, two a draft.
+  const writers = (what) => Object.entries(AGENT_TOOLS).filter(([, t]) => t.writes === what).map(([name]) => name);
+  assert.deepEqual([writers("nothing").length, writers("a finding on the case"), writers("a draft on the case").sort()], [6, ["write_finding"], ["draft_change", "suggest_policy_change"]]);
+  assert.ok(a.includes("Six tools write nothing: they read your decision log and your cases with a read-only key. <code>write_finding</code> writes a finding onto the case; <code>draft_change</code> and <code>suggest_policy_change</code> write a draft onto it."));
+  // Steps 2 to 8 of the attack playbook are the tool calls of the recorded case, in order.
+  const steps = a.match(/<h2 id="attack">[\s\S]*?<table>([\s\S]*?)<\/table>/)[1];
+  const ran = [...steps.matchAll(/<tr><th scope="row">[^<]+<\/th><td><code>([a-z_]+)<\/code><\/td><td>(?:Named query <code>([a-z_]+)<\/code>)?/g)].map((m) => (m[2] ? `${m[1]}:${m[2]}` : m[1]));
+  assert.deepEqual(ran, recording("case-0214").model.warden.tool_calls.map((t) => (t.args.query ? `${t.tool}:${t.args.query}` : t.tool)));
   const w = words("playbooks");
   assert.match(w, /No tool publishes a policy\./);
+  assert.match(w, /Neither a finding nor a draft reaches traffic\./);
+  assert.match(w, /Indicators in, case ids out/);
   assert.match(w, /three caps: tool calls , tokens and time/);
   assert.match(w, /goes to a person as inconclusive/);
   for (const x of ["Attack", "False positive", "Drift", "Question", "organic spike"]) assert.ok(w.includes(x), `playbooks: ${x}`);
+});
+
+test("verify: the tests are written in the grammar the code parses, harm is checked on every window, and CASE-0031 shows a change reverting itself", () => {
+  const a = article("verify");
+  const table = a.match(/<h2 id="grammar">[\s\S]*?<table>([\s\S]*?)<\/table>/)[1];
+  assert.deepEqual([...table.matchAll(/<th scope="row"><code>([a-z_.]+)<\/code><\/th>/g)].map((m) => m[1]), Object.keys(METRICS), "the four metrics a test can read");
+  // Every test printed on a Warden page parses, and the sample case's tests are the replay's.
+  let parsed = 0;
+  for (const slug of SLUGS) for (const [expr] of md(slug).matchAll(/\b[a-z_]+\.[a-z_]+ (?:<=|>=|<|>) (?:baseline(?: [+-] \d+pt)?|x?\d+(?:\.\d+)?%?)/g)) { parseTest(expr); parsed += 1; }
+  assert.ok(parsed >= 8, `tests printed and parsed (${parsed})`);
+  const tests = replay("case-0214").change.tests;
+  assert.ok(md("verify").includes(`success  ${tests.find((t) => t.kind === "success").expr}\nharm     ${tests.find((t) => t.kind === "harm").expr}\n`));
+  const w = words("verify");
+  assert.match(w, /It checks the harm tests on every window and reverts on the first one that trips\./);
+  assert.match(w, /among sessions that send input events/);
+  assert.match(w, /the SDK stops applying the change then even if Core is unreachable/);
+  assert.match(w, /Rolling back takes exactly that change out and publishes the result as the next version/);
+  assert.doesNotMatch(w, /completions on priced paths/, "a harm test reads only what the code can evaluate");
+  for (const v of ["Worked", "Partly", "No effect", "Harmful"]) assert.ok(a.includes(`<th scope="row">${v}</th>`), `verdict ${v}`);
+  // CASE-0031: applied by the envelope, harmful on the second window, reverted, cohort paused.
+  const r = replay("case-0031");
+  assert.deepEqual([r.case.verdict, r.verification.windows, r.change.revert_reason, r.agent.paused_cohorts], ["harmful", 2, "harm_test", ["new-sessions/mobile"]]);
+  assert.match(a, /<span class="cf-id">CASE-0031<\/span>/);
+  assert.match(w, /Core reverted the change 10 minutes after it went live/);
+  assert.match(a, /<code class="language-shell">npm run replay -- case-0031<\/code>/);
 });
 
 test("the trust line, the safety line and the permanent rule are said where autonomy is described", () => {
@@ -273,7 +367,7 @@ test("Models and cost lists exactly what a model call contains: bands, hashes an
   assert.deepEqual(rows, ["The case header", "Cohort keys", "Bands from the state", "The decision model's answer", "Results of named queries", "Session samples", "Class names", "Earlier cases", "The playbook", "Your question"]);
   const t = decode(call);
   assert.match(t, /holds no text a visitor typed/);
-  for (const x of ["cost_vs_baseline: x6_plus", "Hashed session ids", "TLS family hashes", "path class names"]) assert.ok(t.includes(x), `in the call: ${x}`);
+  for (const x of ["cost_vs_baseline: x6_plus", "hashed id", "TLS families", "path class names", "Case ids and the indicators they share"]) assert.ok(t.includes(x), `in the call: ${x}`);
   const never = t.slice(t.indexOf("It never contains:"));
   for (const x of ["a URL or a query string", "a search term", "a form field", "a username or an email address", "a raw user-agent string", "an IP address", "a cookie or a token", "a request or response body", "a secret from your configuration"]) assert.ok(never.includes(x), `never in a call: ${x}`);
   // Band names on the page are the spec's.
@@ -286,7 +380,9 @@ test("the off switch is on the pages that describe autonomy, and it leaves the s
   for (const slug of ["agent", "autonomy", "agent-security"]) {
     const a = article(slug);
     assert.match(a, /<code class="language-shell" data-op="pauseAgent">br agent pause<\/code>/, `/docs/${slug}/: br agent pause`);
-    assert.match(words(slug), /[Pp]ending work is cancelled|cancels pending work/, `/docs/${slug}/: pending work is cancelled`);
+    assert.match(words(slug), /[Ii]nvestigations in flight are cancelled|cancels investigations in flight/, `/docs/${slug}/: investigations in flight are cancelled`);
+    assert.match(words(slug), /Drafts already waiting for a person stay where they are/, `/docs/${slug}/: waiting drafts stay`);
+    assert.match(words(slug), /nothing is applied unattended/, `/docs/${slug}/: nothing applies unattended`);
     assert.match(words(slug), /[Bb]udgets, the challenge ladder and the policy file keep working/, `/docs/${slug}/: the floor holds`);
   }
   assert.match(article("agent"), /data-op="resumeAgent">br agent resume</);
@@ -379,7 +475,7 @@ test("the Warden's components: generated from one source, themed by tokens, stil
   assert.match(out, /\*\*The loop:\*\* Detect → Investigate → Draft → Apply → Verify → Roll back/);
   assert.match(out, /```text title="CASE-0214 \(sample data\)"\nCASE-0214 · /);
   assert.match(out, /```text title="Slack: the approval message \(sample\)"\n#site-defense/);
-  assert.throws(() => markdownToHtml("<!-- @slack-approval: draft -->"), /takes no stages/);
+  assert.throws(() => markdownToHtml("<!-- @slack-approval: draft -->"), /takes no arguments/);
   // A table of sentences is marked, keeps a readable width on a phone and scrolls in its region.
   assert.match(markdownToHtml("<!-- table: wide -->\n| A | B | C |\n| --- | --- | --- |\n| x | y | z |").html, /^<div class="tablewrap tw-read" data-cols="3">/);
   assert.match(markdownToHtml("| A | B |\n| --- | --- |\n| x | y |").html, /^<div class="tablewrap" data-cols="2">/);

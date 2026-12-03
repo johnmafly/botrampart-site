@@ -464,3 +464,5 @@
 /docs/api/#schema-Indicator
 /docs/api/#schema-Case
 /docs/api/#schema-AgentStatus
+/docs/agent/#replay
+/docs/verify/#grammar

@@ -15,10 +15,10 @@ An agent that defends a site is a new thing to attack. This page lists what the 
 
 | Credential | Held by | Can | Cannot |
 | --- | --- | --- | --- |
-| Read-only lake key, scoped to `br/v1/` | The Warden | Read decisions, states, answers and cases | Write, publish or delete anything |
+| The Warden's key (`agentKey`): read-only, scoped to `br/v1/` in the lake | The Warden | Read decisions, states, policy versions, cases and changes. Write a finding or a draft onto a case | Publish a policy, approve, reject or revert a change, pause or resume the Warden: those calls answer 403 |
 | Model key | The Warden's process, on your servers | Call your model provider, or a local model | Reach Core's policy routes |
 | Workflow credential | Core's workflow | Publish a policy version from a compiled, typed change | Be read or used by the Warden; run model output as written |
-| A person's credential | The people under `approvers` | Approve, reject, keep or revert a change | Be stood in for by an agent's token |
+| A person's credential (`consoleToken`) | The people who use the console, Slack, the CLI and the MCP server | Read cases, revert a change, pause and resume the Warden. Approve or reject a change, when listed under `approvers` | Be stood in for by the Warden's key |
 
 ## Threats and controls {#threats}
 
@@ -30,7 +30,7 @@ An agent that defends a site is a new thing to attack. This page lists what the 
 | The Warden hurts real users | A wrong change challenges customers at checkout. | Unattended changes are prices, budgets and proof-of-work only. Every change is simulated first, applied in steps, judged against a harm test stated beforehand, reverted automatically and expires. `login` and `checkout` stay outside the envelope. |
 | The model bill as a target | An attacker provokes case after case to spend your model budget. | One open case per cohort and intent. `cases_per_day` and `model_usd_per_month` cap the site. Each playbook caps tool calls, tokens and time. |
 | Data leaving your network | Investigation context is sent to a hosted model. | The call holds bands, hashes and class names only. A local model keeps all of it inside. [Models and cost](/docs/models/#call) lists exactly what a call contains. |
-| A stolen Warden key | Someone takes the Warden's credential. | The key reads the lake and nothing else. It cannot publish, approve or revert. |
+| A stolen Warden key | Someone takes the Warden's credential. | The key reads. The only things it writes are a finding or a draft on a case, and neither reaches traffic. Publishing, approving, rejecting, reverting, pausing and resuming answer 403. |
 | A forged approval | An agent, or a person who is not an approver, tries to say yes. | Deciding a change takes the credential of a person listed under `approvers`. The MCP server has no tool that approves. |
 | The model is down, slow or wrong | An outage, or a bad answer. | The model is never in the request path. Cases queue and nothing applies. A wrong classification is a draft a person rejects, or at L2 a temporary change the harm test reverts. |
 
@@ -53,7 +53,7 @@ The Warden reads the lake, and the lake holds no text a visitor typed: paths bec
 
 ## The off switch {#off}
 
-Pausing the Warden cancels pending work and applies nothing that was drafted. Budgets, the challenge ladder and the policy file keep working, and temporary changes already applied still expire on time.
+Pausing the Warden cancels investigations in flight; no draft is written and nothing is applied unattended. Drafts already waiting for a person stay where they are. Budgets, the challenge ladder and the policy file keep working, and temporary changes already applied still expire and revert on time. Pausing takes a person's credential.
 
 ```shell op=pauseAgent title="Pause the Warden"
 br agent pause

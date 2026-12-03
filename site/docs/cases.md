@@ -25,6 +25,8 @@ br cases show CASE-0214
 
 Each row is one stage of [the loop](/docs/agent/#loop). The first line says what happened. The second, in mono, is the evidence: the state windows and the answer id, the queries and row counts, the diff and its two tests, the approver and the workflow run. Anyone can check each one against your own decision log.
 
+This file is what `npm run replay` prints from the recording at `/assets/cases/case-0214.json`. [Replay it yourself](/docs/agent/#replay) shows the three recorded cases.
+
 The same case over HTTP:
 
 ```shell op=getCase title="Read a case from Core"
@@ -45,11 +47,11 @@ curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
 | Header | The id, the type, the cohort, the state and the verdict. | Code, when the case opens and at each stage |
 | Findings | What the investigation found. Each finding carries its query, its row count and its window. | The Warden, through `write_finding` |
 | Change | The drafted change: its diff, its reason, the simulated effect, a success test, a harm test and an expiry. | The Warden drafts; Core compiles and simulates |
-| Approval | Who said yes: a named person, or the envelope rule that allowed it, with the workflow run that published the version. | Core's workflow |
+| Approval | Who said yes: a named person, or the envelope rule that allowed it, named by its place in the file, such as `allow[0]`. With it, the workflow run that published the version. | Core's workflow |
 | Verdict | Worked, partly, no effect or harmful, from the two tests the change declared. | Code |
-| Indicators | Hashes of the networks and TLS families in the case, saved so the next case can find them. | Code, at close |
+| Indicators | The networks (ASNs) and TLS families in the case, such as `asn:AS64501` and `ja4_family:t13d1516h2`, saved so the next case can find them. | Code, at close |
 
-The objects are `Case`, `Finding`, `Change`, `Verdict` and `Indicator`. [Changes and the change list](/docs/changes/) covers the change; [Verify and roll back](/docs/verify/) covers the verdict.
+The objects are [`Case`](/docs/api/#schema-Case), [`Finding`](/docs/api/#schema-Finding), [`Change`](/docs/api/#schema-Change), [`ChangeVerdict`](/docs/api/#schema-ChangeVerdict) and [`Indicator`](/docs/api/#schema-Indicator). [Changes and the change list](/docs/changes/) covers the change; [Verify and roll back](/docs/verify/) covers the verdict.
 
 ## What opens a case {#types}
 
@@ -63,7 +65,7 @@ The objects are `Case`, `Finding`, `Change`, `Verdict` and `Indicator`. [Changes
 
 ## States, classifications and verdicts {#states}
 
-A case is **open** while it is being worked, **awaiting approval** when a drafted change waits for a person, and **closed** when its verdict is in.
+A case is **open** while it is being worked, **awaiting approval** when a drafted change waits for a person, **applied** while a change is live and its verdict is not in yet, and **closed** when its verdict is in or when it ends with nothing to change.
 
 The investigation ends in one of four classifications:
 

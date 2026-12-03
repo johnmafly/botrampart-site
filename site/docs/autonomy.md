@@ -38,7 +38,7 @@ The same decision can be made in the console's case inbox, as a review on the pu
 br changes approve chg_0214_1
 ```
 
-Only the people listed under `approvers` may say yes, and only with their own credential.
+Only the people listed under `approvers` may say yes, and only with their own credential. The Warden's key is answered with 403.
 
 ## The envelope {#envelope}
 
@@ -67,18 +67,12 @@ autonomy:
     limits: { cases_per_day: 20, model_usd_per_month: 40 }
 ```
 
-- `level`: `explain`, `approve` or `envelope`.
-- `approvers`: the people who may approve a change.
-- `envelope.allow`: the typed changes that may apply unattended, each with its own bounds. A change type that is not listed always needs a person.
-- `path_classes`: the path classes the change may touch.
-- `max_sessions_affected`: the largest share of sessions the simulation may show as affected.
-- `max_signed_in_affected`: the most signed-in sessions the simulation may show as affected.
-- `expires`: how long the change lasts before it reverts by itself.
-- `envelope.never`: path classes that always need a person, whatever `allow` says.
-- `verify.after_windows`: how many five-minute windows pass before the change is judged.
-- `verify.revert_if`: the harm tests. If one is true, Core reverts the change.
-- `limits.cases_per_day`: the most cases the Warden works in a day. Past it, new cases wait for a person.
-- `limits.model_usd_per_month`: the most the Warden's model calls may cost in a month, on your key. Past it, the Warden drafts nothing more that month.
+- `allow` lists the typed changes that may apply unattended, each with its own bounds: the path classes it may touch, the most sessions and signed-in sessions the simulation may show as affected, and the longest it may last. A change type that is not listed always needs a person.
+- `never` lists path classes that always need a person, whatever `allow` says.
+- `verify` sets how many five-minute windows pass before a change is judged, and the harm tests that revert it. [Verify and roll back](/docs/verify/#grammar) shows how a test is written.
+- `limits` caps the cases the Warden works in a day and what its model calls may cost in a month, on your key. Past the first, new cases wait for a person. Past the second, the Warden drafts nothing more that month.
+
+[Policy and cohort reference](/docs/policy/) is the reference for every field of the file, this block included.
 
 ## What fits the envelope {#fits}
 
@@ -89,7 +83,13 @@ Core, not the model, checks a drafted change against the envelope. Every answer 
 3. Does the simulation stay within `max_sessions_affected` and `max_signed_in_affected`?
 4. Does it carry an expiry no longer than `expires`?
 
-One no, and the change waits for a person. CASE-0217 in [the inbox](/docs/cases/#inbox) is waiting that way: credential stuffing hits `login`, and `login` is under `never`.
+One no, and the change waits for a person. Two things outside the draft send it to a person as well: a pause on that cohort after [a harmful verdict](/docs/verify/#harmful), and a day already past `limits.cases_per_day`.
+
+The case records which answer was no. CASE-0217 fits every number in the envelope and still waits: credential stuffing hits `login`, and `login` is under `never`.
+
+<!-- @case-file: case-0217 draft apply -->
+
+When a change does fit, the approver on the policy version is the rule that allowed it, named by its place in the file: `allow[0]` is the first entry under `allow`.
 
 ![How a drafted change is applied: at L1 a named person approves in Slack, the console or a pull request, and no answer means no change; at L2 Core checks the change against the envelope with four questions and sends anything that does not fit to a person; either way Core's workflow, the only writer, publishes a new policy version in log mode, then for a share of the cohort, then enforced.](/assets/docs/warden-apply.svg "Two ways to yes, one writer. The Warden's model is not on this diagram: it drafted the change and holds no write credential.")
 
@@ -102,7 +102,7 @@ One no, and the change waits for a person. CASE-0217 in [the inbox](/docs/cases/
 
 ## Turn it down, or off {#off}
 
-Set `level` back to `approve` or `explain` and publish. To stop the Warden at once, pause it: pending work is cancelled, nothing drafted is applied, and budgets, the challenge ladder and the policy file keep working.
+Set `level` back to `approve` or `explain` and publish. To stop the Warden at once, pause it: investigations in flight are cancelled, nothing is applied unattended, and budgets, the challenge ladder and the policy file keep working. Drafts already waiting for a person stay where they are.
 
 ```shell op=pauseAgent title="Pause the Warden"
 br agent pause

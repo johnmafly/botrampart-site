@@ -27,33 +27,33 @@ A playbook is the fixed list of steps the Warden runs when a case opens. The mod
 | --- | --- | --- | --- |
 | 1. Load the state | none: code | The two five-minute windows that agreed, and the decision model's answer | The header: cohort, bands, state and answer ids |
 | 2. Spend by path class | `metric` | Named query `spend_by_path_class` | A finding with its query, row count and window |
-| 3. Pass rates | `metric` | Named query `pass_rates` | A finding |
-| 4. Mint pressure | `metric` | Named query `mint_pressure` | A finding |
-| 5. Session samples | `metric` | Named query `session_samples` | A finding: counts, input events and TLS families, as hashes |
-| 6. Earlier cases | `prior_cases` | Indicators saved by closed cases | A link to each earlier case with the same networks or TLS family |
+| 3. Session samples | `metric` | Named query `session_samples` | A finding: sessions in the cohort, requests apiece, how many sent pointer or key input, TLS families |
+| 4. Pass rates | `metric` | Named query `pass_rates` | A finding |
+| 5. Mint pressure | `metric` | Named query `mint_pressure` | A finding |
+| 6. Earlier cases | `prior_cases` | Indicators saved by closed cases, such as `asn:AS64501` | A link to each earlier case with the same networks or TLS family |
 | 7. Classify | `write_finding` | The findings above, against baseline | Attack, organic spike, false positive or inconclusive |
 | 8. Draft | `draft_change` | The [typed change list](/docs/changes/#list) | A change, compiled and simulated by Core |
 
-In the sample case, steps 2 to 5 are the four named queries, and step 6 found CASE-0198:
+In the sample case, steps 2 to 5 are the four named queries, which returned 1,930 rows between them, and step 6 found CASE-0198:
 
 <!-- @case-file: detect investigate -->
 
 ## The nine tools {#tools}
 
-No tool publishes a policy. The read tools use a key scoped read-only to your decision log. `write_finding` and `draft_change` hand their result to Core, which writes it to the case, so the Warden's own key never writes.
+No tool publishes a policy. Six tools write nothing: they read your decision log and your cases with a read-only key. `write_finding` writes a finding onto the case; `draft_change` and `suggest_policy_change` write a draft onto it. Neither a finding nor a draft reaches traffic.
 
 <!-- table: wide -->
 | Tool | Does | Guardrail |
 | --- | --- | --- |
-| `explain_decision` | The rule, inputs, budget and model answer behind a reference, session or login ID | Fixed query |
-| `session_timeline` | Minute-by-minute spend, tiers and challenges for one session | Fixed query |
-| `replay` | Runs a policy version against a session's rollups | The same evaluator as the SDKs |
-| `metric` | Named queries: spend by path class, pass rates, mint pressure, session samples | A curated list |
+| `explain_decision` | The rule, inputs, budget and model answer behind one decision, by its reference | Fixed query |
+| `session_timeline` | Minute-by-minute spend, tiers and challenges for one session, by its hash | Fixed query |
+| `replay` | Runs a policy version against recorded traffic | The same evaluator as the SDKs |
+| `metric` | Named queries: spend by path class, session samples, pass rates, mint pressure | A curated list |
 | `sql` | Read-only SQL for what the named queries do not cover | One SELECT, with row, size and time caps |
-| `prior_cases` | Looks up earlier cases by indicator | Hashes in, case ids out |
-| `write_finding` | Records a finding on the case with its query, row count and window | Core writes it; the finding names its evidence |
-| `draft_change` | Drafts one change from the typed list | Core compiles and simulates it; nothing is published |
 | `suggest_policy_change` | Drafts a free diff for what the typed list does not cover | Always needs a person, who reads the whole diff |
+| `prior_cases` | Looks up earlier cases by indicator | Indicators in, case ids out |
+| `write_finding` | Files a finding with its query, row count and window | The finding names its evidence |
+| `draft_change` | Drafts one change from the typed list | Core compiles and simulates it; nothing is published |
 
 ## Caps on every investigation {#caps}
 

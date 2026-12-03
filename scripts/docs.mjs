@@ -29,11 +29,14 @@
 //                    "<!-- @autoinstall-stack -->" are generated from the prompt and its options
 //   the Warden       "<!-- @loop -->" is the six-stage strip (Detect to Roll back, with who acts in each);
 //                    "<!-- @loop: verify roll-back -->" marks the stages a page is about.
-//                    "<!-- @case-file -->" is the sample case CASE-0214 as a case file, and
-//                    "<!-- @case-file: draft apply -->" only those stages of it.
+//                    "<!-- @case-file -->" is the sample case CASE-0214 as a case file,
+//                    "<!-- @case-file: draft apply -->" only those stages of it, and
+//                    "<!-- @case-file: case-0031 verify roll-back -->" another recorded case.
+//                    "<!-- @case-change -->" is the change of the sample case and its diff.
 //                    "<!-- @slack-approval -->" is the approval message for that case in Slack.
-//                    All three come from LOOP, CASE and APPROVAL below, so no page can tell the case
-//                    differently; the Markdown twin gets the same text as a list or a text block.
+//                    The stages come from site/assets/caseloop.mjs and every case from replaying
+//                    a recording under site/assets/cases/, so a page shows what the code computes;
+//                    the Markdown twin gets the same text as a list or a text block.
 //   next steps       a "<!-- next -->" line before a list of "[Title](href): text" items
 //   tables           GFM pipe tables; the first column is a row header; `---:` right-aligns.
 //                    "<!-- table: wide -->" on the line before a table of sentences keeps it a
@@ -47,6 +50,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, append
 import { join } from "node:path";
 import { parseYaml } from "./yaml.mjs";
 import { OPTIONS as AI_OPTIONS, buildPrompt } from "../site/assets/ai-install.js";
+import { STAGES, replayCase, describeTest } from "../site/assets/caseloop.mjs";
 
 export const SITE_URL = "https://botrampart.agenthatch.ai";
 export const REPO = "johnmafly/botrampart-site";
@@ -232,80 +236,113 @@ export function autoinstallStack() {
   return ["| Choice | Options |", "| --- | --- |", ...Object.entries(AI_OPTIONS).map(([k, opts]) => `| ${AI_LABELS[k] ?? k} | ${opts.map((o) => cell(o.label)).join(", ")} |`)].join("\n");
 }
 const GENERATED = { "<!-- @autoinstall-steps -->": autoinstallSteps, "<!-- @autoinstall-rules -->": autoinstallRules, "<!-- @autoinstall-stack -->": autoinstallStack };
-const expandGenerated = (md) => md.replace(/^<!-- @autoinstall-(?:steps|rules|stack) -->$/gm, (m) => GENERATED[m]());
+const expandGenerated = (md) => md.replace(/^<!-- @autoinstall-(?:steps|rules|stack) -->$/gm, (m) => GENERATED[m]())
+  .replace(/^<!-- @case-change(?:: (case-\d{4}))? -->$/gm, (_, id) => caseChangeMarkdown(id));
 
 // ---------------------------------------------------------------------------------------------
 // The Warden: the loop, the sample case and its approval message
 // ---------------------------------------------------------------------------------------------
 
-// The loop, always these six stages in this order. `actor` is who does the stage's work: the
-// Warden's model, BotRampart's code, or a person (or limits a person wrote). Draft is both: the
-// model drafts, code compiles and simulates.
-export const LOOP = [
-  { id: "detect", name: "Detect", who: "code + the decision model", actor: "code" },
-  { id: "investigate", name: "Investigate", who: "the Warden, read-only", actor: "model" },
-  { id: "draft", name: "Draft", who: "the Warden drafts, code compiles and simulates", actor: "model code" },
-  { id: "apply", name: "Apply", who: "you, or your envelope", actor: "person" },
-  { id: "verify", name: "Verify", who: "code", actor: "code" },
-  { id: "roll-back", name: "Roll back", who: "code, automatic", actor: "code" },
-];
+// The loop and the sample cases are not written here: they come from the reference loop the spec
+// package ships (site/assets/caseloop.mjs) and from its recorded cases (site/assets/cases/). A page
+// shows what `npm run replay` prints, so the docs cannot tell a case the code does not compute.
+
+// Which mark a stage carries in the strip and the case file: the Warden's model, BotRampart's code,
+// or a person (or limits a person wrote). Draft is both: the model drafts, code compiles and
+// simulates. Detect is code: the model in it is the decision model, which is not the Warden's.
+const STAGE_MARK = { detect: "code", investigate: "model", draft: "model code", apply: "person", verify: "code", roll_back: "code" };
+export const LOOP = STAGES.map((x) => {
+  if (!STAGE_MARK[x.id]) throw new Error(`docs: no mark for stage ${x.id} of caseloop.mjs`);
+  return { id: x.id, name: x.label, who: x.who, actor: STAGE_MARK[x.id] };
+});
 export const ACTORS = { model: "model", code: "code", person: "you" };
 const ACTOR_KEY = [["model", "the Warden's model"], ["code", "BotRampart's code"], ["person", "you, or limits you wrote"]];
 
-// The sample case every page shows: same id, times and numbers everywhere (sample data, listed in
-// MOCK_FIGURES.md). One row per stage: what happened, then the evidence line a reader can check.
-export const CASE = {
-  id: "CASE-0214",
-  title: "slow scrape on /api/search · hosting networks",
-  state: "closed · contained · 22 min",
-  rows: [
-    { time: "10:05", stage: "detect",
-      text: "Search spend from new sessions on hosting networks is six times its baseline for a second window. The decision model answers: automated, content scraping.",
-      evidence: "state_5m 10:00, 10:05 · answer a_01JD7K · bands cost_vs_baseline x6_plus" },
-    { time: "10:06", stage: "investigate",
-      text: "412 sessions, each under budget, 38 searches apiece, no pointer or key input, two TLS families. Same networks appeared in CASE-0198. Signed-in sessions unaffected.",
-      evidence: "4 named queries · 1,930 rows · window 09:35 to 10:05" },
-    { time: "10:07", stage: "draft",
-      text: "Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in.",
-      evidence: "diff +6 −0 against policy v12 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt" },
-    { time: "10:12", stage: "apply",
-      text: "Approved by MK in Slack. Published as policy v13 with a 60-minute expiry.",
-      evidence: "approver mk@ · workflow w_8831" },
-    { time: "10:27", stage: "verify",
-      text: "Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference.",
-      evidence: "success met · harm test clear" },
-    { time: "11:12", stage: "roll-back",
-      text: "Expiry reached; v13's change reverted as v14. Spend stayed at baseline for three more windows. Case closed; networks saved as indicators.",
-      evidence: "" },
-  ],
-};
-export const CASE_NOTE = `Sample data. ${CASE.id} is made up to show the format of a case file.`;
-// The typed change of that case, as the approval message and the pages print it.
-export const CASE_CHANGE = { change: "lower_cohort_budget", path_class: "search", cohort: "new-sessions/hosting", expires: "60m" };
+// A recorded case, replayed by the reference loop. `id` is the recording's file name: case-0214
+// (the case every page tells), case-0217 (a login change that waits for a person) and case-0031
+// (a change that hurt people and reverted itself).
+const CASES_DIR = new URL("../site/assets/cases/", import.meta.url).pathname;
+const replays = new Map();
+export const DEFAULT_CASE = "case-0214";
+export function replayOf(id = DEFAULT_CASE) {
+  if (!replays.has(id)) {
+    const file = join(CASES_DIR, `${id}.json`);
+    if (!existsSync(file)) throw new Error(`docs: no recorded case ${id} under site/assets/cases/`);
+    replays.set(id, replayCase(JSON.parse(readFileSync(file, "utf8"))));
+  }
+  return replays.get(id);
+}
+// A case as the case file prints it: one row per stage the case reached, with what happened and
+// the evidence line a reader can check. The state is the tail of the header the replay computes.
+export function caseOf(id = DEFAULT_CASE) {
+  const r = replayOf(id);
+  const head = `${r.case.id} · ${r.case.title} · `;
+  if (!r.case.header.startsWith(head)) throw new Error(`docs: unexpected case header: ${r.case.header}`);
+  return {
+    id: r.case.id, title: r.case.title, state: r.case.header.slice(head.length),
+    rows: r.timeline.map((t) => ({ time: t.time, stage: t.stage, text: t.text, evidence: t.evidence ?? "", status: t.status })),
+  };
+}
+export const CASE = caseOf();
+export const caseNote = (id = DEFAULT_CASE) => `Sample data. ${caseOf(id).id} is made up to show the format of a case file.`;
+export const CASE_NOTE = caseNote();
 
-// The approval message for that case, as it arrives in Slack at L1.
+const thousands = (n) => n.toLocaleString("en-US");
+const share = (x) => `${(Math.round(x * 1000) / 10).toFixed(1)}%`;
+const testsOf = (change, kind) => change.tests.filter((t) => t.kind === kind && t.source === "change");
+
+// The typed change of the sample case, as the approval message and the pages print it.
+const CHANGE = replayOf().change;
+export const CASE_CHANGE = { change: CHANGE.type, path_class: CHANGE.params.path_class, cohort: CHANGE.params.cohort, expires: CHANGE.expires };
+
+// The change of a case with everything it carries, and its diff: two code blocks, from the replay.
+export function caseChangeMarkdown(id = DEFAULT_CASE) {
+  const { change: c, case: k } = replayOf(id);
+  const sim = c.simulation;
+  const rows = [
+    ["id", c.id], ["change", c.type], ...Object.entries(c.params).map(([key, v]) => [key, String(v)]), ["expires", c.expires ?? "none"],
+    ["simulated", `${thousands(sim.sessions_affected)} of ${thousands(sim.sessions_evaluated)} sessions (${share(sim.affected_share)}) · ${thousands(sim.signed_in_affected)} signed-in · last 24 hours`],
+    ...c.tests.filter((t) => t.source === "change").map((t) => [t.kind, t.expr]),
+  ];
+  const w = Math.max(...rows.map(([key]) => key.length)) + 2;
+  return `\`\`\`text title="The change in ${k.id} (sample data)"\n${rows.map(([key, v]) => key.padEnd(w) + v).join("\n")}\n\`\`\`\n\n` +
+    `\`\`\`text title="Its diff against policy v${c.base_version}: +${c.diff.added} −${c.diff.removed}"\n${c.diff.text.trimEnd()}\n\`\`\``;
+}
+
+// The approval message for the sample case, as it arrives in Slack at L1. Its figures are the
+// replay's; the sentences around them, the channel and the four choices are sample wording.
+const row = (stage) => CASE.rows.find((r) => r.stage === stage);
+const minutes = parseInt(CHANGE.expires, 10);
 export const APPROVAL = {
   channel: "#site-defense",
   ask: {
-    time: "10:07",
+    time: row("draft").time,
     head: `${CASE.id} · ${CASE.title}`,
-    text: "Search spend from new sessions on hosting networks is six times its baseline. I drafted one change: lower the search budget for sessions under 10 minutes old on hosting networks, for 60 minutes.",
+    text: `Search spend from new sessions on hosting networks is six times its baseline. I drafted one change: lower the search budget for sessions under 10 minutes old on hosting networks, for ${minutes} minutes.`,
     lines: [
       `change ${CASE_CHANGE.change} · path class ${CASE_CHANGE.path_class} · cohort ${CASE_CHANGE.cohort} · expires ${CASE_CHANGE.expires}`,
-      "simulated on the last 24 hours · 1.9% of sessions affected · 0 signed-in",
-      "success: cohort spend back under x2 · harm: human-check pass rate −2 pt",
+      `simulated on the last 24 hours · ${share(CHANGE.simulation.affected_share)} of sessions affected · ${CHANGE.simulation.signed_in_affected} signed-in`,
+      `success: ${testsOf(CHANGE, "success").map((t) => describeTest(t.expr)).join(", ")} · harm: ${testsOf(CHANGE, "harm").map((t) => describeTest(t.expr)).join(", ")}`,
     ],
-    actions: ["Approve for 60 min", "Approve and keep", "Reject", "Open the case"],
+    actions: [`Approve for ${minutes} min`, "Approve and keep", "Reject", "Open the case"],
   },
-  done: { time: "10:12", text: "Approved by MK for 60 minutes. Published as policy v13 with a 60-minute expiry. I check it at 10:27, three windows from now, and undo it if the harm test trips.", line: "approver mk@ · workflow w_8831" },
+  done: {
+    time: row("apply").time,
+    text: `Approved by MK for ${minutes} minutes. Published as policy v${CHANGE.applied_version} with a ${minutes}-minute expiry. Core checks it at ${row("verify").time}, three windows from now, and reverts it if the harm test trips.`,
+    line: row("apply").evidence,
+  },
 };
 export const APPROVAL_NOTE = `Sample conversation. ${CASE.id} is made up to show the format.`;
 
 const stageOf = (id) => LOOP.find((x) => x.id === id);
-const stageList = (arg, fail) => {
-  const ids = (arg ?? "").trim().split(/\s+/).filter(Boolean);
-  for (const id of ids) if (!stageOf(id)) fail(`unknown stage "${id}": one of ${LOOP.map((x) => x.id).join(", ")}`);
-  return ids;
+// What a marker names: an optional recorded case (case-0031), then stages (roll-back or roll_back).
+const markerArgs = (arg, fail) => {
+  const words = (arg ?? "").trim().split(/\s+/).filter(Boolean);
+  const id = /^case-\d{4}$/.test(words[0] ?? "") ? words.shift() : DEFAULT_CASE;
+  if (!existsSync(join(CASES_DIR, `${id}.json`))) fail(`no recorded case ${id} under site/assets/cases/`);
+  const stages = words.map((x) => x.replace(/-/g, "_"));
+  for (const x of stages) if (!stageOf(x)) fail(`unknown stage "${x}": one of ${LOOP.map((y) => y.id.replace("_", "-")).join(", ")}`);
+  return { id, stages };
 };
 
 // The six-stage strip. Stages a page is about carry aria-current="step".
@@ -320,20 +357,24 @@ export const loopMarkdown = (current = []) =>
   `**The loop:** ${LOOP.map((x) => x.name).join(" → ")}\n\n` +
   LOOP.map((x, k) => `${k + 1}. **${x.name}**: ${x.who}${current.includes(x.id) ? " (this page)" : ""}`).join("\n");
 
-// The case file. `only` keeps the listed stages; the head and the sample note always show.
-export function caseFile(only = []) {
-  const rows = CASE.rows.filter((r) => !only.length || only.includes(r.stage));
-  const row = (r) => {
+// The case file. `only` keeps the listed stages; the head and the sample note always show. A row
+// that waits for a person says so beside its stage.
+export function caseFile(only = [], id = DEFAULT_CASE) {
+  const k = caseOf(id);
+  const rows = k.rows.filter((r) => !only.length || only.includes(r.stage));
+  if (!rows.length) throw new Error(`docs: ${k.id} has none of the stages ${only.join(", ")}`);
+  const line = (r) => {
     const st = stageOf(r.stage);
-    return `<li class="cf-row" data-actor="${st.actor}"><span class="cf-time">${r.time}</span><span class="cf-stage">${st.name}</span>` +
+    return `<li class="cf-row" data-actor="${st.actor}"${r.status === "done" ? "" : ` data-status="${r.status}"`}><span class="cf-time">${r.time}</span><span class="cf-stage">${st.name}</span>` +
       `<div class="cf-body"><p>${esc(r.text).replace(/CASE-\d{4}/g, '<span class="nb">$&</span>')}</p>${r.evidence ? `<p class="cf-ev">${esc(r.evidence)}</p>` : ""}</div></li>`;
   };
-  return `<figure class="casefile" data-mock><figcaption class="cf-head"><span class="cf-id">${CASE.id}</span>` +
-    `<span class="cf-title">${esc(CASE.title)}</span><span class="cf-state">${esc(CASE.state)}</span></figcaption>` +
-    `<ol class="cf-rows">${rows.map(row).join("")}</ol><p class="cf-note">${esc(CASE_NOTE)}</p></figure>`;
+  return `<figure class="casefile" data-mock><figcaption class="cf-head"><span class="cf-id">${k.id}</span>` +
+    `<span class="cf-title">${esc(k.title)}</span><span class="cf-state">${esc(k.state)}</span></figcaption>` +
+    `<ol class="cf-rows">${rows.map(line).join("")}</ol><p class="cf-note">${esc(caseNote(id))}</p></figure>`;
 }
-export function caseFileText(only = []) {
-  const rows = CASE.rows.filter((r) => !only.length || only.includes(r.stage));
+export function caseFileText(only = [], id = DEFAULT_CASE) {
+  const k = caseOf(id);
+  const rows = k.rows.filter((r) => !only.length || only.includes(r.stage));
   const pad = " ".repeat(19);
   const wrap = (text) => {
     const out = [];
@@ -344,7 +385,7 @@ export function caseFileText(only = []) {
     if (line) out.push(line);
     return out;
   };
-  const lines = [`${CASE.id} · ${CASE.title} · ${CASE.state}`];
+  const lines = [`${k.id} · ${k.title} · ${k.state}`];
   for (const r of rows) {
     const st = stageOf(r.stage).name.toLowerCase();
     const body = [...wrap(r.text), ...(r.evidence ? wrap(r.evidence) : [])];
@@ -352,7 +393,7 @@ export function caseFileText(only = []) {
   }
   return lines.join("\n");
 }
-export const caseFileMarkdown = (only = []) => `\`\`\`text title="${CASE.id} (sample data)"\n${caseFileText(only)}\n\`\`\`\n\n${CASE_NOTE}`;
+export const caseFileMarkdown = (only = [], id = DEFAULT_CASE) => `\`\`\`text title="${caseOf(id).id} (sample data)"\n${caseFileText(only, id)}\n\`\`\`\n\n${caseNote(id)}`;
 
 // The approval message, drawn with the site's Slack conversation classes (site.css .chat).
 export function slackApproval() {
@@ -373,7 +414,7 @@ export function slackApprovalText() {
 }
 export const slackApprovalMarkdown = () => `\`\`\`text title="Slack: the approval message (sample)"\n${slackApprovalText()}\n\`\`\`\n\n${APPROVAL_NOTE}`;
 
-const WARDEN_MARKER = /^<!-- @(loop|case-file|slack-approval)(?:: ([a-z -]+))? -->$/;
+const WARDEN_MARKER = /^<!-- @(loop|case-file|slack-approval)(?:: ([a-z0-9 _-]+))? -->$/;
 
 const splitRow = (line) => {
   const cells = [];
@@ -527,9 +568,10 @@ export function markdownToHtml(md, { svg, ops = new Set(), where = "docs" } = {}
       if (l.trim() === "<!-- @agent-card -->") { html.push(agentCard()); i++; continue; }
       if (l.trim() === "<!-- @autoinstall-card -->") { html.push(autoinstallCard()); i++; continue; }
       if ((m = l.trim().match(WARDEN_MARKER))) {
-        const stages = stageList(m[2], fail);
-        if (m[1] === "slack-approval" && stages.length) fail("the approval message takes no stages");
-        html.push(m[1] === "loop" ? loopStrip(stages) : m[1] === "case-file" ? caseFile(stages) : slackApproval());
+        const { id, stages } = markerArgs(m[2], fail);
+        if (m[1] === "slack-approval" && m[2]) fail("the approval message takes no arguments");
+        if (m[1] === "loop" && id !== DEFAULT_CASE) fail("the loop strip takes stages, not a case");
+        html.push(m[1] === "loop" ? loopStrip(stages) : m[1] === "case-file" ? caseFile(stages, id) : slackApproval());
         i++;
         continue;
       }
@@ -973,8 +1015,8 @@ export function toMarkdown(md) {
     }).trim();
   });
   md = md.replace(new RegExp(WARDEN_MARKER.source, "gm"), (_, kind, arg) => {
-    const stages = (arg ?? "").trim().split(/\s+/).filter(Boolean);
-    return kind === "loop" ? loopMarkdown(stages) : kind === "case-file" ? caseFileMarkdown(stages) : slackApprovalMarkdown();
+    const { id, stages } = markerArgs(arg, (msg) => { throw new Error(`docs: ${msg}`); });
+    return kind === "loop" ? loopMarkdown(stages) : kind === "case-file" ? caseFileMarkdown(stages, id) : slackApprovalMarkdown();
   });
   md = md.replace(/^<!-- @agent-card -->$/gm, () => `**Quickstart for agents.** ${AGENT_CARD_TEXT}\n\n${promptBlock("Quickstart prompt", agentPrompt())}`);
   md = md.replace(/^<!-- @autoinstall-card -->$/gm, () =>

@@ -67,9 +67,9 @@ The Warden reads your decision log, and that log holds no text a visitor typed. 
 | Bands from the state | `cost_vs_baseline: x6_plus`, `new_session_share: over_60pct`, `sessions_with_input_events: under_40pct` |
 | The decision model's answer | The answer id and its four typed answers, such as `intent: content_scraping` |
 | Results of named queries | Counts, rates and bands per path class, with each query's name, row count and window |
-| Session samples | Hashed session ids, request counts, counts of input events, TLS family hashes |
+| Session samples | Counts for the cohort: sessions, requests apiece, sessions that sent pointer or key input, TLS families. One session is named by its hashed id |
 | Class names | Your path class names, rule ids, browser families, network classes |
-| Earlier cases | Case ids and the indicator hashes they share |
+| Earlier cases | Case ids and the indicators they share |
 | The playbook | Its fixed instructions and the tool definitions, the same for every site |
 | Your question | In a question case, what the person asked in Slack or the console |
 
@@ -77,7 +77,7 @@ It never contains: a URL or a query string, a search term, a form field, a usern
 
 ## When a model is down {#down}
 
-Neither model is in the request path. If the Warden's model is slow or unreachable, cases queue and nothing drafted is applied. If the decision model is unreachable, the loop publishes no new directives and the last ones expire within the hour. In both cases the foundations hold: signals and the risk score, the challenge ladder, budgets and path prices, and your policy file keep deciding every request.
+Neither model is in the request path. If the Warden's model is slow or unreachable, cases queue and nothing is applied unattended. If the decision model is unreachable, the loop publishes no new directives and the last ones expire within the hour. In both cases the foundations hold: signals and the risk score, the challenge ladder, budgets and path prices, and your policy file keep deciding every request.
 
 ## Next steps {#next}
 
