@@ -3,14 +3,27 @@ title: Architecture design
 nav: Architecture design
 group: Architecture
 order: 40
-description: BotRampart's components, where each runs and what crosses each boundary: the request path, sync, the five-minute loop and the data layout, with diagrams.
-lede: Start every deployment or security review from one map: each component, where it runs and what crosses each boundary. Per-request work stays inside your app; Core does the site-wide work off the request path.
+description: BotRampart in three layers, with every component, the four credentials, the request, loop and case data flows, the workflow and the failure modes.
+lede: Start every deployment or security review from one map: three layers, each component and where it runs, who holds which credential, and what still decides requests when a part is down.
 ---
 
-This page is the map of BotRampart: every component, where it runs, and the data that crosses each boundary. Read it before you plan a deployment or a security review.
+BotRampart is open-source bot defense run by an agent, on your own servers. This page is its map: the three layers, every component and where it runs, the four credentials, the three data flows, the workflow that moves a change, and what happens when a part fails.
 
 > [!TIP]
-> Core is never in the request path. When Core is down, your app keeps verifying tokens and charging budgets on the last synced policy.
+> Neither Core nor the Warden is in the request path. When either is down, your app keeps verifying tokens and charging budgets on the last synced policy.
+
+## Three layers {#layers}
+
+![BotRampart in three layers. Layer one, what you meet: the Warden and its cases, reached in Slack, the console, a pull request, and the CLI and MCP server, with a person's credential only. Layer two, what moves a change: Core's workflow compiles, simulates, applies in steps, verifies and reverts; it is code, the only writer of policy versions, under a separate credential. Layer three, what everything runs on: signals and the risk score, the challenge ladder, budgets and path prices, mint buckets, the policy file and the decision log; complete alone, with no network call per request, in your bucket. An approval goes down from layer one and a case file comes up; a policy version goes down from layer two and the decision log comes up.](/assets/docs/warden-layers.svg "Three layers. Each one works without the layer above it.")
+
+<!-- table: wide -->
+| Layer | What is in it | Who acts | Without the layer above |
+| --- | --- | --- | --- |
+| What you meet | The Warden and its cases, in Slack, the console, a pull request, and the CLI and MCP server. | The Warden's model investigates and drafts. You approve. | This is the top layer. |
+| What moves a change | Core's workflow: compile, simulate, apply in steps, verify, revert, expire. Deterministic, logged, and the only writer of policy versions. | Code. | With the Warden paused, it still publishes what a person writes, and it still verifies, reverts and expires what is already applied. |
+| What everything runs on | Signals and the risk score, the challenge ladder, budgets and path prices, mint buckets, the policy file and the decision log. | Code, inside your app. | Complete alone: with Core down, the SDK keeps deciding every request on the last synced policy. |
+
+**The model plans. Code executes. You approve.** The model works only in the top layer, and only on two of the six stages: Investigate and Draft. [The Warden](/docs/agent/#loop) has the loop stage by stage.
 
 ## Components {#components}
 
@@ -20,25 +33,43 @@ This page is the map of BotRampart: every component, where it runs, and the data
 | Backend SDK, for Node, Python, Go, Java, Ruby and PHP | Issues and verifies the session token, keeps each live session's budget, evaluates policy, mounts `/_br`, sends counters to Core. Keeps no aggregated visitor metrics. | Inside your app process | Apache-2.0 |
 | Edge adapters | The same work as the backend SDK, in front of your app: the nginx module (with ingress-nginx), a Cloudflare Worker, CloudFront Lambda@Edge. No code change in your app. | Your nginx, Cloudflare account or AWS account | Apache-2.0 |
 | Mobile SDKs | Carry the session token in iOS and Android apps, solve the proof-of-work natively and present challenges in the app. | Your mobile app | Apache-2.0 |
-| Core | Challenge service, sync API, hot rollups, replay cache, policy store, state builder, decision client. | Cloudflare Workers, or one container | AGPL-3.0 |
-| Lake | Rollups, decisions, challenges, states, answers, directives, policy versions. | Your R2, S3, MinIO, GCS or Azure Blob | Open formats |
-| Agent | Explains decisions, answers named metrics and read-only SQL, and suggests policy changes for a person to approve, in Slack, the console and email. | One container in your infrastructure | AGPL-3.0 |
-| Console | Edits policy and path costs; shows live budgets, decision search, keys and the audit log. Every edit publishes a new policy version. | Static app served by Core | AGPL-3.0 |
-| CLI `br` | Generates install files, checks an install, replays a session against a policy, rotates keys. | Your machine or CI | Apache-2.0 |
+| Core | Challenge service, sync API, hot rollups, replay cache, policy store, state builder, decision client, the case store and the workflow. | Cloudflare Workers, or one container | AGPL-3.0 |
+| Core's workflow | Compiles and simulates a drafted change, checks it against the envelope, publishes policy versions, verifies them, reverts them and expires them. The only writer of policy versions. | Inside Core, under its own credential | AGPL-3.0 |
+| Lake | Rollups, decisions, challenges, states, answers, directives, policy versions and case files. | Your R2, S3, MinIO, GCS or Azure Blob | Open formats |
+| The Warden | Works every case: investigates with its read tools, files findings and drafts one typed change. Explains any decision by its reference. Slack, the console and email. | One container in your infrastructure, on your model key or a local model | AGPL-3.0 |
+| Console | Opens on the case inbox. Edits policy and path costs; shows live budgets, decision search, keys and the audit log. Every edit publishes a new policy version. | Static app served by Core | AGPL-3.0 |
+| CLI `br` | Generates install files, checks an install, replays a session against a policy, rotates keys. Reads cases, decides changes and pauses the Warden. `br mcp` starts the MCP server over stdio for your own coding agent. | Your machine or CI | Apache-2.0 |
 | Log pack | Vector configurations for nginx, ingress-nginx, ALB, CloudFront and Cloudflare logs; cohort rollups for traffic that never reaches the SDK. | Vector in your infrastructure | Apache-2.0 |
 
-![BotRampart system overview: the browser SDK talks to the backend SDK in your app over normal requests and the /_br routes; the backend SDK syncs with Core every 5 to 10 seconds; Core writes to the lake in your bucket and asks a decision model every five minutes; the Vector log pack sends edge rollups to Core; the agent reads the lake read-only.](/assets/docs/system.svg "System overview. Solid lines are always on; the edge and the Vector log pack are optional.")
+![BotRampart system overview: the browser SDK talks to the backend SDK in your app over normal requests and the /_br routes; the backend SDK syncs with Core every 5 to 10 seconds; Core writes to the lake in your bucket and asks a decision model every five minutes; the Vector log pack sends edge rollups to Core; the Warden reads the lake read-only.](/assets/docs/system.svg "System overview. Solid lines are always on; the edge and the Vector log pack are optional.")
 
 ## Design principles {#principles}
 
-- **No network call per request.** The backend SDK verifies the signed cookie and charges the budget in memory. Core is never in the request path.
+- **No network call per request.** The backend SDK verifies the signed cookie and charges the budget in memory. Core is never in the request path, and neither is the Warden.
+- **The model plans; code executes.** The Warden drafts a typed change. Core compiles it from its type and its checked parameters, so no model output is applied as written.
+- **One writer.** Only Core's workflow publishes a policy version, under a credential the Warden never holds.
 - **A light SDK.** The backend SDK holds only what the next request needs: each live session's budget and a short buffer of counters, which it sends to Core at each sync and then drops. It keeps no aggregated visitor metrics, baselines or history, so its memory and CPU stay flat as traffic grows. Rollups, baselines and cohorts are built in Core; history lives in your bucket.
-- **Your data stays yours.** Logs, decisions and model answers go to your bucket in open formats. Core holds only hot counters and policy.
+- **Your data stays yours.** Logs, decisions, model answers and case files go to your bucket in open formats. Core holds only hot counters and policy.
 - **Price, do not judge.** No component labels a client a bot. Rules turn spend, tier and signals into a price: more work, a human check or a wait.
-- **The model never holds the gate.** The decision model's answers become expiring fields, and your rules decide what each field does.
-- **Fail predictably.** If Core is down, the SDK keeps enforcing the last synced policy. If the SDK itself errors, each route fails open or closed as you choose.
+- **The model never holds the gate.** The decision model's answers become expiring fields, and your rules decide what each field does. The Warden's changes are prices, budgets and tiers. Neither model blocks or allows a client.
+- **Fail predictably.** If Core is down, the SDK keeps enforcing the last synced policy. If the SDK itself errors, each route fails open or closed as you choose. [Failure modes](#failure) lists the rest.
+
+## Credentials {#credentials}
+
+Four credentials separate reading, drafting, publishing and approving. No one of them does all four.
+
+| Credential | Held by | Can | Cannot |
+| --- | --- | --- | --- |
+| The Warden's key (`agentKey`): read-only, scoped to `br/v1/` in the lake | The Warden | Read decisions, states, policy versions, cases and changes. Write a finding or a draft onto a case | Publish a policy, approve, reject or revert a change, pause or resume the Warden: those calls answer 403 |
+| Model key | The Warden's process, on your servers | Call your model provider, or a local model | Reach Core's policy routes |
+| Workflow credential | Core's workflow | Publish a policy version from a compiled, typed change | Be read or used by the Warden; run model output as written |
+| A person's credential (`consoleToken`) | The people who use the console, Slack, the CLI and the MCP server | Read cases, revert a change, pause and resume the Warden. Approve or reject a change, when listed under `approvers` | Be stood in for by the Warden's key |
+
+Two more keys carry data, not decisions: each app instance syncs with its own instance key, and the Vector log pack writes rollups with an ingest key. [Agent threat model](/docs/agent-security/#reach) draws these boundaries, and [Security model](/docs/security/#boundaries) lists what crosses each one.
 
 ## The request path {#request-path}
+
+Three flows carry everything: the request path, the five-minute loop and the case. The first never leaves your app. The second and third run beside your traffic.
 
 Requests travel browser, edge, app server exactly as before. The backend SDK is a framework filter in your process, or an edge adapter in front of it, so every protected request goes through five steps before your handler runs:
 
@@ -101,7 +132,71 @@ With budgets in memory, spend across instances is reconciled at each sync, so ov
 
 ![The five-minute loop: app instances send counters every 5 to 10 seconds; Core merges them per cohort against each cohort's baseline for that hour of the week; the state carries named bands only; a decision model answers four typed questions; Core publishes directives with ai.* fields that expire within 60 minutes, delivered at the next sync.](/assets/docs/five-minute-loop.svg "The five-minute loop. The model's answers become fields; rules decide.")
 
-Every five minutes Core builds a `br.state.v1` state for the site and for each cohort that drifts from its baseline: numbers for people and the agent, and named bands that are the model's only input. It asks the decision model four typed questions and stores the answer unchanged as `br.answer.v1`. Answers become directives: `ai.*` fields for a cohort or session with an expiry of at most 60 minutes. A deterministic tripwire can publish a directive too, before the next window. The [policy reference](/docs/policy/#cohorts) lists every field.
+Every five minutes Core builds a `br.state.v1` state for the site and for each cohort that drifts from its baseline: numbers for people and the Warden, and named bands that are the model's only input. It asks the decision model four typed questions and stores the answer unchanged as `br.answer.v1`. Answers become directives: `ai.*` fields for a cohort or session with an expiry of at most 60 minutes. A deterministic tripwire can publish a directive too, before the next window. The [policy reference](/docs/policy/#cohorts) lists every field.
+
+When the decision model calls two windows in a row automated abuse with the same intent, Core opens a case. That is where the loop's short-lived directives hand over to a durable fix: [From a state to a case file](#case-flow) follows it.
+
+## From a state to a case file {#case-flow}
+
+A case is the durable record of one incident. Each stage writes what it did, and the evidence for it, to one file in your bucket.
+
+![From a five-minute state to a case file, with the sample case CASE-0214: Core bands two five-minute windows and writes each state under state_5m; the decision model returns four typed answers, stored under answers as a_01JD7K; a case opens, and the Warden reads with a read-only key, files findings and drafts; Core compiles and simulates the draft into change chg_0214_1, a diff of six added lines; Core's workflow, the only writer, publishes policy v13 and later reverts it as v14. Every box writes to your bucket as it happens, and the case file sits at cases/2026/11/16/CASE-0214.json beside decisions.](/assets/docs/warden-case-flow.svg "CASE-0214 from its first state to its case file (sample data). Every box writes to your bucket; the file is yours to read without asking us.")
+
+1. **A state.** Every five minutes Core writes the window's state: numbers for people, named bands for the model.
+2. **An answer.** The decision model's four typed answers are stored unchanged, under an answer id.
+3. **A case.** Two windows that agree open one case for that cohort and intent. A quoted reference, a harm signal, the weekly pass or a person's question open the other case types.
+4. **Findings.** The Warden runs the case type's [playbook](/docs/playbooks/) with its read tools and files each finding with its queries, row counts and window.
+5. **A change.** The Warden drafts one typed change. Core compiles it, simulates it on the last 24 hours and attaches the result and the two tests.
+6. **A policy version.** After a person's yes, or a fit with the envelope, Core's workflow publishes the version. The SDKs pick it up at the next sync.
+7. **A verdict.** Core checks the harm tests on every window and the success test after the set number of windows, writes the verdict, and reverts when a harm test trips or the expiry is reached.
+
+[Cases](/docs/cases/) reads the finished file row by row, and [`npm run replay`](/docs/agent/#replay) runs these steps over a recorded case.
+
+## The workflow {#workflow}
+
+Core's workflow is the only path from a draft to traffic. It is code: the same input gives the same result, and every run is recorded on the policy versions it publishes. A change is always in one of five states:
+
+<!-- table: wide -->
+| From | What happens | To | Who acts |
+| --- | --- | --- | --- |
+| A draft | Core compiles it and simulates it on the last 24 hours. A draft that does not compile is dropped, and the case records why. | `awaiting_approval` | Code |
+| `awaiting_approval` | A person listed under `approvers` approves it, or at L2 it fits the envelope. The workflow publishes the next policy version. | `applied` | You, or your envelope |
+| `awaiting_approval` | A person rejects it. Nothing is published. | `rejected` | You |
+| `applied` | A person makes a temporary change permanent. | `kept` | You |
+| `applied` | A harm test trips, the expiry is reached, or a person reverts it. The workflow takes that one change out and publishes the next version. | `reverted` | Code, or you |
+
+Nothing moves a change out of `awaiting_approval` except a person or the envelope: no answer means no change. The states are those of the [`Change`](/docs/api/#schema-Change) schema, and [Changes and the change list](/docs/changes/#path) walks the same path from the reader's side.
+
+A run leaves its id on every version it publishes. In the sample case, run `w_8831` published the change and, an hour later, took it out:
+
+```text cap="What run w_8831 left on the policy versions (sample data)"
+v13  published 10:12 by core-workflow · approver mk via slack · change chg_0214_1 · case CASE-0214 · expires 11:12
+v14  published 11:12 by core-workflow · reverts v13, change chg_0214_1, reason expiry
+```
+
+A version published by a revert names what it reverts and has no approver of its own: it restores content a person already approved. The expiry is stamped on the version as a time, so the SDK stops applying the change then even if Core is unreachable.
+
+## The Warden {#agent}
+
+The Warden is one container in your infrastructure. It calls your own model key or a local model, reads the lake through DuckDB with a key scoped read-only to `br/v1/`, and works beside your traffic on five-minute state. It has nine tools and none of them publishes: [Playbooks](/docs/playbooks/#tools) lists them with their guardrails. To every answer it attaches the query, row count, window, policy version and answer id.
+
+In Slack it runs as an app you create in your own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed. By email it sends scheduled digests and answers questions sent to its address. Your own coding agent reaches the same read tools and `draft_change` through the MCP server that `br mcp` starts; approval stays with a person.
+
+## Failure modes {#failure}
+
+No part outside your app decides a request, so no failure below stops your site from being defended.
+
+<!-- table: wide -->
+| What fails | What stops | What still decides requests |
+| --- | --- | --- |
+| The Warden's model is down or slow | Cases queue. Nothing is drafted and nothing is applied unattended. | The SDK, on the current policy and the loop's directives. Changes already applied are still verified, reverted and expired by code. |
+| The decision model is down | The five-minute loop publishes no new directives, and the last ones expire within the hour. The deterministic tripwire still fires. | The SDK: budgets, the challenge ladder, mint buckets and your rules. |
+| Core is down | No sync: no new policy version, directive or revocation reaches the SDK, no case opens and no approval is recorded. Tier 2 cannot be served, so rules that need it fall back to throttle. | The SDK, on the last synced policy. A temporary change still stops at its stamped expiry. |
+| The lake is unreachable | Nothing new is written to your bucket, and the Warden has no evidence to read, so investigations wait. Sync and the five-minute loop run from Core's hot store and carry on. | The SDK. The lake is never in the request path. |
+| Slack is unreachable | Approval messages and answers do not arrive there. A draft waits: no answer means no change. | The SDK. Approve in the console, on the pull request, or with `br changes approve`. |
+| The Warden is paused | Investigations in flight are cancelled, and nothing is applied unattended. Drafts already waiting for a person stay where they are. | The SDK and the foundations, complete alone. |
+
+[Self-hosting](/docs/self-hosting/#failure) has the operator's view of the same failures.
 
 ## Core and its ports {#core}
 
@@ -132,6 +227,7 @@ s3://<your-bucket>/br/v1/
   answers/site=<id>/dt=…/<answer_id>.json                             # the exact model answer and cache status
   directives/site=<id>/dt=…/part-*.parquet                            # what was published, when it expired
   policy/site=<id>/v000012.yaml                                       # immutable versions, with approver
+  cases/2026/11/16/CASE-0214.json                                     # one file per case, beside decisions/
 ```
 
 | Table | Key columns | Retention |
@@ -141,7 +237,7 @@ s3://<your-bucket>/br/v1/
 | challenges | ts, sid_hash, tier, method, difficulty, solve_ms, result, grant | 13 months |
 | ui_signals | sid_hash, event counts, first_input_ms, automation_flag, viewport_class | 30 days |
 
-The lake holds a hash of the session ID and a keyed hash of the login ID, never the cookie. Networks are stored as prefix, ASN and country, not the address. Writing every minute makes many small files, so one scheduled job compacts each closed hour into one file per table and is the only writer.
+A case file holds the case's six-stage timeline, its findings with their queries and row counts, its changes and the indicators it saved: the [`Case`](/docs/api/#schema-Case) schema, as [`getCase`](/docs/api/#op-getCase) returns it. The lake holds a hash of the session ID and a keyed hash of the login ID, never the cookie. Networks are stored as prefix, ASN and country, not the address. Writing every minute makes many small files, so one scheduled job compacts each closed hour into one file per table and is the only writer.
 
 ## Decision-model contract {#decision-model}
 
@@ -163,22 +259,9 @@ Core sends the bands of a `br.state.v1` state as text with four typed questions,
 
 The full schemas are [`StateV1`](/docs/api/#schema-StateV1) and [`AnswerV1`](/docs/api/#schema-AnswerV1).
 
-## The agent {#agent}
-
-| Tool | Does | Guardrail |
-| --- | --- | --- |
-| `explain_decision` | Rule, inputs, budget and model answer behind a reference, session or login ID | Fixed query |
-| `session_timeline` | Minute-by-minute spend, tiers and challenges for one session | Fixed query |
-| `replay` | Runs a policy version against a session's rollups | Same evaluator as the SDKs |
-| `metric` | Named queries: top spenders, pass rates, spend by path class | Curated list |
-| `sql` | Read-only SQL for the rest | One SELECT, row, size and time caps |
-| `suggest_policy_change` | A policy diff with a reason and a simulation | A named person approves; separate credential |
-
-The agent reads the lake through DuckDB with a key scoped read-only to `br/v1/`, uses your own model key or a local model, inherits the asking person's role, and attaches the query, row count, window, policy version and answer ID to every answer. In Slack it runs as an app each customer creates in their own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed. By email it sends scheduled digests and answers questions sent to its address.
-
 ## Licences {#licences}
 
-The SDKs, the edge adapters, the CLI and the log pack are Apache-2.0. Core, the agent and the console are AGPL-3.0: Core runs as a separate service, so copyleft rarely touches your code, while a provider that hosts a modified Core must publish its changes. A commercial licence in place of AGPL is part of the [Enterprise edition](/own/#editions).
+The SDKs, the edge adapters, the CLI and the log pack are Apache-2.0. Core, the Warden and the console are AGPL-3.0: Core runs as a separate service, so copyleft rarely touches your code, while a provider that hosts a modified Core must publish its changes. A commercial licence in place of AGPL is part of the [Enterprise edition](/own/#editions).
 
 ## Measured {#measured}
 
@@ -187,8 +270,8 @@ We measured the hot path on 18 November 2026: verifying the signed cookie and ch
 ## Next steps {#where-next}
 
 <!-- next -->
+- [The Warden](/docs/agent/): Follow one case through the six stages
 - [Inside BotRampart](/docs/inside/): Walk through the same parts step by step
-- [Self-hosting](/docs/self-hosting/): Run Core and the lake
-- [SessionTokenPayload](/docs/api/#schema-SessionTokenPayload): Read every field of the session token
-- [Security model](/docs/security/#boundaries): Review each trust boundary
+- [Agent threat model](/docs/agent-security/): Review what each credential can reach
+- [Self-hosting](/docs/self-hosting/): Run Core, the lake and the Warden
 - [Choose an integration](/docs/choose/): Pick an integration point

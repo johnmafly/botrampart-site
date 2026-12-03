@@ -3,11 +3,11 @@ title: FAQ
 nav: FAQ
 group: More
 order: 60
-description: Short answers on CAPTCHAs, fingerprinting, latency, Core outages, DDoS, search engines, consent, licences, pricing and how to verify the numbers.
+description: Short answers on the Warden, CAPTCHAs, fingerprinting, latency, outages, DDoS, search engines, consent, licences, pricing and how to verify the numbers.
 lede: Get the short answer first, with a link to the page that explains it in full.
 ---
 
-These are the questions engineers ask first about BotRampart. Each answer is short and links to the page that explains it in full.
+These are the questions engineers and buyers ask first about BotRampart and its agent, the Warden. Each answer is short and links to the page that explains it in full.
 
 ## Is this a CAPTCHA? {#captcha}
 
@@ -49,6 +49,34 @@ It can, and solvers charge around $1 to $3 per thousand passes.{{c:solver-prices
 
 No. The decision model answers typed questions about named bands and its answers become expiring fields. Your rules act on those fields, so the model can raise a price or lower a budget, never block or allow. See [Directives](/docs/policy/#directives).
 
+## Can the Warden block people? {#agent-block}
+
+No. The model never blocks or allows a client, at any level of autonomy. Unattended, the Warden can raise a path's price, lower a cohort's budget or raise a challenge tier to proof-of-work. It can raise a bot's price. It cannot lock a person out. See [What is never drafted](/docs/changes/#never).
+
+## What if the Warden's model is wrong? {#agent-wrong}
+
+By default a named person reads every draft before it applies, so a wrong answer costs the time to reject it. With the envelope on, a wrong change is a higher price or a proof-of-work for the affected sessions, for no longer than its expiry: code checks a harm test on every five-minute window and reverts the change on the first one that trips. See [Verify and roll back](/docs/verify/).
+
+## What does the Warden cost? {#agent-cost}
+
+It is in every edition, Community included, with every level of autonomy. The billing unit stays the protected session, never the case. The Warden runs on your own model key or a local model, one case per attack, with a small model sorting cases before a larger one works them, and caps in the policy file on cases a day and model spend a month. We publish no figure per investigation: every case records the tool calls, tokens and seconds it used, so the number you budget with is your own. See [Models and cost](/docs/models/#cost-rule).
+
+## Does my data leave my network? {#agent-data}
+
+Only if you choose a hosted model, and then only bands, hashes and class names: never a URL, a search term, a username, an IP address or any text a visitor typed. With a local model nothing leaves. The decision log and every case file stay in your own bucket. See [What a model call contains](/docs/models/#call).
+
+## Can I turn the Warden off? {#agent-off}
+
+Yes, with one command: `br agent pause`. Investigations in flight are cancelled and nothing is applied unattended. Budgets, the challenge ladder and the policy file keep deciding every request, and temporary changes already applied still expire on time. See [Pause it](/docs/agent/#pause).
+
+## Is the Warden in the request path? {#agent-path}
+
+No. The SDK decides each request in your app with no network call. The Warden works beside your traffic, on five-minute state, and its changes reach your app as a policy version at the next sync. See [Architecture design](/docs/architecture/#layers).
+
+## Who approved a change? {#agent-approver}
+
+Every policy version names its approver: a person, or the envelope rule that allowed it, by its place in the file, such as `allow[0]`. The case file carries the same line with the workflow run that published the version. See [Cases](/docs/cases/#anatomy).
+
 ## Do I need consent for the cookie? {#consent}
 
 For EU sites, run `signals: "minimal"` or `"off"` and document the cookie as a security measure. France's regulator says anti-robot measures whose sole purpose is securing the site or its sign-in need no consent.{{c:cnil-antibot}} This is an engineering reading, not legal advice.
@@ -63,7 +91,7 @@ The Community edition is free and includes every part. Paid editions sell conven
 
 ## What licence is it under? {#licence}
 
-The SDKs and the CLI are Apache-2.0. Core, the agent and the console are AGPL-3.0. A commercial licence comes with the [Enterprise edition](/own/#editions). See [Licences](/docs/architecture/#licences).
+The SDKs and the CLI are Apache-2.0. Core, the Warden and the console are AGPL-3.0. A commercial licence comes with the [Enterprise edition](/own/#editions). See [Licences](/docs/architecture/#licences).
 
 ## How does it compare with Cloudflare, DataDome or Anubis? {#compare}
 
@@ -76,6 +104,7 @@ Every outside figure carries a numbered source with the quoted words it rests on
 ## Next steps {#where-next}
 
 <!-- next -->
+- [The Warden](/docs/agent/): See what the agent does and what it cannot
 - [Overview and concepts](/docs/overview/): Learn how BotRampart decides
 - [Quickstart](/docs/getting-started/): Run the engine from source in five minutes
 - [Choose how to integrate](/docs/choose/#observe): Put it in front of your app in observe mode

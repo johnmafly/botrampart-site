@@ -241,3 +241,17 @@ The docs for the Warden tell one made-up case, CASE-0214, with the same ids, tim
 | `/docs/cases/`, `/docs/playbooks/` | `asn:AS64501`, `ja4_family:t13d1516h2` | two of the indicators CASE-0214 saves | `#anatomy` and `#attack` tables | `site/assets/cases/case-0214.json` (`model.warden.finding.indicators`) |
 
 Not sample figures: the values in the envelope block on `/docs/autonomy/` and `/docs/models/` (5%, 0, 60m, 30m, 3 windows, 2pt, 0.5%, 20 cases a day, 40 model dollars a month) are the example policy's settings, which a reader changes in their own file. `/docs/models/` gives no dollar or token figure for an investigation: none is measured.
+
+## The Warden's sample case in the guides (2026-12-03)
+
+The architecture design and the user guide reuse the same made-up case, CASE-0214, and the same sample answer for BR-9Q2X that the home page shows. Nothing here was measured. `test/docs-guides.test.mjs` holds each block against the spec's examples or the replay of `site/assets/cases/case-0214.json`.
+
+| Page | Figure | What it stands for | Selector | Source file:line |
+| --- | --- | --- | --- | --- |
+| `/docs/operate/` | CASE-0214 as a case file and its approval message | the same components as `/docs/cases/` and `/docs/autonomy/` | `figure.casefile[data-mock]`, `figure.approval[data-mock]` | `site/assets/cases/case-0214.json` (replayed), `APPROVAL` in `scripts/docs.mjs` |
+| `/docs/operate/` | BR-9Q2X: rule `risk-5`, policy v12, +4 and +2, risk 6, 34 requests, 4 rows, window 10:07–10:12; filed as CASE-0216 | the Slack answer by reference, beside "Sample conversation. Session BR-9Q2X is made up to show the format." | the code block under `#why` | `site/docs/operate.md` (`#why`), the same conversation as `site/index.html` |
+| `/docs/operate/` | `chg_0214_1`, CASE-0031 | ids in the CLI samples | code samples | `site/docs/operate.md` |
+| `/docs/architecture/` | v13 published 10:12 by core-workflow, approver mk via slack, expires 11:12; v14 published 11:12, reverts v13, reason expiry; run `w_8831` | what the workflow run of CASE-0214 left on the policy versions, in a block titled "(sample data)" | the code block under `#workflow` | `site/docs/architecture.md` (`#workflow`); `versions` of the replay |
+| `/docs/architecture/` | `a_01JD7K`, CASE-0214, `chg_0214_1`, diff +6 −0, v12 → v13 → v14, `cases/2026/11/16/CASE-0214.json` | the case data flow diagram, annotated and captioned "sample data" | `#case-flow figure.diagram` | `site/assets/docs/warden-case-flow.svg` |
+| `/docs/inside/` | the case file of CASE-0214, abridged: 22 minutes to verified, 1,930 rows in four queries (120, 412, 24, 1,374), indicators AS64501, AS64502, t13d1516h2, t13d1715h2, policy versions 12, 13, 14 | the case store's file format, in a block titled "(sample data)" with the sample note under it | the first code block under `#cases` | `site/docs/inside.md` (`#cases`); the spec's `Case0214` example |
+| `/docs/inside/` | policy v13 and v14 as run `w_8831` published them | what a workflow run records, in blocks titled "(sample data)" | the two code blocks under `#workflow` | `site/docs/inside.md` (`#workflow`); `versions` of the replay |

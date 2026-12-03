@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 408" width="960" height="408" font-family="'BR Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title>From a five-minute state to a case file</title>
+  <rect class="wd-bg" x="0" y="0" width="960" height="408" rx="14" fill="#0a0a0a"/>
+  <rect class="wd-box" x="20" y="36" width="168" height="150" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
+  <text class="wd-t" x="34" y="64" font-size="15" font-weight="600" fill="#f0f0f0">Two windows</text>
+  <text class="wd-s" x="34" y="88" font-size="12.5" fill="#a3a3a3">Core bands each five-</text>
+  <text class="wd-s" x="34" y="106" font-size="12.5" fill="#a3a3a3">minute window.</text>
+  <text class="wd-m" x="34" y="142" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">state_5m/</text>
+  <text class="wd-m" x="34" y="162" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">bands only</text>
+  <path class="wd-line" d="M188 111 H194" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M203 111 l-9 -5 v10 z" fill="#8a8a8a"/>
+  <path class="wd-line" d="M104 186 V253" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M104 262 l-5 -9 h10 z" fill="#8a8a8a"/>
+  <rect class="wd-box" x="203" y="36" width="168" height="150" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
+  <text class="wd-t" x="217" y="64" font-size="15" font-weight="600" fill="#f0f0f0">An answer</text>
+  <text class="wd-s" x="217" y="88" font-size="12.5" fill="#a3a3a3">The decision model:</text>
+  <text class="wd-s" x="217" y="106" font-size="12.5" fill="#a3a3a3">four typed answers.</text>
+  <text class="wd-m" x="217" y="142" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">answers/</text>
+  <text class="wd-m" x="217" y="162" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">a_01JD7K</text>
+  <path class="wd-line" d="M371 111 H377" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M386 111 l-9 -5 v10 z" fill="#8a8a8a"/>
+  <path class="wd-line" d="M287 186 V253" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M287 262 l-5 -9 h10 z" fill="#8a8a8a"/>
+  <rect class="wd-box-model" x="386" y="36" width="168" height="150" rx="12" fill="#020202" stroke="#d06bee" stroke-width="1.5"/>
+  <text class="wd-t" x="400" y="64" font-size="15" font-weight="600" fill="#f0f0f0">A case</text>
+  <text class="wd-s" x="400" y="88" font-size="12.5" fill="#a3a3a3">The Warden reads,</text>
+  <text class="wd-s" x="400" y="106" font-size="12.5" fill="#a3a3a3">finds and drafts.</text>
+  <text class="wd-m" x="400" y="142" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">read-only key</text>
+  <text class="wd-m" x="400" y="162" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">CASE-0214</text>
+  <path class="wd-line" d="M554 111 H560" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M569 111 l-9 -5 v10 z" fill="#8a8a8a"/>
+  <path class="wd-line" d="M470 186 V253" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M470 262 l-5 -9 h10 z" fill="#8a8a8a"/>
+  <rect class="wd-box" x="569" y="36" width="168" height="150" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
+  <text class="wd-t" x="583" y="64" font-size="15" font-weight="600" fill="#f0f0f0">A change</text>
+  <text class="wd-s" x="583" y="88" font-size="12.5" fill="#a3a3a3">Core compiles and</text>
+  <text class="wd-s" x="583" y="106" font-size="12.5" fill="#a3a3a3">simulates the draft.</text>
+  <text class="wd-m" x="583" y="142" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">chg_0214_1</text>
+  <text class="wd-m" x="583" y="162" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">diff +6 −0</text>
+  <path class="wd-line" d="M737 111 H743" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M752 111 l-9 -5 v10 z" fill="#8a8a8a"/>
+  <path class="wd-line" d="M653 186 V253" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M653 262 l-5 -9 h10 z" fill="#8a8a8a"/>
+  <rect class="wd-box" x="752" y="36" width="168" height="150" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
+  <text class="wd-t" x="766" y="64" font-size="15" font-weight="600" fill="#f0f0f0">A version</text>
+  <text class="wd-s" x="766" y="88" font-size="12.5" fill="#a3a3a3">Core's workflow</text>
+  <text class="wd-s" x="766" y="106" font-size="12.5" fill="#a3a3a3">publishes and reverts.</text>
+  <text class="wd-m" x="766" y="142" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">the only writer</text>
+  <text class="wd-m" x="766" y="162" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">v12 → v13 → v14</text>
+  <path class="wd-line" d="M836 186 V253" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M836 262 l-5 -9 h10 z" fill="#8a8a8a"/>
+  <text class="wd-m" x="116" y="232" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">written as it happens</text>
+  <text class="wd-m" x="482" y="232" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">each stage, with its evidence</text>
+  <text class="wd-m" x="824" y="232" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="end">with its approver</text>
+  <rect class="wd-band" x="20" y="262" width="920" height="122" rx="12" fill="#141414" stroke="#2e2e2e" stroke-width="1"/>
+  <text class="wd-t" x="40" y="294" font-size="16" font-weight="600" fill="#f0f0f0">Your bucket</text>
+  <text class="wd-s" x="40" y="316" font-size="12.5" fill="#a3a3a3">Open formats. The files stay when you stop using BotRampart.</text>
+  <text class="wd-m" x="40" y="346" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">br/v1/  state_5m/ · answers/ · decisions/ · directives/ · policy/</text>
+  <text class="wd-m" x="40" y="366" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">cases/2026/11/16/CASE-0214.json  beside decisions/</text>
+  <text class="wd-m" x="920" y="294" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="end">your bucket</text>
+  <text class="wd-m" x="920" y="366" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="end">sample data</text>
+</svg>

@@ -3,11 +3,11 @@ title: Inside BotRampart
 nav: Inside BotRampart
 group: Architecture
 order: 41
-description: Inside BotRampart: each component, the request path, sync with Core, the data layout in your bucket, the decision model, the agent and the threats that remain.
-lede: Know exactly what runs where and what stays in your bucket: one request and one sync followed through every component, the data layout, the threats that remain and what we measured.
+description: Inside BotRampart: one request, one sync and one case followed through every component, the case store, the workflow engine and the data in your bucket.
+lede: Know exactly what runs where and what stays in your bucket: one request, one sync and one case followed through every component, with the data each one leaves behind.
 ---
 
-This page follows one request and one sync through every component, then describes the data each one leaves in your bucket. The wire contract is the [OpenAPI spec](/spec/openapi.yaml); where this page and the spec differ, the spec wins.
+This page follows one request, one sync and one case through every component, then describes the data each one leaves in your bucket. The wire contract is the [OpenAPI spec](/spec/openapi.yaml); where this page and the spec differ, the spec wins.
 
 ## Trace one decision {#quickstart}
 
@@ -23,6 +23,13 @@ curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
   "https://core.internal:8787/v1/decisions/BR-7F3K2Q"
 ```
 
+5. When two five-minute windows agree, Core opens a case, the Warden investigates and drafts, and Core's workflow publishes what a person approved ([The case store](#cases), [The workflow engine](#workflow)). Read the case:
+
+```shell op=getCase title="Read a case file"
+curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
+  "https://core.internal:8787/v1/cases/CASE-0214"
+```
+
 ## Components {#components}
 
 | Component | Does | Runs | Licence |
@@ -31,11 +38,11 @@ curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
 | Backend SDK | Issues and verifies the session token, keeps budgets and mint buckets, evaluates policy, mounts `/_br`, syncs with Core. | Inside your app process | Apache-2.0 |
 | Edge adapters | The backend SDK's checks in front of your app: an nginx module (ingress-nginx too), a Cloudflare Worker and a CloudFront Lambda@Edge function. | Your nginx, your Cloudflare account or your AWS account | Apache-2.0 |
 | Mobile SDKs | Hold the session in native iOS and Android apps and answer challenges natively. | Inside your mobile app | Apache-2.0 |
-| Core | Challenge service, sync API, hot rollups, replay cache, policy store, state builder, decision client. | Cloudflare Workers, or one container | AGPL-3.0, commercial licence available |
-| Lake | Rollups, decisions, challenges, states, answers, directives, policy versions. | Your R2, S3, MinIO, GCS or Azure Blob | Open formats |
-| Agent | Explains decisions, sends reports, suggests policy changes for a person to approve. Slack, email, console. | One container in your infrastructure | AGPL-3.0 |
-| Console | Policy, path costs, live budgets, decision search, keys, audit log. | Static app served by Core | AGPL-3.0 |
-| CLI `br` | Generates install files, checks an install, replays a session against a policy, rotates keys. | Your machine or CI | Apache-2.0 |
+| Core | Challenge service, sync API, hot rollups, replay cache, policy store, state builder, decision client, the case store and the workflow engine. | Cloudflare Workers, or one container | AGPL-3.0, commercial licence available |
+| Lake | Rollups, decisions, challenges, states, answers, directives, policy versions and case files. | Your R2, S3, MinIO, GCS or Azure Blob | Open formats |
+| The Warden | Works every case: investigates, files findings, drafts one typed change. Explains decisions and sends reports. Slack, email, console. | One container in your infrastructure | AGPL-3.0 |
+| Console | The case inbox, policy, path costs, live budgets, decision search, keys, audit log. | Static app served by Core | AGPL-3.0 |
+| CLI `br` | Generates install files, checks an install, replays a session against a policy, rotates keys, reads cases, decides changes, starts the MCP server. | Your machine or CI | Apache-2.0 |
 | Log pack | Vector configurations for nginx, ingress-nginx, ALB, CloudFront and Cloudflare logs; cohort rollups for traffic that never reaches the SDK. | Vector in your infrastructure | Apache-2.0 |
 
 Core is AGPL-3.0 because it runs as a separate service, so copyleft rarely touches your code, while a provider that hosts a modified Core must publish its changes.
@@ -122,6 +129,7 @@ s3://<your-bucket>/br/v1/
   answers/site=<id>/dt=…/<answer_id>.json                             # the exact model answer and cache status
   directives/site=<id>/dt=…/part-*.parquet                            # what was published, when it expired
   policy/site=<id>/v000012.yaml                                       # immutable versions, with approver
+  cases/2026/11/16/CASE-0214.json                                     # one file per case, beside decisions/
 ```
 
 | Table | Key columns | Retention |
@@ -151,18 +159,76 @@ Core sends the bands of a `br.state.v1` state as text with four typed questions,
 - **Providers.** One interface, `decide(input, questions) → answers`: Gemini Decision 1 by default in the cloud, or a self-hosted model so nothing leaves the network.
 - **Live or shadow.** Rules act on model answers live; a rule set to `log` runs in shadow mode while you set thresholds.
 
-## The agent {#agent}
+## The case store {#cases}
 
-| Tool | Does | Guardrail |
+Core keeps every case as one JSON file under the `cases/` prefix in your bucket, beside `decisions/`. The file is written as the case moves: when it opens, at each finding, at the draft, at the approval, at the verdict and at the close. [`getCase`](/docs/api/#op-getCase) returns the same file, and its fields are the [`Case`](/docs/api/#schema-Case) schema.
+
+```json title="cases/2026/11/16/CASE-0214.json, abridged (sample data)"
+{ "id": "CASE-0214", "site": "site_123", "type": "attack",
+  "title": "slow scrape on /api/search · hosting networks",
+  "state": "closed", "stage": "roll_back", "classification": "attack",
+  "opened_by": "five_minute_loop", "cohort": "new-sessions/hosting", "path_class": "search",
+  "opened_at": "2026-11-16T10:05:00Z", "closed_at": "2026-11-16T11:27:00Z",
+  "verdict": "worked", "minutes_to_verified": 22,
+  "states": ["2026-11-16T09:55:00Z/PT5M", "2026-11-16T10:00:00Z/PT5M"],
+  "answers": ["a_01JD7K"], "related_cases": ["CASE-0198"],
+  "changes": ["chg_0214_1"], "policy_versions": [12, 13, 14],
+  "findings": [ { "id": "f_0214_1", "by": "warden", "classification": "attack", "rows": 1930,
+                  "queries": [ { "tool": "metric", "query": "spend_by_path_class", "rows": 120 },
+                               { "tool": "metric", "query": "session_samples", "rows": 412 },
+                               { "tool": "metric", "query": "pass_rates", "rows": 24 },
+                               { "tool": "metric", "query": "mint_pressure", "rows": 1374 } ] } ],
+  "indicators": [ { "kind": "asn", "value": "AS64501" }, { "kind": "asn", "value": "AS64502" },
+                  { "kind": "ja4_family", "value": "t13d1516h2" }, { "kind": "ja4_family", "value": "t13d1715h2" } ] }
+```
+
+Sample data. CASE-0214 is made up to show the format of a case file. The full file also carries the six-stage `timeline` that [Cases](/docs/cases/#read) prints.
+
+<!-- table: wide -->
+| Part of the file | Holds | Written by |
 | --- | --- | --- |
-| `explain_decision` | Rule, inputs, budget and model answer behind a reference, session or login ID | Fixed query |
-| `session_timeline` | Minute-by-minute spend, tiers and challenges for one session | Fixed query |
-| `replay` | Runs a policy version against a session's rollups | Same evaluator as the SDKs |
-| `metric` | Named queries: top spenders, pass rates, spend by path class | Curated list |
-| `sql` | Read-only SQL for the rest | One SELECT, row, size and time caps |
-| `suggest_policy_change` | A policy diff with a reason and a simulation | A named person approves; separate credential |
+| `states`, `answers` | The five-minute windows and the model answers that opened the case, by id. The states and answers themselves stay under `state_5m/` and `answers/`. | Core, when the case opens |
+| `findings` | Each finding with the tools it ran, the rows each returned and the window. | The Warden, with `write_finding` |
+| `changes` | The ids of the changes drafted for the case. | The Warden drafts; Core compiles and simulates |
+| `policy_versions` | The version in force when the case opened, then every version the case published. | Core's workflow |
+| `indicators` | Networks and TLS families, saved at close so `prior_cases` can find them from the next case. | Core |
+| `timeline` | One entry per stage reached, with its text and its evidence line. | Core, at each stage |
 
-The agent reads the lake through DuckDB with a key scoped read-only to `br/v1/`, uses your own model key or a local model, inherits the asking person's role, and attaches the query, row count, window, policy version and answer ID to every answer. In Slack it runs as an app each customer creates in their own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed.
+There is one open case per cohort and intent, so an attack that lasts an hour is one file. The files are plain JSON in your bucket: they stay when you stop using BotRampart.
+
+## The workflow engine {#workflow}
+
+The workflow engine is the part of Core that takes a change from a yes to a policy version, and back out again. It compiles the draft, simulates it, checks it against the envelope, publishes the version, checks the tests on every five-minute window, and reverts on a failed harm test, on expiry, or when a person says so. It is code, it holds the only credential that publishes, and its steps are idempotent like the rest of Core's consumers.
+
+Every run has an id, and the run writes that id on everything it publishes. In the sample case the run is `w_8831`:
+
+```json title="Policy v13 as run w_8831 published it, without the policy body (sample data)"
+{ "site": "site_123", "version": 13, "parent_version": 12,
+  "published_at": "2026-11-16T10:12:00Z", "published_by": "core-workflow",
+  "approver": { "kind": "person", "id": "mk", "via": "slack", "at": "2026-11-16T10:12:00Z" },
+  "change_id": "chg_0214_1", "case_id": "CASE-0214", "workflow": "w_8831",
+  "expires_at": "2026-11-16T11:12:00Z" }
+```
+
+```json title="Policy v14, the revert the same run published an hour later (sample data)"
+{ "site": "site_123", "version": 14, "parent_version": 13,
+  "published_at": "2026-11-16T11:12:00Z", "published_by": "core-workflow",
+  "reverts": { "version": 13, "change_id": "chg_0214_1", "reason": "expiry" },
+  "workflow": "w_8831", "expires_at": null }
+```
+
+| Where | What a run records |
+| --- | --- |
+| The policy version | Who approved: a person, or the envelope rule by its place in the file, such as `allow[0]`. The change, the case, the run and the expiry as a time. |
+| A reverting version | The version and the change it reverts, and why: `harm_test`, `expiry` or `person`. It has no approver of its own. |
+| The change | The version that carries it, the verdict with the windows read, and the version that took it out. |
+| The case file | The Apply row and its evidence line: `approver mk@ · workflow w_8831`. |
+
+The expiry is stamped on the version as a time, so the SDK stops applying a temporary change then even if Core is unreachable. [Architecture design](/docs/architecture/#workflow) has the five states a change moves through.
+
+## The Warden {#agent}
+
+The Warden reads the lake through DuckDB with a key scoped read-only to `br/v1/`, uses your own model key or a local model, and attaches the query, row count, window, policy version and answer id to every answer. The only things it writes are a finding or a draft on a case, and neither reaches traffic. Its nine tools, none of which publishes, are listed in [Playbooks](/docs/playbooks/#tools). In Slack it runs as an app each customer creates in their own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed.
 
 ## Threats and what remains {#threats}
 
@@ -173,7 +239,8 @@ The agent reads the lake through DuckDB with a key scoped read-only to `br/v1/`,
 | Paid solvers | Credit, not clearance; halving grants; daily ceiling | Bounded throughput per session for an operator who pays |
 | Native proof-of-work solvers | Memory-hard puzzles, difficulty from risk; proof-of-work treated as a minting cost only | Still cheap for a funded attacker |
 | Real browsers under automation | Budgets apply whoever drives the browser | Indistinguishable from a person until the budget runs out, which is the intent |
-| Prompt injection into the model or agent | No visitor text in the state; closed outputs; rules hold the gate; agent cannot write | Traffic shaped to look like an organic spike; baselines are clamped so they cannot be walked up quickly |
+| Prompt injection into the model or the Warden | No visitor text in the state; closed outputs; rules hold the gate; the Warden holds no write credential | Traffic shaped to look like an organic spike; baselines are clamped so they cannot be walked up quickly |
+| Induced friction: traffic shaped so the defender raises friction for real users | Established and signed-in sessions are exempt from every unattended change; the envelope caps the sessions a change may affect; harm tests watch people and revert the change | A higher price or a proof-of-work for the affected new sessions, for no longer than the expiry |
 | Compromised script delivery | First-party hosting, integrity hash, signed releases{{c:polyfill}} | Compromise of your own origin |
 | Stolen site secret | Key IDs, overlapping rotation, separate keys per purpose | Tokens minted until rotation |
 | Core outage | Core is not in the request path; static mode keeps tier 1, budgets and rules | No escalation above tier 1 while Core is down |
@@ -185,7 +252,8 @@ We measured the hot path on 18 November 2026: verifying the signed cookie and ch
 ## Next steps {#where-next}
 
 <!-- next -->
-- [Architecture](/docs/architecture/#loop): See the system diagrams and the five-minute loop
+- [Architecture design](/docs/architecture/#layers): See the three layers and the system diagrams
+- [Cases](/docs/cases/): Read a case file row by row
 - [Choose how to integrate](/docs/choose/): Pick where BotRampart checks requests
 - [Wire it in](/docs/wire/): Wire the backend SDK into your app
 - [Self-hosting](/docs/self-hosting/): Run Core and the lake in production

@@ -3,20 +3,36 @@ title: Overview and concepts
 nav: Overview and concepts
 group: User guide
 order: 20
-description: What BotRampart is, and how it works: sessions, tiers, path costs, budgets, the daily ceiling, mint buckets, the five-minute loop and explained decisions.
-lede: BotRampart asks what a session has spent, not whether it is a bot. Every session holds credit, every path has a price, and a passed challenge buys more credit, never a clearance.
+description: What BotRampart is and how it works: the Warden and its loop, then the foundations it runs on: sessions, tiers, path costs, budgets, mint buckets.
+lede: Learn how BotRampart defends a site in two parts: an agent that works every attack as a case you can read, and foundations that price every request with or without it.
 ---
 
-This page explains the ideas the rest of the docs rely on: what a session is, what each request costs, how a session earns more credit, and how the five-minute loop sees abuse that no single session shows.
+BotRampart is open-source bot defense run by an agent: it watches your traffic, investigates each attack, writes the policy change, tests it on yesterday's traffic, ships it when you say yes, checks that it worked and undoes it if it did not, all on your own servers. This page explains both halves: the agent and its loop first, then the foundations that decide every request.
 
 > [!NOTE]
 > Every number on this page is the default policy. Your policy file changes path costs, refill, grants and mint limits; the arithmetic stays the same.
 
+## The Warden and the loop {#warden}
+
+BotRampart's agent is the Warden. It works every attack as a case, through the same six stages:
+
+<!-- @loop -->
+
+**The model plans. Code executes. You approve.** The Warden's model works in two stages, Investigate and Draft. Code does the other four, including every step that touches traffic, and by default a named person approves each change before it applies.
+
+- **A case** is one incident from first sign to close, under an id such as `CASE-0214`, with the queries, the rows, the drafted change, the approver and the verdict in one file. [Cases](/docs/cases/).
+- **A change** is one typed edit to your policy, simulated on the last 24 hours before anyone sees it, with a success test, a harm test and an expiry. [Changes and the change list](/docs/changes/).
+- **The envelope** is the limits you write for what may apply without you. It is off until you turn it on. [Autonomy and the envelope](/docs/autonomy/).
+
+The Warden never blocks or allows a client. It can raise a bot's price. It cannot lock a person out.
+
+Everything below is what the Warden stands on. These foundations are complete alone: with the Warden paused or its model down, they still defend the site.
+
 ## What BotRampart is {#what}
 
-BotRampart is open-source bot defense against AI crawlers, AI agents and browser automation, and it runs inside your app or at your edge. A backend SDK in your process (Node, Python, Go, Java, Ruby or PHP), or an edge adapter in nginx, a Cloudflare Worker or CloudFront, verifies a first-party session cookie in memory, charges each request the price of its path, applies your policy and decides before your handler runs. A browser SDK, served from your own origin, solves a small proof-of-work in the background and runs challenges when a session needs more credit. Core, a separate service on Cloudflare Workers or in one container, issues human checks, syncs counters across your app instances, stores policy and runs a five-minute loop over the whole site. Mobile SDKs protect your iOS and Android apps the same way. Every non-allow decision lands in a decision log in your own bucket.
+BotRampart defends against AI crawlers, AI agents and browser automation, and it runs inside your app or at your edge. A backend SDK in your process (Node, Python, Go, Java, Ruby or PHP), or an edge adapter in nginx, a Cloudflare Worker or CloudFront, verifies a first-party session cookie in memory, charges each request the price of its path, applies your policy and decides before your handler runs. A browser SDK, served from your own origin, solves a small proof-of-work in the background and runs challenges when a session needs more credit. Core, a separate service on Cloudflare Workers or in one container, issues human checks, syncs counters across your app instances, stores policy and runs a five-minute loop over the whole site. Mobile SDKs protect your iOS and Android apps the same way. Every non-allow decision lands in a decision log in your own bucket.
 
-The SDKs are Apache-2.0. Core, the agent and the console are AGPL-3.0, with a commercial licence in the [Enterprise edition](/own/#editions). The [architecture](/docs/architecture/) page shows each part and what crosses each boundary.
+The SDKs are Apache-2.0. Core, the Warden and the console are AGPL-3.0, with a commercial licence in the [Enterprise edition](/own/#editions). [Architecture design](/docs/architecture/) shows each part and what crosses each boundary.
 
 ## The idea {#idea}
 
@@ -96,6 +112,8 @@ Some abuse is invisible one session at a time: a slow scrape spread over thousan
 
 Core then asks a decision model four typed questions about that state: is this automated abuse, how risky is it, what is it most likely for, and which is the least intrusive step that would contain it. The answer never acts directly. It becomes fields such as `ai.attack` and `ai.action` with an expiry, and your rules act on them like any other field. Stage an `ai.*` rule in `log` mode to set its thresholds from your own traffic, then let it enforce; the decision log keeps the model's answer beside what the rule did. The model can only raise a price or lower a cohort's budget, never block or allow a client.
 
+The loop is also the Warden's watch. Its directives last an hour at most; when two windows agree, Core opens a case, and the case is where the durable fix comes from.
+
 | What happens | Which loop reacts | Time to effect |
 | --- | --- | --- |
 | One session exceeds its budget | Per request, in the SDK | The same request |
@@ -115,12 +133,12 @@ Every non-allow decision is written to a decision log in your bucket with a refe
 curl -H "Authorization: Bearer $BR_CONSOLE_TOKEN" \
   "https://core.internal:8787/v1/decisions/BR-7F3K2Q?include=answer"
 
-{ "ref": "BR-7F3K2Q", "ts": "2026-11-16T10:12:41Z", "action": "challenge", "tier": "human",
+{ "ref": "BR-7F3K2Q", "ts": "2026-11-16T10:02:41Z", "action": "challenge", "tier": "human",
   "rule_id": "over-budget", "policy_version": 12, "risk_score": 1,
   "credits": 3, "cost": 5, "path_class": "search", "ai_answer_id": null }
 ```
 
-An agent with read-only access to the same log answers in Slack, in the console and by email. It runs named queries and read-only SQL, attaches the query and rows to every answer, and suggests policy changes as a diff with a simulation. It publishes nothing: a named person approves every change.
+The Warden answers the same question in Slack, in the console and by email, from the same log with a read-only key. It attaches the query and the rows to every answer and files the answer as a case. [Run it day to day](/docs/operate/#why) shows the exchange.
 
 ## What it does not do {#not}
 
@@ -141,13 +159,18 @@ An agent with read-only access to the same log answers in Slack, in the console 
 | Cohort | A group of sessions the five-minute loop watches: network class, session age and path class. |
 | Directive | `ai.*` fields Core publishes for a cohort or session, with an expiry of at most 60 minutes. |
 | Decision reference | The ID of a non-allow decision, such as `BR-7F3K2Q`, shown to the visitor and kept in the log. |
-| Core | The service the SDKs sync with: challenges, policy, the hot store and the five-minute loop. |
-| Lake | Your bucket, holding rollups, decisions, challenges, states, answers, directives and policy versions. |
+| The Warden | BotRampart's agent. It investigates each case and drafts one typed change; code applies, verifies and reverts it. |
+| Case | One incident from first sign to close, under an id such as `CASE-0214`, kept as a file in your bucket. |
+| Change | One typed edit to the policy, with its diff, its simulation, a success test, a harm test and an expiry. |
+| Envelope | The limits in the policy file inside which a change may apply without waiting for a person. |
+| Core | The service the SDKs sync with: challenges, policy, the hot store, the five-minute loop and the workflow that publishes policy versions. |
+| Lake | Your bucket, holding rollups, decisions, challenges, states, answers, directives, policy versions and case files. |
 
 ## Next steps {#where-next}
 
 <!-- next -->
-- [Design and architecture](/docs/architecture/): See where each part runs
+- [The Warden](/docs/agent/): Follow one case through the six stages
+- [Architecture design](/docs/architecture/): See where each part runs
 - [Policy reference](/docs/policy/#budget): Change path costs and budgets
 - [getDecision](/docs/api/#op-getDecision): Look up a decision by its reference
 - [Quickstart](/docs/getting-started/): Run the same arithmetic on your machine

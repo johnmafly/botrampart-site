@@ -38,7 +38,7 @@ The model plans. Code executes. You approve. Underneath, the foundations decide 
 | --- | --- |
 | Get started | [Quickstart, 5 min](/docs/getting-started/), [Autoinstall](/docs/autoinstall/), [Docs for coding agents](/docs/coding-agents/) |
 | The Warden | [The Warden](/docs/agent/), [Cases](/docs/cases/), [Playbooks](/docs/playbooks/), [Changes and the change list](/docs/changes/), [Autonomy and the envelope](/docs/autonomy/), [Verify and roll back](/docs/verify/), [Models and cost](/docs/models/), [Agent threat model](/docs/agent-security/) |
-| User guide | [Overview and concepts](/docs/overview/), [Features](/docs/features/), [Self-hosting and operations](/docs/self-hosting/), [Security model](/docs/security/) |
+| User guide | [Overview and concepts](/docs/overview/), [Features](/docs/features/), [Run it day to day](/docs/operate/), [Self-hosting and operations](/docs/self-hosting/), [Security model](/docs/security/) |
 | Developer guide | [Choose how to integrate](/docs/choose/), [Wire it in](/docs/wire/), [Integrations](/docs/integrations/), [Configuration](/docs/configuration/) |
 | Architecture | [Architecture design](/docs/architecture/), [Inside BotRampart](/docs/inside/) |
 | Reference | [API reference](/docs/api/), [SDK reference](/docs/sdk/), [Policy and cohort reference](/docs/policy/) |

@@ -3,14 +3,37 @@ title: Features
 nav: Features
 group: User guide
 order: 21
-description: What BotRampart does, by job: detection, sessions and tiers, budgets, policy, the five-minute loop, explanations, the console, privacy controls and editions.
-lede: See what BotRampart does for you, grouped by the job it does. Each feature links to the reference that defines it.
+description: What BotRampart does: the Warden's four jobs first, then what it runs on: detection, sessions and tiers, budgets, policy, the five-minute loop and privacy.
+lede: See what BotRampart does for you: the Warden's four jobs first, then every part it runs on. Each feature links to the reference that defines it.
 ---
 
 Each feature below says what it does and links to the reference that defines it. Use the page as a checklist when you compare BotRampart with what you run today.
 
 > [!NOTE]
-> The Community edition includes every feature on this page. The paid editions add the mark removal, single sign-on, support and hosting listed in the editions table.
+> The Community edition includes every feature on this page, the Warden and every level of autonomy included. The paid editions add the mark removal, single sign-on, support and hosting listed in the editions table.
+
+## The Warden {#warden}
+
+One agent, four jobs. The model plans. Code executes. You approve.
+
+- **Install.** On day 0 the Warden reads your stack, prices your routes into path classes, writes the install steps and the first policy file, and starts in observe mode. [Autoinstall](/docs/autoinstall/).
+- **Learn.** For the first 14 days it builds a baseline per cohort and works every case read-only, reporting what it would have done. [The first 14 days](/docs/operate/#first-days).
+- **Defend.** It works each attack as a case through six stages: Detect, Investigate, Draft, Apply, Verify, Roll back. [The loop](/docs/agent/#loop).
+- **Explain and tune.** It answers "why was this person challenged?" by reference, and once a week it reports rules that never fire, rules ready to enforce and expired changes worth keeping. [The weekly pass](/docs/playbooks/#weekly).
+
+What each job leaves behind:
+
+- **A case file for every incident.** The queries, the rows, the model's answer, the simulated effect, the policy version and who approved, under one id in your bucket. [Cases](/docs/cases/).
+- **Typed changes, simulated first.** The Warden picks one change from a list of seven and fills in its parameters; Core compiles it and replays it on the last 24 hours before anyone sees it. [The change list](/docs/changes/#list).
+- **Approval where you work.** One message in Slack, the case inbox in the console, a pull request on the policy file, or `br changes approve`. No answer means no change. [Approve a change](/docs/autonomy/#approve).
+- **An envelope you write.** Limits in the policy file for what may apply without you: which changes, which path classes, how many sessions, for how long. Off until you turn it on. [The envelope](/docs/autonomy/#envelope).
+- **Verification and automatic rollback.** Every change states a success test and a harm test before it applies. Code checks both afterwards and reverts what hurt people. [Verify and roll back](/docs/verify/).
+- **Your model, your cap.** The Warden runs on your own model key or a local model, with caps on tool calls, tokens, time, cases a day and model spend a month. [Models and cost](/docs/models/).
+- **An off switch that leaves you defended.** `br agent pause` stops the Warden; everything below this section keeps deciding every request. [Pause it](/docs/agent/#pause).
+
+It can raise a bot's price. It cannot lock a person out: the Warden never blocks or allows a client.
+
+The rest of this page is what the Warden runs on. Each part is complete alone.
 
 ## Detection {#detection}
 
@@ -55,9 +78,9 @@ Each feature below says what it does and links to the reference that defines it.
 ## Explanations and operations {#explain}
 
 - **A reference on every refusal.** Each non-allow decision gets a reference such as `BR-7F3K2Q`, shown to the visitor and logged with the rule, policy version, budget, cost and model answer. [`getDecision`](/docs/api/#op-getDecision).
-- **The agent.** Explains decisions, shows a session's timeline, replays a policy, answers named metrics and read-only SQL, and suggests policy changes for a person to approve, in Slack, the console and email. [The agent](/docs/architecture/#agent).
-- **The console.** Edit policy and path costs, watch live budgets, search decisions, manage keys and read the audit log, served by Core. Every edit publishes a new version with its approver. [The console](/dashboard/) opens with sample data.
-- **The CLI.** `br` generates install files, checks an install, replays a session against a policy and rotates keys.
+- **Answers from your own log.** The Warden explains a decision by its reference, shows a session's timeline, replays a policy and answers named metrics and read-only SQL, in Slack, the console and email, with the query and rows attached. [The nine tools](/docs/playbooks/#tools).
+- **The console.** Open on the case inbox, then edit policy and path costs, watch live budgets, search decisions, manage keys and read the audit log, served by Core. Every edit publishes a new version with its approver. [The console](/dashboard/) opens with sample data.
+- **The CLI.** `br` generates install files, checks an install, replays a session against a policy and rotates keys. `br cases`, `br changes` and `br agent` read cases, decide changes and pause the Warden, and `br mcp` gives your own coding agent the read tools and `draft_change`.
 - **Access-log headers.** `BR-Sid` and `BR-Decision` on every response for your edge to log and strip. [Headers](/docs/api/#headers).
 
 ## Install anywhere {#install}
@@ -77,16 +100,17 @@ Each feature below says what it does and links to the reference that defines it.
 
 | Edition | Runs | What it adds |
 | --- | --- | --- |
-| Community | Self-hosted | Every part: SDKs, edge adapters, Core, challenge tiers 0 to 3, budgets, the decision loop, the log pack, the agent, the console. "Protected by BotRampart" on challenge pages. Free. |
+| Community | Self-hosted | Every part: SDKs, edge adapters, Core, challenge tiers 0 to 3, budgets, the decision loop, the log pack, the Warden with every level of autonomy, the console. "Protected by BotRampart" on challenge pages. Free. |
 | White-label | Self-hosted | The official signed build with the mark removed, your own theme on challenge pages, a private issue tracker, a licence file that works offline. |
 | Enterprise | Self-hosted | White-label plus single sign-on, roles and audit export, multi-site high-availability Core, support with a response time, and a commercial licence in place of AGPL. |
-| Cloud | Hosted | Core and the agent run for you on Cloudflare; the SDKs still run in your app, with no proxy. Billed by protected session; blocked and failed traffic is never billed. |
+| Cloud | Hosted | Core and the Warden run for you on Cloudflare; the SDKs still run in your app, with no proxy. Billed by protected session; blocked and failed traffic is never billed. |
 
 A feature that reaches Community stays there, and Community builds with the commercial directory deleted. Prices for every edition are on [Own it](/own/#editions).
 
 ## Next steps {#where-next}
 
 <!-- next -->
+- [The Warden](/docs/agent/): See the agent work one case from start to finish
 - [Overview and concepts](/docs/overview/): See how the features fit together
 - [Quickstart](/docs/getting-started/): Run the engine from source in five minutes
 - [Policy reference](/docs/policy/): Read the policy that drives every feature

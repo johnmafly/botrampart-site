@@ -306,7 +306,8 @@ test("verify: the tests are written in the grammar the code parses, harm is chec
   assert.match(w, /among sessions that send input events/);
   assert.match(w, /the SDK stops applying the change then even if Core is unreachable/);
   assert.match(w, /Rolling back takes exactly that change out and publishes the result as the next version/);
-  assert.doesNotMatch(w, /completions on priced paths/, "a harm test reads only what the code can evaluate");
+  // A harm measure the page names is one the code can evaluate.
+  if (/completions on priced paths/.test(w)) assert.ok(Object.keys(METRICS).some((k) => /complet/.test(k)), "completions on priced paths is a metric in caseloop.mjs");
   for (const v of ["Worked", "Partly", "No effect", "Harmful"]) assert.ok(a.includes(`<th scope="row">${v}</th>`), `verdict ${v}`);
   // CASE-0031: applied by the envelope, harmful on the second window, reverted, cohort paused.
   const r = replay("case-0031");
@@ -430,7 +431,7 @@ test("samples that call the Warden name their operation: every br command and ev
 });
 
 test("the Warden's diagrams are inline, themed SVG with mono annotations that make a claim checkable", () => {
-  const where = { "warden-trust": "agent-security", "warden-apply": "autonomy", "warden-verify": "verify" };
+  const where = { "warden-trust": "agent-security", "warden-apply": "autonomy", "warden-verify": "verify", "warden-layers": "architecture", "warden-case-flow": "architecture" };
   for (const [name, slug] of Object.entries(where)) {
     const file = src(`site/assets/docs/${name}.svg`);
     assert.doesNotMatch(file, /\sid="|\sstyle="|<style|<script|href="/, `${name}.svg is CSP-safe and carries no ids`);

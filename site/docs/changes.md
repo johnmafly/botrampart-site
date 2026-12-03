@@ -76,7 +76,7 @@ Core refuses a draft that names one. These six never compile: `block_client`, `a
 ## From draft to a policy version {#path}
 
 1. **Compile.** Core rebuilds the change from its type and its checked parameters, and nothing else the model wrote is carried over. A change that does not compile is dropped and the case records why.
-2. **Simulate.** Core replays the last 24 hours with the change. A change that touches more sessions than the limit never reaches a person.
+2. **Simulate.** Core replays the last 24 hours with the change. A change that touches more sessions than the site-wide limit, `autonomy.limits.max_sessions_affected` in the [policy file](/docs/policy/), is refused like one that does not compile and never reaches a person. Past the tighter bound of its own envelope rule, a change is not applied unattended: it [waits for a person](/docs/autonomy/#fits).
 3. **Decide.** At L1 a named person approves or rejects, and chooses temporary or permanent. At L2 Core checks the change against the envelope.
 4. **Publish in steps.** Core's workflow publishes a new policy version: first in `log` mode, then for a share of the cohort, then enforced.
 5. **Verify.** Core checks the harm tests on every window and the success test after the set number of windows. [Verify and roll back](/docs/verify/) has the rules.

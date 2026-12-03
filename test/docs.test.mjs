@@ -60,7 +60,7 @@ const IA = [
 ];
 // Pages of the architecture that arrive with their own pull request. A slug leaves this list in
 // the pull request that adds its page; from then on the page is required like the rest.
-const ARRIVING = new Set(["operate", "mcp"]);
+const ARRIVING = new Set(["mcp"]);
 const SECTIONS = pages.map((p) => p.slug).filter((s) => s !== "index");
 
 test("the sidebar groups are the seven of the agent-first architecture, in order", () => {
@@ -269,9 +269,9 @@ test("guide code samples use only paths and fields the spec defines for their op
 test("diagrams are inline, labelled SVG figures, and the Markdown links their fingerprinted files", () => {
   const page = html("/docs/architecture/");
   const figs = [...page.matchAll(/<figure class="diagram"[^>]*><svg role="img" aria-label="([^"]+)"/g)];
-  assert.equal(figs.length, 3, "three diagrams on the architecture page");
+  assert.equal(figs.length, 5, "five diagrams on the architecture page: the three layers, the system, the request path, the loop and the case flow");
   const md = text("/docs/architecture.md");
-  for (const name of ["system", "request-path", "five-minute-loop"]) {
+  for (const name of ["warden-layers", "system", "request-path", "five-minute-loop", "warden-case-flow"]) {
     const m = md.match(new RegExp(`\\]\\((/assets/docs/${name}\\.[0-9a-f]{10}\\.svg) "`));
     assert.ok(m && existsSync(join(dist, m[1])), `${name}.svg is linked under its fingerprinted name`);
   }
