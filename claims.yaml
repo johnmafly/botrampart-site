@@ -604,3 +604,45 @@ claims:
     source_url: "https://netacea.com/blog/netaceas-new-trust-layer-launches-for-enterprises-operating-in-the-agentic-economy/"
     quote: "We have launched a new Trust Layer to help enterprises operate more safely and effectively as AI agents and other forms of automation shape the web as we know it."
     checked: "2026-12-03"
+  # --- What was read before a cell in the /field/ AI table says "not documented" (2026-12-03). ---
+  # Netacea: 48 product and datasheet pages listed in netacea.com/page-sitemap.xml and
+  # cpt_datasheet-sitemap.xml (home, /platform/, /platform/integrations/, /bot-protection/,
+  # /talos-intent-based-detection/, /threat-intel-center/, /threat-intel-feeds/, the three
+  # /threat-surfaces/ pages, the nine /threats/ pages, the four industry pages, /poc-process/,
+  # /live-demo/ and the 20 /datasheets/ pages) and all 56 pages of docs.netacea.com listed in its
+  # sitemap-pages.xml. None describes an assistant that answers questions or explains a decision,
+  # and none describes a check of a change after it is made or a way it is reverted, so those two
+  # cells say "not documented". The three cells below quote what the pages do say about its AI.
+  # Anubis: anubis.techaro.lol/docs answers a plain fetch with its own challenge page and refused a
+  # headless browser, so the 61 Markdown files under docs/docs in github.com/TecharoHQ/anubis (the
+  # source that site is built from; commit 4babe61 of 2026-12-02) and the README were read instead.
+  # None describes an AI that explains, drafts, applies or verifies anything for the operator; the
+  # only AI topics are crawlers to block and a policy for AI-written contributions. All five cells
+  # say "not documented".
+  # source_title: "Netacea: Bot Protection"
+  # Two consecutive sentences under "AI Powered. Trusted Autonomous Bot Detection and Response."
+  # The 0.001% figure is Netacea's own and is not repeated on our page. Quote matched fetched text
+  # exactly (after whitespace collapse).
+  - id: "net-ai-adapts"
+    claim: "Netacea says its defensive AI updates and adapts itself, and that it detects and mitigates bot attacks without rule changes or manual updates."
+    where: ["/field/"]
+    source_url: "https://netacea.com/bot-protection/"
+    quote: "Netacea’s defensive AI constantly updates and adapts itself to deliver the most accurate and trusted bot detection. With a false positive rate of just 0.001%, Netacea detects and mitigates evolving bot attacks without needing rule changes or manual updates."
+    checked: "2026-12-03"
+  # source_title: "Netacea: Bot Protection (Trusted Defensive AI)"
+  # The text under the heading "Trusted Defensive AI" on the same page. Quote matched fetched text
+  # exactly (after whitespace collapse).
+  - id: "net-autonomous"
+    claim: "Netacea describes its defensive AI as truly autonomous detection and response."
+    where: ["/field/"]
+    source_url: "https://netacea.com/bot-protection/"
+    quote: "Truly autonomous detection and response. Trusted by enterprise SOC teams."
+    checked: "2026-12-03"
+  # source_title: "Netacea docs: Integration Modes"
+  # The "Mitigation" mode. Quote matched fetched text exactly (after whitespace collapse).
+  - id: "net-protector-api"
+    claim: "In Netacea's mitigation mode the integration asks Netacea's Protector API for a recommendation and acts on it: allow, challenge or block."
+    where: ["/field/"]
+    source_url: "https://docs.netacea.com/overview/integration-modes"
+    quote: "The integration will make requests to the Protector API for recommendations, these recommendations will be actioned by the integration causing requests to be allowed, challenged or hard blocked."
+    checked: "2026-12-03"

@@ -112,6 +112,16 @@ test("/field/: what each vendor's AI does, every cell from that vendor's own doc
     }
   }
   assert.match(text(ai), /Not documented means we found no statement in that vendor's own documentation on 3 December 2026\. It makes no claim about the product\./);
+  // "Not documented" is itself a statement about a competitor: it stands only where that vendor's own pages
+  // were read and say nothing, and the ledger says which pages and when.
+  const byVendor = Object.fromEntries(rows.map(([name, cells]) => [name.split(" · ")[0], cells]));
+  assert.deepEqual(byVendor.Netacea.map((c) => (c === "not documented" ? null : c.match(/\{\{c:([a-z0-9-]+)\}\}/)[1])), [null, "net-ai-adapts", "net-autonomous", null, "net-protector-api"], "Netacea: what its own pages say about its AI, and not documented for the rest");
+  assert.deepEqual(byVendor.Anubis, ["not documented"], "Anubis: its documentation describes no AI for the operator");
+  const ledger = readFileSync(join(root, "claims.yaml"), "utf8");
+  assert.match(ledger, /# --- What was read before a cell in the \/field\/ AI table says "not documented" \(2026-12-03\)\. ---/);
+  assert.match(ledger, /# Netacea: 48 product and datasheet pages[\s\S]*?all 56 pages of docs\.netacea\.com/);
+  assert.match(ledger, /# Anubis: [\s\S]*?the 61 Markdown files under docs\/docs in github\.com\/TecharoHQ\/anubis/);
+  assert.match(text(ai), /For Netacea we read its product and datasheet pages and its documentation site; for Anubis, the documentation source in its repository and the README/);
   // Where a vendor is ahead: agent-traffic identity and network scale, each sourced.
   const ahead = ai.slice(ai.indexOf('<h3 id="ahead">'));
   for (const id of ["cf-verified-agents", "dd-agent-policies", "net-trust-layer", "cf-reach"]) assert.ok(ahead.includes(`{{c:${id}}}`), `"Where they are ahead" cites ${id}`);
@@ -124,7 +134,7 @@ test("/field/: what each vendor's AI does, every cell from that vendor's own doc
   // The sourced prices are untouched.
   for (const price of ["$200 a month billed annually{{c:cf-business-price}}", "$3,830 a month (Essentials){{c:dd-entry-price}}", "$3,830 a month,{{c:dd-entry-price}}", "US$50 a month", "€99 to €799 a month"]) assert.ok(page.includes(price), `price kept: ${price}`);
   // Each new claim was fetched for this page and is dated.
-  for (const id of ["cf-cloudy", "cf-verified-agents", "dd-mcp", "dd-mcp-scope", "dd-agent-policies", "net-trust-layer"]) {
+  for (const id of ["cf-cloudy", "cf-verified-agents", "dd-mcp", "dd-mcp-scope", "dd-agent-policies", "net-trust-layer", "net-ai-adapts", "net-autonomous", "net-protector-api"]) {
     assert.equal(claims.get(id)?.checked, "2026-12-03", `${id} was fetched on 3 December 2026`);
     assert.deepEqual(claims.get(id).where, ["/field/"]);
   }
@@ -263,4 +273,10 @@ test("the inner pages' sample figures are listed in MOCK_FIGURES.md", () => {
     "/solutions/publishers/": ["CASE-0214"], "/solutions/commerce/": ["CASE-0215", "cart to 80 units"], "/solutions/saas/": ["baseline_x2"],
     "/meter/": ["CASE-0031", "a_01JDMX", "1,745 rows", "w_0457"],
   })) for (const n of needles) assert.ok(block.split("\n").some((l) => l.includes(`\`${route}\``) && l.includes(n)), `${route}: ${n}`);
+});
+
+test("/access/: the console card names the Warden, not 'the agent'", () => {
+  const page = html("access");
+  assert.match(text(page), /Sessions, challenges by tier, decision records and the Warden's answers, generated in your browser\./);
+  assert.doesNotMatch(text(page), /the agent's answers/);
 });
