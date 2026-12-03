@@ -266,10 +266,10 @@ chg_0187_1 · CASE-0187 · set_path_cost · reverted
 Raise the cost of a search request from 5 to 6 units; expire in 60
 minutes.
 
-drafted    11:20, against policy v9
+drafted    11:20, against policy v7
 change     path_class search · cost 6 · expires 60m
-applied    11:24 as policy v10 · expires 12:24
-reverted   11:41 as policy v11 · a person asked
+applied    11:24 as policy v8 · expires 12:24
+reverted   11:41 as policy v9 · a person asked
 ```
 <!-- /tabs -->
 

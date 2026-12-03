@@ -209,9 +209,9 @@ test("Run it day to day: one job per section with its command, the shared compon
   // The question by reference is the answer the site already gives, marked as a sample. Since the
   // agent-first home page it sits on the Warden's page (/agent/#interfaces), not on the home page.
   const why = decode(section("operate", "why", "envelope"));
-  for (const part of ["BR-9Q2X", "Rule risk-5, policy v12", "risk 6", "query explain_decision · 4 rows", "Sample conversation. Session BR-9Q2X is made up to show the format.", "CASE-0216"]) assert.ok(why.includes(part), `why: ${part}`);
+  for (const part of ["BR-9Q2X", "Rule risk-5, policy v15", "risk 6", "query explain_decision · 4 rows", "Sample conversation. Session BR-9Q2X is made up to show the format.", "CASE-0216"]) assert.ok(why.includes(part), `why: ${part}`);
   const onSite = decode(src("site/agent/index.html").replace(/<\/?code>/g, ""));
-  for (const part of ["BR-9Q2X", "Rule risk-5, policy v12", "risk 6", "query explain_decision · 4 rows", "Sample conversation. Session BR-9Q2X is made up to show the format.", "CASE-0216"]) assert.ok(onSite.includes(part), `/agent/ gives the same answer: ${part}`);
+  for (const part of ["BR-9Q2X", "Rule risk-5, policy v15", "risk 6", "query explain_decision · 4 rows", "Sample conversation. Session BR-9Q2X is made up to show the format.", "CASE-0216"]) assert.ok(onSite.includes(part), `/agent/ gives the same answer: ${part}`);
   const mock = src("MOCK_FIGURES.md");
   for (const what of ["/docs/operate/", "/docs/architecture/", "/docs/inside/", "w_8831"]) assert.ok(mock.includes(what), `MOCK_FIGURES.md lists ${what}`);
 });

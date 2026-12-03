@@ -15,13 +15,13 @@
     "site": "site_123",
     "version": 12,
     "parent_version": 11,
-    "published_at": "2026-11-10T09:00:00Z",
+    "published_at": "2026-11-13T09:00:00Z",
     "published_by": "ops@example.com",
     "approver": {
       "kind": "person",
       "id": "ops",
       "via": "console",
-      "at": "2026-11-10T09:00:00Z"
+      "at": "2026-11-13T09:00:00Z"
     },
     "expires_at": null,
     "policy": {

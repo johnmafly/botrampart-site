@@ -791,8 +791,8 @@ test("what the br CLI prints: the inbox, a list of changes, a change's receipt a
   // The spec's partial examples print too, with the lines they have.
   assert.match(formatChange(spec.components.examples.Change0214Applied.value), /^applied    10:12 as policy v13 · expires 11:12$/m);
   const byPerson = formatChange(spec.paths["/v1/changes/{id}/revert"].post.responses["200"].content["application/json"].examples.byPerson.value);
-  assert.match(byPerson, /^drafted    11:20, against policy v9$/m);
-  assert.match(byPerson, /^reverted   11:41 as policy v11 · a person asked$/m);
+  assert.match(byPerson, /^drafted    11:20, against policy v7$/m);
+  assert.match(byPerson, /^reverted   11:41 as policy v9 · a person asked$/m);
   // npm run replay -- --change prints the same receipt.
   assert.equal(execFileSync(process.execPath, ["site/assets/caseloop.mjs", "--change"], { cwd: root, encoding: "utf8" }).trimEnd(), receipt);
 

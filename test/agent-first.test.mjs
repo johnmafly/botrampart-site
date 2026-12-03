@@ -4,14 +4,15 @@
 // figure sits beside its note and is listed in MOCK_FIGURES.md. Read from the built site.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AGENT_TOOLS, AUTONOMY_LEVELS, CHANGE_TYPES, STAGES as LOOP, VERDICTS, replayCase } from "../site/assets/caseloop.mjs";
 import { APPROVAL } from "../scripts/docs.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist");
-if (!existsSync(join(dist, "index.html"))) {
+// Always build. A dist/ left by another commit or an earlier edit is not the site under test.
+{
   const { execFileSync } = await import("node:child_process");
   execFileSync(process.execPath, [join(root, "scripts", "build.mjs")], { stdio: "inherit" });
 }
