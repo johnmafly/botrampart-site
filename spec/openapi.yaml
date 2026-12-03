@@ -1076,8 +1076,8 @@ paths:
                   value:
                     window: { from: "2026-11-16T09:00:00Z", to: "2026-11-17T09:00:00Z" }
                     current_version: 14
-                    sessions_evaluated: 184220
-                    requests_evaluated: 3920114
+                    sessions_evaluated: 21946
+                    requests_evaluated: 1445923
                     challenged_share_current: 0.004
                     challenged_share_draft: 0.004
                     blocked_share_current: 0.0011
@@ -1086,8 +1086,8 @@ paths:
                     throttled_share_draft: 0.0003
                     signed_in_affected: 0
                     rule_matches:
-                      - { rule_id: over-budget, current: 737, draft: 737 }
-                      - { rule_id: not-a-browser, current: 203, draft: 203 }
+                      - { rule_id: over-budget, current: 88, draft: 88 }
+                      - { rule_id: not-a-browser, current: 24, draft: 24 }
                     summary: Same decisions as policy v14 on every session. The draft changes autonomy.level only.
         "400":
           $ref: "#/components/responses/BadRequest"
@@ -1696,11 +1696,11 @@ paths:
                     summary: Raise the cost of a search request from 5 to 6 units; expire in 60 minutes.
                     state: reverted
                     drafted_at: "2026-11-06T11:20:00Z"
-                    base_version: 9
-                    applied_version: 10
+                    base_version: 7
+                    applied_version: 8
                     applied_at: "2026-11-06T11:24:00Z"
                     expires_at: "2026-11-06T12:24:00Z"
-                    reverted_version: 11
+                    reverted_version: 9
                     reverted_at: "2026-11-06T11:41:00Z"
                     revert_reason: person
         "401":
@@ -2089,10 +2089,10 @@ components:
         site: site_123
         version: 12
         parent_version: 11
-        published_at: "2026-11-10T09:00:00Z"
+        published_at: "2026-11-13T09:00:00Z"
         published_by: ops@example.com
         approved_by: ops@example.com
-        approver: { kind: person, id: ops, via: console, at: "2026-11-10T09:00:00Z" }
+        approver: { kind: person, id: ops, via: console, at: "2026-11-13T09:00:00Z" }
         expires_at: null
         comment: Add ai-escalation rule in log mode for a week before it enforces.
         checksum: "sha256:5d1e7a90bc"

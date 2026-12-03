@@ -67,10 +67,10 @@ A visitor who meets a challenge sees a reference such as `BR-9Q2X`. When support
 ```text title="Slack: a question by reference (sample)"
 Support     @BotRampart a customer quotes BR-9Q2X. Why were they challenged?
 
-BotRampart  Rule risk-5, policy v12. The browser reported its automation flag (+4), and the
+BotRampart  Rule risk-5, policy v15. The browser reported its automation flag (+4), and the
             session made 34 requests with no pointer, touch or key input (+2): risk 6. It was
             asked for the human check and has not passed it.
-            query explain_decision · 4 rows · window 10:07–10:12 · policy v12
+            query explain_decision · 4 rows · window 16:16–16:21 · policy v15
 ```
 
 Sample conversation. Session BR-9Q2X is made up to show the format.
