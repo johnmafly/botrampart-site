@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { AGENT_TOOLS, AUTONOMY_LEVELS, CHANGE_TYPES, STAGES as LOOP, VERDICTS, replayCase } from "../site/assets/caseloop.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist");
@@ -24,21 +25,26 @@ const section = (page, id) => { const s = page.split(new RegExp(`<section class=
 const PLAN_WORDS = /\bpropos(?:e|es|ed|ing|al|als)\b|\bplanned\b|\broadmap\b|\bcoming (?:next|soon)\b|\bphase \d|\bfirst build\b|\bnot (?:yet )?(?:built|available)\b|\bby design\b|\billustrative\b|\bprototype\b|\bmockup\b|\bconcept\b|\bshadow report\b/i;
 const clean = (t, where) => assert.doesNotMatch(t.replace(/\bget a demo\b/gi, ""), new RegExp(`${PLAN_WORDS.source}|\\bdemos?\\b`, "i"), `${where}: a word the site never uses`);
 
-// The canonical case (BRIEF.md section 3), word for word. Each entry: time, stage, who acts, what
-// happened, and the evidence line.
-const STAGES = ["Detect", "Investigate", "Draft", "Apply", "Verify", "Roll back"];
-const CASE = [
-  ["10:05", "Detect", "Search spend from new sessions on hosting networks is six times its baseline for a second window. The decision model answers: automated, content scraping.", "state_5m 10:00, 10:05 · answer a_01JD7K · bands cost_vs_baseline x6_plus"],
-  ["10:06", "Investigate", "412 sessions, each under budget, 38 searches apiece, no pointer or key input, two TLS families. Same networks appeared in CASE-0198. Signed-in sessions unaffected.", "4 named queries · 1,930 rows · window 09:35 to 10:05"],
-  ["10:07", "Draft", "Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in.", "diff +6 −0 against policy v12 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt"],
-  ["10:12", "Apply", "Approved by MK in Slack. Published as policy v13 with a 60-minute expiry.", "approver mk@ · workflow w_8831"],
-  ["10:27", "Verify", "Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference.", "success met · harm test clear"],
-  ["11:12", "Roll back", "Expiry reached; v13's change reverted as v14. Spend stayed at baseline for three more windows. Case closed; networks saved as indicators.", null],
-];
+// The canonical case is not retyped here: it is what the reference code replays from the recorded
+// case (site/assets/caseloop.mjs, site/assets/cases/case-0214.json; npm run replay), so a page
+// cannot drift from the code. Each timeline entry: time, stage, who acts, what happened, evidence.
+const replay = replayCase(JSON.parse(readFileSync(join(root, "site", "assets", "cases", "case-0214.json"), "utf8")));
+const STAGES = LOOP.map((s) => s.label);
+const CASE = replay.timeline.map((e) => [e.time, e.label, e.text, e.evidence]);
 // Who acts at each stage: Detect = code + the decision model; Investigate = the Warden, read-only;
 // Draft = the Warden drafts, code compiles and simulates; Apply = you, or your envelope; Verify =
-// code; Roll back = code, automatic.
-const ACTORS = [["code", "model"], ["model"], ["model", "code"], ["you"], ["code"], ["code"]];
+// code; Roll back = code, automatic. The page says "you" where the code says "person".
+const ACTORS = replay.timeline.map((e) => e.actors.map((a) => (a === "person" ? "you" : a)));
+
+test("the replayed case is the brief's: six stages, CASE-0214, 22 minutes, v12 to v14", () => {
+  assert.deepEqual(STAGES, ["Detect", "Investigate", "Draft", "Apply", "Verify", "Roll back"]);
+  assert.equal(replay.case.header, "CASE-0214 · slow scrape on /api/search · hosting networks · closed · contained · 22 min");
+  assert.deepEqual(CASE.map((c) => c[0]), ["10:05", "10:06", "10:07", "10:12", "10:27", "11:12"]);
+  assert.deepEqual(ACTORS, [["code", "model"], ["model"], ["model", "code"], ["you"], ["code"], ["code"]]);
+  assert.deepEqual(replay.versions.map((v) => v.version), [12, 13, 14]);
+  assert.deepEqual(LOOP.map((s) => s.who), ["code + the decision model", "the Warden, read-only", "the Warden drafts, code compiles and simulates", "you, or your envelope", "code", "code, automatic"]);
+});
+
 const entries = (block, item) => [...block.matchAll(new RegExp(`<li class="${item}[^"]*"[^>]*>([\\s\\S]*?)</li>`, "g"))].map(([, li]) => ({
   time: li.match(/<time>([^<]+)<\/time>/)?.[1],
   stage: li.match(/<p class="cf-sh"><time>[^<]+<\/time><b>([^<]+)<\/b>/)?.[1],
@@ -52,18 +58,29 @@ for (const [where, page, fig, item] of [["home hero", home, /<figure class="ui c
   test(`${where}: CASE-0214 with the canonical case's exact times, numbers and words`, () => {
     const block = page.match(fig)?.[0];
     assert.ok(block, "the case file");
-    assert.match(block, /<p class="cf-id">CASE-0214<\/p>\s*<p class="cf-title">slow scrape on \/api\/search · hosting networks<\/p>/);
-    assert.deepEqual([...block.match(/<p class="cf-state">([\s\S]*?)<\/p>/)[1].matchAll(/<span class="pill[^"]*"[^>]*>([^<]+)<\/span>/g)].map((m) => m[1]), ["closed", "contained", "22 min"]);
+    const head = [block.match(/<p class="cf-id">([^<]+)<\/p>/)[1], block.match(/<p class="cf-title">([^<]+)<\/p>/)[1], ...[...block.match(/<p class="cf-state">([\s\S]*?)<\/p>/)[1].matchAll(/<span class="pill[^"]*"[^>]*>([^<]+)<\/span>/g)].map((m) => m[1])];
+    assert.equal(head.join(" · "), replay.case.header, "the case's header line");
+    assert.equal(replay.case.minutes_to_verified, 22);
     const got = entries(block, item);
     assert.deepEqual(got.map((e) => [e.time, e.stage]), CASE.map((c) => [c[0], c[1]]), "six entries, in order, at the case's times");
     got.forEach((e, i) => {
       assert.equal(e.text, CASE[i][2], `${e.stage}: what happened`);
-      if (CASE[i][3]) assert.equal(e.evidence, CASE[i][3], `${e.stage}: the evidence line`);
+      assert.equal(e.evidence, CASE[i][3] ?? "", `${e.stage}: the evidence line, or none where the case has none`);
       assert.deepEqual(e.who, ACTORS[i], `${e.stage}: who acts`);
     });
     assert.deepEqual(got.map((e) => e.note), [null, "read-only", null, "or your envelope", null, "automatic"]);
-    // "22 min" is detect (10:05) to verified (10:27).
-    assert.equal((10 * 60 + 27) - (10 * 60 + 5), 22);
+    // The typed change, wherever the case file shows it, is the replayed one.
+    const c = replay.change;
+    const t = text(block);
+    assert.ok(t.includes(`diff +${c.diff.added} −${c.diff.removed} against policy v${c.base_version}`));
+    assert.ok(t.includes(`${(c.simulation.affected_share * 100).toFixed(1)}% of sessions affected, ${c.simulation.signed_in_affected} signed-in`));
+    if (where === "/agent/#case") {
+      for (const v of [c.type, c.params.path_class, c.params.cohort, c.expires]) assert.match(block, new RegExp(`<code>${v}</code>`), `the change shows ${v}`);
+      assert.deepEqual([...block.match(/<ol class="cf-diff"[^>]*>([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1].trimEnd()), c.diff.text.trimEnd().split("\n").map((l) => l.replace(/^\+ /, "")), "the six added lines are the change's own diff");
+      assert.match(t, new RegExp(`Policy v${replay.versions.map((v) => v.version).join(" → v")}`));
+      assert.match(t, new RegExp(`Verdict ${replay.verification.verdict}`));
+      assert.match(t, new RegExp(`workflow ${c.workflow} `));
+    }
     assert.match(block, /data-mock/);
     assert.match(text(block), /Sample data/);
     assert.match(text(block), /Sample figures for the private preview/);
@@ -155,7 +172,15 @@ test("/agent/: the compact header and the eight sections, in order, with the anc
   const ladder = section(agent, "ladder");
   assert.match(ladder, /level: approve\s+<span class="d"># explain \| approve \| envelope<\/span>/);
   for (const line of ["approvers: [mk, ops-oncall]", "- change: lower_cohort_budget", "path_classes: [search, general]", "max_sessions_affected: 5%", "max_signed_in_affected: 0", "expires: 60m", "- change: raise_tier", "to: pow", "expires: 30m", "never: [login, checkout]", "after_windows: 3", '"human_check.pass_rate < baseline - 2pt"', '"signed_in.challenged_share > 0.5%"', "limits: { cases_per_day: 20, model_usd_per_month: 40 }"]) assert.ok(text(ladder).includes(line), `the envelope has "${line}"`);
-  for (const change of ["add_rule", "set_path_cost", "lower_cohort_budget", "raise_tier", "promote_rule", "set_risk_weight", "set_mint_limit"]) assert.match(ladder, new RegExp(`<code>${change}</code>`), `the change list names ${change}`);
+  assert.equal(Object.keys(CHANGE_TYPES).length, 7);
+  const chg = ladder.match(/<table class="chg">[\s\S]*?<\/table>/)[0];
+  for (const [change, def] of Object.entries(CHANGE_TYPES)) {
+    const row = chg.split("<tr>").find((r) => r.includes(`<code>${change}</code>`));
+    assert.ok(row, `the change list names ${change}`);
+    assert.match(row, def.unattended ? /<span class="pill good">/ : /<span class="pill wait">a person<\/span>/, `${change}: unattended at L2 is ${def.unattended}, as in caseloop.mjs`);
+  }
+  assert.deepEqual(AUTONOMY_LEVELS, ["explain", "approve", "envelope"]);
+  assert.match(text(section(agent, "loop")), new RegExp(VERDICTS.map((v) => v.replace("_", " ")).join(", ").replace(/, ([^,]+)$/, " or $1")), "the four verdicts, as the code names them");
   assert.match(text(ladder), /Block or allow a client, delete a rule, keys, privacy modes, the envelope never drafted/);
   // Seven rules.
   assert.deepEqual([...section(agent, "rules").matchAll(/<p class="cell-k"><span class="job-n">(\d)<\/span><\/p>\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[2]), ["The model plans; code executes.", "Never in the request path.", "A short list of things it may do alone.", "Simulated before, verified after.", "Everything unattended expires.", "Closed inputs.", "An off switch that leaves you defended."]);
@@ -163,7 +188,8 @@ test("/agent/: the compact header and the eight sections, in order, with the anc
   // Interfaces: Slack, console, pull request, MCP, CLI; the nine tools and the CLI lines of the brief.
   const ifs = section(agent, "interfaces");
   assert.deepEqual([...ifs.matchAll(/<p class="cell-k">([^<]+)<\/p>/g)].map((m) => m[1]), ["Slack", "Pull request", "Console", "MCP", "The br CLI"]);
-  assert.deepEqual([...ifs.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0].matchAll(/<code>([^<]+)<\/code>/g)].map((m) => m[1]).sort(), ["draft_change", "explain_decision", "metric", "prior_cases", "replay", "session_timeline", "sql", "suggest_policy_change", "write_finding"]);
+  assert.deepEqual([...ifs.match(/<ul class="tools"[\s\S]*?<\/ul>/)[0].matchAll(/<code>([^<]+)<\/code>/g)].map((m) => m[1]).sort(), Object.keys(AGENT_TOOLS).sort(), "the nine tools, as caseloop.mjs names them");
+  assert.equal(Object.keys(AGENT_TOOLS).length, 9);
   for (const cmd of ["br cases list", "br cases show CASE-0214", "br changes show", "br changes approve", "br agent status", "br agent pause", "br mcp"]) assert.ok(text(ifs).includes(cmd), cmd);
   assert.match(text(ifs), /No tool publishes\./);
   // Models: your key or a local model, exactly what a call contains, the cost rule in words.

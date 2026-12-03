@@ -1052,6 +1052,9 @@ html:not(.docs) a.card::after { content: "→"; content: "→" / ""; display: bl
 .menu-group { display: grid; gap: .1rem; align-content: start; }
 .menu-h { margin: 0; padding: .55rem .8rem .35rem; font: 400 .68rem/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--bone-3); }
 .menu-group + .menu-group { border-left: 1px solid var(--line); padding-left: .5rem; }
+/* The page you are on, in a menu panel: a quiet fill, not the top bar's underline. */
+.menu-panel a[aria-current] { background: var(--ink-2); }
+.menu-panel a[aria-current]::after { content: none; }
 /* The footer carries the same lists: Product, Foundations, Solutions, Developers, Evaluate. */
 .foot-grid { grid-template-columns: 1.5fr repeat(5, 1fr); }
 @media (max-width: 1000px) { .foot-grid { grid-template-columns: repeat(3, 1fr); } .foot-grid > div:first-child { grid-column: 1 / -1; } }

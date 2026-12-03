@@ -91,7 +91,7 @@ test("phone sub-line: one sentence; one main button and a quiet Copy agent promp
   // what it protected is measured instead: layout.test.mjs holds that the headline, this sentence,
   // the main button and the start of the hero case all show before scrolling at 390 and 360.
   assert.ok(short.length <= 140, `the phone sub-line is ${short.length} characters`);
-  assert.match(phone, /\.fs-sub-more \{ display: none; \}/);
+  assert.match(phone, /\.fs-sub-more, \.fs-l-more \{ display: none; \}/);
   const acts = page.match(/<div class="btn-row fs-actions">([\s\S]*?)<\/div>/)[1];
   assert.deepEqual([...acts.matchAll(/<a class="([^"]+)" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [text(m[3]), m[2]]), [["Watch it work a case →", "/agent/#case"], ["Copy agent prompt", "/#autoinstall"], ["Docs →", "/docs/"]], "the brief's three actions, in order");
   assert.match(acts, /<a class="btn btn-primary" href="\/agent\/#case">Watch it work a case/);

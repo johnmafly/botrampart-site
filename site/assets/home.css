@@ -298,7 +298,7 @@
   .fs { padding-top: 1.25rem; padding-bottom: 2rem; }
   .fs .label { margin-bottom: .9rem; }
   .fs h1 { font-size: var(--display); line-height: 1.12; margin-bottom: .9rem; }
-  .fs-sub-more { display: none; }
+  .fs-sub-more, .fs-l-more { display: none; }
   .fs-sub { font-size: 1rem; margin-bottom: 1.2rem; }
   .fs-actions { flex-direction: column; align-items: stretch; gap: .35rem; }
   .fs-actions .btn-primary { justify-content: center; min-height: 3rem; }
@@ -387,6 +387,10 @@ a.plan::after { margin-top: auto; padding-top: 1rem; }
   .loop-pin { display: contents; }
   .loop-pin .sec-head { margin-bottom: 1.2rem; }
   .loop-map { position: sticky; top: 3.6rem; z-index: 5; margin-inline: calc(-1 * var(--gut)); padding: .5rem var(--gut); border-bottom: 1px solid var(--line); background: var(--ink-0); }
+  /* Six small cells in reading order: 01 02 03, then 04 05 06. The arrows need the room the wide map has. */
+  .loop-map .lm:nth-child(n) { grid-area: auto; }
+  .loop-map .lm::after, .loop-map .lm:nth-child(5)::before { content: none; }
+  .loop-map .lm:nth-child(n) a, .loop-map .lm:nth-child(n) a::before { border-radius: 0; }
   .lm a { grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: .4rem; min-height: 2.75rem; padding: .3rem .6rem; }
   .lm b { font-size: .84rem; }
   .lm-who, .lm-note { display: none; }

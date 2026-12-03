@@ -38,24 +38,24 @@ const resolves = (href) => {
 
 const agent = html("agent");
 const mainOf = (h) => h.split('<main id="main">')[1].split("</main>")[0];
-// The console's case inbox as the brief fixes it (sample data), newest first: id, type, title.
-const INBOX = [
-  ["CASE-0217", "attack", "credential stuffing on /login"],
-  ["CASE-0216", "false positive", "BR-9Q2X quoted in Slack · rule risk-5"],
-  ["CASE-0215", "attack", "x4"],
-  ["CASE-0214", "attack", "slow scrape on /api/search"],
-  ["CASE-0212", "drift", "rule geo-legacy has not fired in 30 days"],
-  ["CASE-0198", "attack", "slow scrape on /api/search"],
-];
+// The console's case inbox (sample data), newest first, as the spec's listCases example carries it
+// (spec/openapi.yaml), so the pages, the console and the API reference show the same six cases.
+const INBOX = [...readFileSync(join(root, "spec", "openapi.yaml"), "utf8").matchAll(/^\s+- \{ id: (CASE-\d{4}), type: ([a-z_]+), title: "([^"]+)", state: ([a-z_]+),[^}]*classification: ([a-z_]+),[^}]*verdict: ([a-z_]+)/gm)].map((m) => ({ id: m[1], type: m[2].replace("_", " "), title: m[3], state: m[4], classification: m[5], verdict: m[6] }));
+assert.deepEqual(INBOX.map((c) => c.id), ["CASE-0217", "CASE-0216", "CASE-0215", "CASE-0214", "CASE-0212", "CASE-0198"], "the spec's six-row inbox");
 
 test("one dataset: the same six cases, newest first, on the home page and the Warden's page (#9)", () => {
   const homeRows = [...home.matchAll(/<li><code>(CASE-\d{4})<\/code><span class="ib-t">([^<]+)<\/span><span class="pill[^"]*">([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2], m[3]]);
-  assert.deepEqual(homeRows.map((r) => r[0]), INBOX.map((r) => r[0]), "home: the inbox's cases in order");
-  homeRows.forEach((r, i) => assert.ok(r[1].includes(INBOX[i][2]), `home: ${r[0]} is "${INBOX[i][2]}"`));
+  assert.deepEqual(homeRows.map((r) => [r[0], r[1]]), INBOX.map((c) => [c.id, c.title]), "home: the inbox's cases and titles, in order");
   const table = agent.match(/<table class="cases-t">([\s\S]*?)<\/table>/)[1];
   const rows = [...table.matchAll(/<tr><th scope="row"><code>(CASE-\d{4})<\/code><\/th><td data-label="Type">([\s\S]*?)<\/td><td data-label="Title">([\s\S]*?)<\/td><td data-label="State">([\s\S]*?)<\/td><td data-label="Verdict">([\s\S]*?)<\/td><\/tr>/g)].map((m) => m.slice(1).map(text));
-  assert.deepEqual(rows.map((r) => r[0]), INBOX.map((r) => r[0]), "/agent/: the inbox's cases in order");
-  rows.forEach((r, i) => { assert.ok(r[1].startsWith(INBOX[i][1]), `/agent/: ${r[0]} is a ${INBOX[i][1]} case`); assert.ok(r[2].includes(INBOX[i][2]), `/agent/: ${r[0]} title`); });
+  assert.deepEqual(rows.map((r) => [r[0], r[2]]), INBOX.map((c) => [c.id, c.title]), "/agent/: the inbox's cases and titles, in order");
+  rows.forEach((r, i) => {
+    const c = INBOX[i];
+    assert.ok(r[1].startsWith(c.type), `/agent/: ${c.id} is a ${c.type} case`);
+    assert.ok(r[3].startsWith(c.state.replace("_", " ")), `/agent/: ${c.id} is ${c.state}`);
+    assert.equal(r[4].startsWith("worked"), c.verdict === "worked", `/agent/: ${c.id} verdict ${c.verdict}`);
+    assert.equal(/worked/.test(homeRows[i][2]), c.verdict === "worked", `home: ${c.id} verdict ${c.verdict}`);
+  });
   const by = Object.fromEntries(rows.map((r) => [r[0], r]));
   assert.match(by["CASE-0217"][3], /^awaiting approval login is outside the envelope$/);
   assert.equal(by["CASE-0217"][4], "none yet");
