@@ -240,8 +240,8 @@ export function siteData(siteId = SITES[0].id) {
   return data;
 }
 
-/* ---------- The agent's answers (sample) ---------- */
-// The agent uses fixed, named tools (explain_decision, session_timeline, replay, metric) and
+/* ---------- The Warden's answers (sample) ---------- */
+// The Warden uses fixed, named tools (explain_decision, session_timeline, replay, metric) and
 // attaches the query, row count, window, policy version and answer id to every answer.
 function explain(d) {
   const r = d.rule_id;
@@ -459,7 +459,7 @@ export function decisionDetail(d) {
     <div class="detail-h"><h3 id="detail-h"><span class="mono">${d.ref}</span></h3>${badge(d.action)}</div>
     <p class="detail-sub">${esc(d.path)} · ${hhmmss(d.t)} UTC · policy v${d.policy_version}</p>
     <div class="agent-box">
-      <p class="who-agent"><span class="dot" aria-hidden="true"></span>Security agent · read-only</p>
+      <p class="who-agent"><span class="dot" aria-hidden="true"></span>The Warden · read-only</p>
       <p>${esc(explain(d))}</p>
       <p class="q-label">Query</p>
       <pre tabindex="0" role="region" aria-label="Code: query for ${d.ref}"><code>explain_decision(ref: "${d.ref}")</code></pre>
@@ -503,9 +503,9 @@ export function viewPolicy(D) {
 
 const agentItem = (x, k) => `
   <li class="msg q"><p class="who">You</p><p>${esc(x.q)}</p></li>
-  <li class="msg a"><p class="who"><span class="dot" aria-hidden="true"></span>Security agent · read-only</p><p>${esc(x.a)}</p>
-    <pre tabindex="0" role="region" aria-label="Code: agent query ${k + 1}"><code>${esc(x.tool)}</code></pre>
-    ${regionTable(`rows for agent answer ${k + 1}`, `<table><thead><tr>${x.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${x.rows.map((r) => `<tr>${r.map((c) => `<td class="mono">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`)}
+  <li class="msg a"><p class="who"><span class="dot" aria-hidden="true"></span>The Warden · read-only</p><p>${esc(x.a)}</p>
+    <pre tabindex="0" role="region" aria-label="Code: query ${k + 1} of the Warden"><code>${esc(x.tool)}</code></pre>
+    ${regionTable(`rows for answer ${k + 1} of the Warden`, `<table><thead><tr>${x.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${x.rows.map((r) => `<tr>${r.map((c) => `<td class="mono">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`)}
     <p class="meta mono">${x.meta.rows} rows · ${esc(x.meta.window)} · policy v${x.meta.policy_version} · ${x.meta.answer_id}</p>
   </li>`;
 
@@ -522,14 +522,14 @@ export function viewAgent(D, extra = 0) {
       </div>
     </div>
     <aside class="dcard agent-side" aria-labelledby="ag-h">
-      <h3 id="ag-h" class="card-h">What the agent can do</h3>
+      <h3 id="ag-h" class="card-h">Tools behind these answers</h3>
       <ul class="tools">
         <li><code>explain_decision</code><span>Rule, inputs, budget and model answer behind a reference, session or login ID</span></li>
         <li><code>session_timeline</code><span>Minute-by-minute spend, tiers and challenges for one session</span></li>
         <li><code>replay</code><span>Runs a policy version against a session's rollups</span></li>
         <li><code>metric</code><span>Named queries: top spenders, pass rates, spend by path class</span></li>
       </ul>
-      <p class="card-foot">A key scoped to your decision log, with the query and rows attached to every answer. It runs named queries and capped read-only SQL, suggests policy changes for a person to approve, and sends a daily digest by email, in Slack and here.</p>
+      <p class="card-foot">Four of the Warden's nine tools, on a key scoped to your decision log, with the query and rows attached to every answer. None of the nine publishes: the Warden drafts a policy change onto a case, and a person or the envelope you wrote decides. <a href="#cases">Open the case inbox</a></p>
     </aside>
   </div>`;
 }
@@ -605,13 +605,18 @@ export function viewSettings(D) {
       <dl class="kv">
         <div><dt>Core</dt><dd>Cloudflare Workers · sample</dd></div>
         <div><dt>Decision log</dt><dd><span class="mono">s3://${esc(D.site.domain.split(".")[0])}-br-log/br/v1/</span> · your bucket</dd></div>
-        <div><dt>Agent</dt><dd>Slack app in your workspace and this console · read-only</dd></div>
+        <div><dt>The Warden</dt><dd>Slack app in your workspace and this console · read-only key</dd></div>
         <div><dt>Decision model</dt><dd>Gemini Decision 1 · live on 2 rules, the rest in log mode</dd></div>
         <div><dt>Site</dt><dd class="mono">${esc(D.site.id)} · ${esc(D.site.domain)}</dd></div>
       </dl>
     </section>
   </div>`;
 }
+
+// Views written into the page by scripts/console.mjs and never rendered in the browser. The Cases
+// view is one: it comes from the spec's inbox example and the recorded cases, and the browser
+// only shows and filters it.
+const STATIC_ONLY = { cases: true };
 
 export const VIEWS = {
   overview: (D) => viewOverview(D),
@@ -625,9 +630,12 @@ export const VIEWS = {
 // Writes each view's first, static render into the page between <!-- dash:NAME --> and
 // <!-- /dash:NAME -->, so the console reads without JavaScript. fillStatic(html) === html
 // means the page is current.
-export function fillStatic(html, siteId = SITES[0].id) {
+// A view built outside this module (Cases, by scripts/console.mjs) is passed in `extra` as HTML;
+// without it that block is left as it is.
+export function fillStatic(html, siteId = SITES[0].id, extra = {}) {
   const D = siteData(siteId);
-  return html.replace(/(<!-- dash:([a-z]+) -->)[\s\S]*?(<!-- \/dash:\2 -->)/g, (_, open, name, close) => {
+  return html.replace(/(<!-- dash:([a-z]+) -->)[\s\S]*?(<!-- \/dash:\2 -->)/g, (all, open, name, close) => {
+    if (name in STATIC_ONLY) { if (extra[name] === undefined) return all; return `${open}${extra[name].replace(/\n\s*/g, "\n")}\n${close}`; }
     if (!VIEWS[name]) throw new Error(`unknown view ${name}`);
     return `${open}${VIEWS[name](D).replace(/\n\s*/g, "\n")}\n${close}`;
   });

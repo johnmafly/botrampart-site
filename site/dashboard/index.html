@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- @head | Console preview with sample data: BotRampart | The BotRampart console with sample data: sessions, challenges by tier, spend by path, decision records and the agent's answers. No account, no live traffic. -->
+    <!-- @head | Console preview with sample data: BotRampart | The BotRampart console with sample data: the Warden's case inbox first, then sessions, challenges, spend and decision records. No account, no live traffic. -->
     <link rel="stylesheet" href="/assets/app.css">
   </head>
   <body class="console-page">
@@ -13,10 +13,11 @@
           <div><p class="side-k">Site</p><p class="side-v mono" data-site-name>shop.example.com</p></div>
         </div>
         <nav class="side-nav" data-nav aria-label="Console views">
+          <a href="#cases"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 11.5 5.2 4.5h9.6l2.2 7v4H3z"/><path d="M3 11.5h4.2l.9 1.8h3.8l.9-1.8H17"/></svg>Cases</a>
           <a href="#overview"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>Overview</a>
           <a href="#decisions"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 5h12M4 10h12M4 15h8"/></svg>Decisions</a>
           <a href="#policy"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z"/><path d="M8.5 10h4M8.5 13h4"/></svg>Policy</a>
-          <a href="#agent"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v5a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.5V13a2.5 2.5 0 0 1-1-2z"/></svg>Agent</a>
+          <a href="#agent"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v5a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.5V13a2.5 2.5 0 0 1-1-2z"/></svg>Ask the Warden</a>
           <a href="#benchmark"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>Detection benchmark</a>
           <a href="#settings"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>Settings</a>
         </nav>
@@ -29,7 +30,7 @@
       <div class="app-main">
         <div class="app-top">
           <div class="app-id">
-            <p class="crumb">Console <span aria-hidden="true">/</span> <span data-view-title>Overview</span></p>
+            <p class="crumb">Console <span aria-hidden="true">/</span> <span data-view-title>Cases</span></p>
             <h1 data-site-name>shop.example.com</h1>
           </div>
           <div class="app-tools">
@@ -43,9 +44,209 @@
             <p class="range mono">Last 24 h · 17 Nov 10:00 to 18 Nov 10:00 UTC</p>
           </div>
         </div>
-        <p class="app-banner" role="note"><span class="pill sample-pill">Sample data · preview</span><span>Every number here is sample data generated in your browser from a fixed seed. This private preview has no live traffic and stores nothing: <a href="/signup/">sign-up</a> opens this console with the same sample data.</span></p>
+        <p class="app-banner" role="note"><span class="pill sample-pill">Sample data · preview</span><span>Every case and number here is sample data: the cases are replayed from recordings, the counters generated in your browser from a fixed seed. This private preview has no live traffic and stores nothing: <a href="/signup/">sign-up</a> opens this console with the same sample data.</span></p>
 
-        <section id="overview" class="view on" aria-labelledby="overview-h">
+        <section id="cases" class="view on" aria-labelledby="cases-h">
+          <div class="view-h"><h2 id="cases-h">Cases</h2><p>Every incident the Warden has worked, from first sign to close, newest first. Open a case to read its file: what it saw, what it changed, who approved it and whether it worked.</p></div>
+          <div data-body>
+<!-- dash:cases -->
+<div data-cases>
+<section class="dcard ci-status" data-mock aria-labelledby="ci-status-h">
+<div class="ci-status-h"><h3 id="ci-status-h"><span class="dot" aria-hidden="true"></span>The Warden <span class="ci-run" data-agent="state">running</span></h3><span class="sample">Sample data</span></div>
+<dl class="ci-stats"><div><dt>Level</dt><dd data-agent="level">L2 · Envelope</dd></div><div><dt>Open cases</dt><dd data-agent="open_cases">2</dd></div><div><dt>Drafts waiting for a person</dt><dd data-agent="awaiting_approval">1</dd></div><div><dt>Cases today</dt><dd data-agent="cases_today">1</dd></div><div><dt>Queued</dt><dd data-agent="queued_cases">0</dd></div><div><dt>Model</dt><dd data-agent="model">your key · reachable</dd></div><div><dt>Last window</dt><dd data-agent="last_window">19 Nov 03:15 UTC</dd></div></dl>
+<p class="card-foot">A read-only key and nine tools, none of which publishes. Paused, or with its model unreachable, the site is still defended: budgets, the challenge ladder and the policy file keep working, cases queue and nothing is applied. <a href="/docs/autonomy/">How the level is set</a> · <a href="/docs/operate/">Pause and resume</a></p>
+</section>
+<div class="ci-layout">
+<div class="dcard ci-inbox">
+<div class="ci-inbox-h"><h3 class="card-h" id="ci-inbox-h">Case inbox</h3><span class="sample">Sample data</span></div>
+<div class="toolbar" data-js-only hidden>
+<label class="sel"><span>Type</span><select data-case-type><option value="">All</option><option value="attack">attack</option><option value="false_positive">false positive</option><option value="drift">drift</option></select></label>
+<label class="sel"><span>State</span><select data-case-state><option value="">All</option><option value="awaiting_approval">awaiting approval</option><option value="closed">closed</option><option value="open">open</option></select></label>
+</div>
+<ol class="ci-list" aria-labelledby="ci-inbox-h">
+<li data-case="CASE-0217" data-type="attack" data-state="awaiting_approval" data-verdict=""><a class="ci-open" href="#case-0217" aria-labelledby="ci-n-0217 ci-t-0217"></a><span class="ci-r1"><b class="mono" id="ci-n-0217">CASE-0217</b><span class="ci-type" data-f="type">attack</span><time datetime="2026-11-19T03:10:00Z">19 Nov 03:10</time></span><span class="ci-title" id="ci-t-0217" data-f="title">credential stuffing on /login · residential proxies</span><span class="ci-kv"><span class="ci-k">State</span><span class="ci-v" data-f="state">awaiting approval (login is outside the envelope)</span></span><span class="ci-kv"><span class="ci-k">Verdict</span><span class="ci-v" data-f="verdict">none yet</span></span></li>
+<li data-case="CASE-0216" data-type="false_positive" data-state="closed" data-verdict="worked"><a class="ci-open" href="#case-0216" aria-labelledby="ci-n-0216 ci-t-0216"></a><span class="ci-r1"><b class="mono" id="ci-n-0216">CASE-0216</b><span class="ci-type" data-f="type">false positive</span><time datetime="2026-11-17T16:40:00Z">17 Nov 16:40</time></span><span class="ci-title" id="ci-t-0216" data-f="title">BR-9Q2X quoted in Slack · rule risk-5</span><span class="ci-kv"><span class="ci-k">State</span><span class="ci-v" data-f="state">closed</span></span><span class="ci-kv"><span class="ci-k">Verdict</span><span class="ci-v" data-f="verdict">worked: rule loosened for sessions with input, approved by MK</span></span></li>
+<li data-case="CASE-0215" data-type="attack" data-state="closed" data-verdict=""><a class="ci-open" href="#case-0215" aria-labelledby="ci-n-0215 ci-t-0215"></a><span class="ci-r1"><b class="mono" id="ci-n-0215">CASE-0215</b><span class="ci-type" data-f="type">attack (classified organic spike)</span><time datetime="2026-11-17T09:00:00Z">17 Nov 09:00</time></span><span class="ci-title" id="ci-t-0215" data-f="title">checkout traffic x4 · launch sale</span><span class="ci-kv"><span class="ci-k">State</span><span class="ci-v" data-f="state">closed</span></span><span class="ci-kv"><span class="ci-k">Verdict</span><span class="ci-v" data-f="verdict">did nothing, and says why</span></span></li>
+<li data-case="CASE-0214" data-type="attack" data-state="closed" data-verdict="worked"><a class="ci-open" href="#case-0214" aria-labelledby="ci-n-0214 ci-t-0214" aria-current="true"></a><span class="ci-r1"><b class="mono" id="ci-n-0214">CASE-0214</b><span class="ci-type" data-f="type">attack</span><time datetime="2026-11-16T10:05:00Z">16 Nov 10:05</time></span><span class="ci-title" id="ci-t-0214" data-f="title">slow scrape on /api/search · hosting networks</span><span class="ci-kv"><span class="ci-k">State</span><span class="ci-v" data-f="state">closed</span></span><span class="ci-kv"><span class="ci-k">Verdict</span><span class="ci-v" data-f="verdict">worked · contained in 22 min</span></span></li>
+<li data-case="CASE-0212" data-type="drift" data-state="open" data-verdict=""><a class="ci-open" href="#case-0212" aria-labelledby="ci-n-0212 ci-t-0212"></a><span class="ci-r1"><b class="mono" id="ci-n-0212">CASE-0212</b><span class="ci-type" data-f="type">drift</span><time datetime="2026-11-15T07:00:00Z">15 Nov 07:00</time></span><span class="ci-title" id="ci-t-0212" data-f="title">rule geo-legacy has not fired in 30 days</span><span class="ci-kv"><span class="ci-k">State</span><span class="ci-v" data-f="state">open, change drafted (weekly pass)</span></span><span class="ci-kv"><span class="ci-k">Verdict</span><span class="ci-v" data-f="verdict">none yet</span></span></li>
+<li data-case="CASE-0198" data-type="attack" data-state="closed" data-verdict="worked"><a class="ci-open" href="#case-0198" aria-labelledby="ci-n-0198 ci-t-0198"></a><span class="ci-r1"><b class="mono" id="ci-n-0198">CASE-0198</b><span class="ci-type" data-f="type">attack</span><time datetime="2026-11-12T14:05:00Z">12 Nov 14:05</time></span><span class="ci-title" id="ci-t-0198" data-f="title">slow scrape on /api/search · hosting networks</span><span class="ci-kv"><span class="ci-k">State</span><span class="ci-v" data-f="state">closed</span></span><span class="ci-kv"><span class="ci-k">Verdict</span><span class="ci-v" data-f="verdict">worked</span></span></li>
+</ol>
+<p class="card-foot" data-case-count>6 cases · newest first · sample data</p>
+<p class="ci-more">Also recorded, on the scenario site: <a href="#case-0031" data-case-link="CASE-0031">CASE-0031</a> · harmful · reverted in 10 min.</p>
+</div>
+<div class="ci-files" data-case-files>
+<article class="dcard ci-file" id="case-0217" data-case-file="CASE-0217" data-recorded data-mock aria-labelledby="case-0217-h">
+<header class="ci-head"><h3 id="case-0217-h" tabindex="-1"><span class="mono">CASE-0217</span><span class="ci-head-t">credential stuffing on /login · residential proxies</span></h3><p class="ci-pills"><span class="pill a-challenge">awaiting approval</span><span class="sample">Sample data</span></p><p class="detail-sub">attack · opened by the five-minute loop · cohort new-sessions/consumer-broadband · path class login · 19 Nov 03:10 UTC</p></header>
+<section class="ci-sec ci-tl" aria-labelledby="case-0217-tl">
+<div class="ci-sec-h"><h4 id="case-0217-tl">Timeline</h4></div>
+<ol class="ci-stages"><li class="ci-stage" data-stage="detect" data-status="done" data-actors="code model"><p class="ci-sh"><time datetime="2026-11-19T03:10:00Z">03:10</time><b>Detect</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="code">code</span><span class="ci-actor" data-actor="model">model</span><span class="ci-who-t">code + the decision model</span></p><p class="ci-st">Login spend from new sessions on consumer broadband networks is 16 times its baseline for a second window. The decision model answers: automated, credential stuffing.</p><p class="ci-ev">state_5m 03:05, 03:10 · answer a_01JDEQ · bands cost_vs_baseline x6_plus</p></div></li>
+<li class="ci-stage" data-stage="investigate" data-status="done" data-actors="model"><p class="ci-sh"><time datetime="2026-11-19T03:11:00Z">03:11</time><b>Investigate</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="model">model</span><span class="ci-who-t">the Warden, read-only</span></p><p class="ci-st">230 sessions, 12 sign-in attempts apiece, login failures in the over_60pct band, no pointer or key input, one TLS family. No earlier case shares these networks. Signed-in sessions unaffected.</p><p class="ci-ev">4 named queries · 1,876 rows · window 02:40 to 03:10</p></div></li>
+<li class="ci-stage" data-stage="draft" data-status="done" data-actors="model code"><p class="ci-sh"><time datetime="2026-11-19T03:12:00Z">03:12</time><b>Draft</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="model">model</span><span class="ci-actor" data-actor="code">code</span><span class="ci-who-t">the Warden drafts, code compiles and simulates</span></p><p class="ci-st">Lower the login budget for sessions under 10 minutes old on consumer broadband networks; expire in 60 minutes. Simulated on the last 24 hours: 1.0% of sessions affected, 0 signed-in.</p><p class="ci-ev">diff +6 −0 against policy v16 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt</p></div></li>
+<li class="ci-stage" data-stage="apply" data-status="waiting" data-actors="person envelope"><p class="ci-sh"><time datetime="2026-11-19T03:12:00Z">03:12</time><b>Apply</b><span class="pill a-challenge">waiting</span></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="person">you</span><span class="ci-actor" data-actor="envelope">envelope</span><span class="ci-who-t">you, or your envelope</span></p><p class="ci-st">Outside the envelope: login always needs a person. Waiting for MK or ops-oncall; nothing is applied.</p><p class="ci-ev">reason path_class_never · approvers mk, ops-oncall · no answer means no change</p></div></li></ol>
+</section>
+<section class="ci-sec" aria-labelledby="case-0217-chg">
+<div class="ci-sec-h"><h4 id="case-0217-chg">Change <span class="mono">chg_0217_1</span></h4><span class="pill a-challenge">awaiting approval</span></div>
+<p class="ci-sum">Lower the login budget for sessions under 10 minutes old on consumer broadband networks; expire in 60 minutes.</p>
+<p class="ci-why">A person signs in with one to three attempts. A quarter of the budget for this cohort stops a session at its eighth attempt and leaves an ordinary sign-in alone.</p>
+<div class="ci-two">
+<dl class="kv ci-params"><div><dt>change</dt><dd class="mono">lower_cohort_budget</dd></div><div><dt>cohort</dt><dd class="mono">new-sessions/consumer-broadband</dd></div><div><dt>path_class</dt><dd class="mono">login</dd></div><div><dt>budget_factor</dt><dd class="mono">0.25</dd></div><div><dt>expires</dt><dd class="mono">60m</dd></div><div><dt>drafted</dt><dd class="mono">19 Nov 03:12 UTC by warden</dd></div><div><dt>base</dt><dd class="mono">policy v16</dd></div></dl>
+<div><p class="q-label">Diff +6 −0 against policy v16</p>
+<pre tabindex="0" role="region" aria-label="Code: diff of chg_0217_1"><code>+ overrides:&#10;+   - change: chg_0217_1&#10;+     cohort: new-sessions/consumer-broadband&#10;+     path_class: login&#10;+     budget_factor: 0.25&#10;+     expires: 60m</code></pre></div>
+</div>
+<p class="q-label">Simulation</p>
+<p class="ci-sim">230 of 22,400 sessions affected (1.0%) · 0 signed-in · replayed on 18 Nov 03:10 to 19 Nov 03:10 UTC</p>
+<p class="q-label">Tests</p>
+<ul class="ci-tests"><li data-test="success" data-result="pending"><span class="ci-tk">success</span><span class="pill">pending</span><span class="ci-tb"><span class="mono">cohort.spend_vs_baseline &lt; 2</span><span class="ci-reads">cohort spend back under x2 · set by the change</span><span class="ci-seen mono">nothing is applied, so nothing is measured</span></span></li><li data-test="harm" data-result="pending"><span class="ci-tk">harm</span><span class="pill">pending</span><span class="ci-tb"><span class="mono">human_check.pass_rate &lt; baseline - 2pt</span><span class="ci-reads">human-check pass rate −2 pt · set by the change</span><span class="ci-seen mono">nothing is applied, so nothing is measured</span></span></li></ul>
+<p class="ci-fine">Harm tests are checked on every five-minute window and trip on the first. The success test waits 3 windows.</p>
+<p class="q-label">Envelope check</p>
+<p class="ci-sim" data-envelope="needs_person">level envelope · outside the envelope · needs a person · login is in envelope.never: this path class always needs a person</p>
+</section>
+<section class="ci-sec ci-approve" aria-labelledby="case-0217-ap">
+<div class="ci-sec-h"><h4 id="case-0217-ap">Approval</h4><span class="pill a-challenge">awaiting approval</span><span class="sample">Sample · read-only</span></div>
+<div class="ci-choices" role="group" aria-labelledby="case-0217-ap"><button type="button" class="ci-choice" disabled>Approve for 60 min</button><button type="button" class="ci-choice" disabled>Approve and keep</button><button type="button" class="ci-choice" disabled>Reject</button></div>
+<p class="ci-fine">These controls are switched off: the preview is read-only and stores nothing. On a live site a person listed under <code>approvers</code> (mk, ops-oncall) decides, in Slack, here or on a pull request. No answer means no change.</p>
+</section>
+<section class="ci-sec" aria-labelledby="case-0217-ver">
+<div class="ci-sec-h"><h4 id="case-0217-ver">Policy versions <span class="mono" data-chain>v16</span></h4></div>
+<ol class="versions"><li class="cur" data-version="16"><p class="v-n mono">v16</p><div><p class="v-c">The version this case starts from.</p><p class="v-m">18 Nov 08:30 UTC · core-workflow · approved by mk via pull request</p></div></li></ol>
+<p class="ci-fine">Nothing is published until a person approves.</p>
+</section>
+<details class="fields"><summary>Case fields</summary><dl><div><dt class="mono">id</dt><dd class="mono">CASE-0217</dd></div><div><dt class="mono">type</dt><dd class="mono">attack</dd></div><div><dt class="mono">classification</dt><dd class="mono">attack</dd></div><div><dt class="mono">state</dt><dd class="mono">awaiting_approval</dd></div><div><dt class="mono">verdict</dt><dd class="mono">null</dd></div><div><dt class="mono">opened_by</dt><dd class="mono">five_minute_loop</dd></div><div><dt class="mono">cohort</dt><dd class="mono">new-sessions/consumer-broadband</dd></div><div><dt class="mono">path_class</dt><dd class="mono">login</dd></div><div><dt class="mono">opened_at</dt><dd class="mono">2026-11-19T03:10:00Z</dd></div><div><dt class="mono">closed_at</dt><dd class="mono">null</dd></div><div><dt class="mono">minutes_to_verified</dt><dd class="mono">null</dd></div></dl></details>
+<p class="card-foot">Sample data, replayed from <a href="/assets/cases/case-0217.json">its recording</a> by the reference loop. The model's answers are read from the recording; code does the rest. <a href="/docs/cases/">How a case is filed</a></p>
+<p class="ci-back"><a href="#cases">Back to the inbox</a></p>
+</article>
+<article class="dcard ci-file" id="case-0216" data-case-file="CASE-0216" data-mock aria-labelledby="case-0216-h">
+<header class="ci-head"><h3 id="case-0216-h" tabindex="-1"><span class="mono">CASE-0216</span><span class="ci-head-t">BR-9Q2X quoted in Slack · rule risk-5</span></h3><p class="ci-pills"><span class="pill">closed</span><span class="pill a-ok">worked</span><span class="sample">Sample data</span></p><p class="detail-sub">false positive · 17 Nov 16:40 to 18 Nov 08:10 UTC</p></header>
+<p class="ci-entry" data-entry>False positive case, opened 17 Nov 16:40 UTC, closed 18 Nov 08:10 UTC. It reached Verify and the verdict is worked: rule loosened for sessions with input, approved by MK.</p>
+<details class="fields"><summary>Case fields</summary><dl><div><dt class="mono">id</dt><dd class="mono">CASE-0216</dd></div><div><dt class="mono">type</dt><dd class="mono">false_positive</dd></div><div><dt class="mono">title</dt><dd class="mono">BR-9Q2X quoted in Slack · rule risk-5</dd></div><div><dt class="mono">state</dt><dd class="mono">closed</dd></div><div><dt class="mono">stage</dt><dd class="mono">verify</dd></div><div><dt class="mono">classification</dt><dd class="mono">false_positive</dd></div><div><dt class="mono">verdict</dt><dd class="mono">worked</dd></div><div><dt class="mono">opened_at</dt><dd class="mono">2026-11-17T16:40:00Z</dd></div><div><dt class="mono">closed_at</dt><dd class="mono">2026-11-18T08:10:00Z</dd></div></dl></details>
+<p class="card-foot">This is the entry <code>listCases</code> returns for CASE-0216; the preview holds no stage-by-stage recording of it. Recorded: <a href="#case-0217" data-case-link="CASE-0217">CASE-0217</a>, <a href="#case-0214" data-case-link="CASE-0214">CASE-0214</a> and <a href="#case-0031" data-case-link="CASE-0031">CASE-0031</a>.</p>
+<p class="ci-back"><a href="#cases">Back to the inbox</a></p>
+</article>
+<article class="dcard ci-file" id="case-0215" data-case-file="CASE-0215" data-mock aria-labelledby="case-0215-h">
+<header class="ci-head"><h3 id="case-0215-h" tabindex="-1"><span class="mono">CASE-0215</span><span class="ci-head-t">checkout traffic x4 · launch sale</span></h3><p class="ci-pills"><span class="pill">closed</span><span class="sample">Sample data</span></p><p class="detail-sub">attack · 17 Nov 09:00 to 09:04 UTC</p></header>
+<p class="ci-entry" data-entry>Attack (classified organic spike) case, opened 17 Nov 09:00 UTC, closed 09:04 UTC. It closed at Draft with no verdict: nothing was applied.</p>
+<details class="fields"><summary>Case fields</summary><dl><div><dt class="mono">id</dt><dd class="mono">CASE-0215</dd></div><div><dt class="mono">type</dt><dd class="mono">attack</dd></div><div><dt class="mono">title</dt><dd class="mono">checkout traffic x4 · launch sale</dd></div><div><dt class="mono">state</dt><dd class="mono">closed</dd></div><div><dt class="mono">stage</dt><dd class="mono">draft</dd></div><div><dt class="mono">classification</dt><dd class="mono">organic_spike</dd></div><div><dt class="mono">verdict</dt><dd class="mono">null</dd></div><div><dt class="mono">opened_at</dt><dd class="mono">2026-11-17T09:00:00Z</dd></div><div><dt class="mono">closed_at</dt><dd class="mono">2026-11-17T09:04:00Z</dd></div></dl></details>
+<p class="card-foot">This is the entry <code>listCases</code> returns for CASE-0215; the preview holds no stage-by-stage recording of it. Recorded: <a href="#case-0217" data-case-link="CASE-0217">CASE-0217</a>, <a href="#case-0214" data-case-link="CASE-0214">CASE-0214</a> and <a href="#case-0031" data-case-link="CASE-0031">CASE-0031</a>.</p>
+<p class="ci-back"><a href="#cases">Back to the inbox</a></p>
+</article>
+<article class="dcard ci-file on" id="case-0214" data-case-file="CASE-0214" data-recorded data-mock aria-labelledby="case-0214-h">
+<header class="ci-head"><h3 id="case-0214-h" tabindex="-1"><span class="mono">CASE-0214</span><span class="ci-head-t">slow scrape on /api/search · hosting networks</span></h3><p class="ci-pills"><span class="pill">closed</span><span class="pill a-ok">contained</span><span class="pill">22 min</span><span class="sample">Sample data</span></p><p class="detail-sub">attack · opened by the five-minute loop · cohort new-sessions/hosting · path class search · 16 Nov 10:05 to 11:27 UTC</p></header>
+<section class="ci-sec ci-tl" aria-labelledby="case-0214-tl">
+<div class="ci-sec-h"><h4 id="case-0214-tl">Timeline</h4></div>
+<ol class="ci-stages"><li class="ci-stage" data-stage="detect" data-status="done" data-actors="code model"><p class="ci-sh"><time datetime="2026-11-16T10:05:00Z">10:05</time><b>Detect</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="code">code</span><span class="ci-actor" data-actor="model">model</span><span class="ci-who-t">code + the decision model</span></p><p class="ci-st">Search spend from new sessions on hosting networks is six times its baseline for a second window. The decision model answers: automated, content scraping.</p><p class="ci-ev">state_5m 10:00, 10:05 · answer a_01JD7K · bands cost_vs_baseline x6_plus</p></div></li>
+<li class="ci-stage" data-stage="investigate" data-status="done" data-actors="model"><p class="ci-sh"><time datetime="2026-11-16T10:06:00Z">10:06</time><b>Investigate</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="model">model</span><span class="ci-who-t">the Warden, read-only</span></p><p class="ci-st">412 sessions, each under budget, 38 searches apiece, no pointer or key input, two TLS families. Same networks appeared in <a href="#case-0198" data-case-link="CASE-0198">CASE-0198</a>. Signed-in sessions unaffected.</p><p class="ci-ev">4 named queries · 1,930 rows · window 09:35 to 10:05</p></div></li>
+<li class="ci-stage" data-stage="draft" data-status="done" data-actors="model code"><p class="ci-sh"><time datetime="2026-11-16T10:07:00Z">10:07</time><b>Draft</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="model">model</span><span class="ci-actor" data-actor="code">code</span><span class="ci-who-t">the Warden drafts, code compiles and simulates</span></p><p class="ci-st">Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in.</p><p class="ci-ev">diff +6 −0 against policy v12 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt</p></div></li>
+<li class="ci-stage" data-stage="apply" data-status="done" data-actors="person"><p class="ci-sh"><time datetime="2026-11-16T10:12:00Z">10:12</time><b>Apply</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="person">you</span></p><p class="ci-st">Approved by MK in Slack. Published as policy v13 with a 60-minute expiry.</p><p class="ci-ev">approver mk@ · workflow w_8831</p></div></li>
+<li class="ci-stage" data-stage="verify" data-status="done" data-actors="code"><p class="ci-sh"><time datetime="2026-11-16T10:27:00Z">10:27</time><b>Verify</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="code">code</span></p><p class="ci-st">Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference.</p><p class="ci-ev">success met · harm test clear</p></div></li>
+<li class="ci-stage" data-stage="roll_back" data-status="done" data-actors="code"><p class="ci-sh"><time datetime="2026-11-16T11:12:00Z">11:12</time><b>Roll back</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="code">code</span><span class="ci-who-t">code, automatic</span></p><p class="ci-st">Expiry reached; v13's change reverted as v14. Spend stayed at baseline for three more windows. Case closed; networks saved as indicators.</p></div></li></ol>
+</section>
+<section class="ci-sec" aria-labelledby="case-0214-chg">
+<div class="ci-sec-h"><h4 id="case-0214-chg">Change <span class="mono">chg_0214_1</span></h4><span class="pill">reverted</span></div>
+<p class="ci-sum">Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes.</p>
+<p class="ci-why">Each session stays under the search budget, so the over-budget rule never fires. Half the budget for this cohort puts 38 searches past it and leaves an ordinary visit alone.</p>
+<div class="ci-two">
+<dl class="kv ci-params"><div><dt>change</dt><dd class="mono">lower_cohort_budget</dd></div><div><dt>cohort</dt><dd class="mono">new-sessions/hosting</dd></div><div><dt>path_class</dt><dd class="mono">search</dd></div><div><dt>budget_factor</dt><dd class="mono">0.5</dd></div><div><dt>expires</dt><dd class="mono">60m</dd></div><div><dt>drafted</dt><dd class="mono">16 Nov 10:07 UTC by warden</dd></div><div><dt>base</dt><dd class="mono">policy v12</dd></div></dl>
+<div><p class="q-label">Diff +6 −0 against policy v12</p>
+<pre tabindex="0" role="region" aria-label="Code: diff of chg_0214_1"><code>+ overrides:&#10;+   - change: chg_0214_1&#10;+     cohort: new-sessions/hosting&#10;+     path_class: search&#10;+     budget_factor: 0.5&#10;+     expires: 60m</code></pre></div>
+</div>
+<p class="q-label">Simulation</p>
+<p class="ci-sim">412 of 21,700 sessions affected (1.9%) · 0 signed-in · replayed on 15 Nov 10:05 to 16 Nov 10:05 UTC</p>
+<p class="q-label">Tests</p>
+<ul class="ci-tests"><li data-test="success" data-result="met"><span class="ci-tk">success</span><span class="pill a-ok">met</span><span class="ci-tb"><span class="mono">cohort.spend_vs_baseline &lt; 2</span><span class="ci-reads">cohort spend back under x2 · set by the change</span><span class="ci-seen mono">observed ×1.2 · threshold ×2</span></span></li><li data-test="harm" data-result="clear"><span class="ci-tk">harm</span><span class="pill a-ok">clear</span><span class="ci-tb"><span class="mono">human_check.pass_rate &lt; baseline - 2pt</span><span class="ci-reads">human-check pass rate −2 pt · set by the change</span><span class="ci-seen mono">observed 94% · threshold 92% · baseline 94%</span></span></li></ul>
+<p class="ci-fine">Harm tests are checked on every five-minute window and trip on the first. The success test waits 3 windows.</p>
+<p class="q-label">Envelope check</p>
+<p class="ci-sim" data-envelope="needs_person">level approve · inside the envelope: rule allow[0] · needs a person · autonomy.level is approve: a named person approves every change</p>
+</section>
+<section class="ci-sec" aria-labelledby="case-0214-ap">
+<div class="ci-sec-h"><h4 id="case-0214-ap">Approval and workflow</h4></div>
+<dl class="kv"><div><dt>Approver</dt><dd class="mono" data-approval="approver">mk · a person · via slack · 16 Nov 10:12 UTC</dd></div><div><dt>Keep</dt><dd class="mono" data-approval="keep">temporary</dd></div><div><dt>Workflow run</dt><dd class="mono" data-approval="workflow_run">w_8831</dd></div><div><dt>Applied</dt><dd class="mono" data-approval="applied">policy v13 · 16 Nov 10:12 UTC · expires 11:12 UTC</dd></div><div><dt>Reverted</dt><dd class="mono" data-approval="reverted">policy v14 · 16 Nov 11:12 UTC · expiry</dd></div></dl>
+</section>
+<section class="ci-sec" aria-labelledby="case-0214-ver">
+<div class="ci-sec-h"><h4 id="case-0214-ver">Policy versions <span class="mono" data-chain>v12 → v13 → v14</span></h4></div>
+<ol class="versions"><li data-version="12"><p class="v-n mono">v12</p><div><p class="v-c">The version this case starts from.</p><p class="v-m">10 Nov 09:00 UTC · ops@example.com · approved by ops via console</p></div></li><li data-version="13"><p class="v-n mono">v13</p><div><p class="v-c">Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes.</p><p class="v-m">16 Nov 10:12 UTC · core-workflow · approved by mk via slack · expires 11:12 UTC · w_8831</p></div></li><li class="cur" data-version="14"><p class="v-n mono">v14</p><div><p class="v-c">Revert chg_0214_1 (expiry).</p><p class="v-m">16 Nov 11:12 UTC · core-workflow · reverts v13 (expiry) · w_8831</p></div></li></ol>
+</section>
+<section class="ci-sec" aria-labelledby="case-0214-vd">
+<div class="ci-sec-h"><h4 id="case-0214-vd">Verdict</h4><span class="pill a-ok">worked</span></div>
+<p class="ci-sum">Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference.</p>
+<p class="ci-sim">3 windows · 16 Nov 10:27 UTC · action none</p>
+</section>
+<section class="ci-sec" aria-labelledby="case-0214-ind">
+<div class="ci-sec-h"><h4 id="case-0214-ind">Indicators</h4></div>
+<ul class="ci-inds"><li data-indicator="asn:AS64501"><span class="ci-ik">asn</span><span class="mono">AS64501</span><span class="ci-also">also in <a href="#case-0198" data-case-link="CASE-0198">CASE-0198</a></span></li><li data-indicator="asn:AS64502"><span class="ci-ik">asn</span><span class="mono">AS64502</span><span class="ci-also">also in <a href="#case-0198" data-case-link="CASE-0198">CASE-0198</a></span></li><li data-indicator="ja4_family:t13d1516h2"><span class="ci-ik">ja4_family</span><span class="mono">t13d1516h2</span></li><li data-indicator="ja4_family:t13d1715h2"><span class="ci-ik">ja4_family</span><span class="mono">t13d1715h2</span></li></ul>
+<p class="ci-fine">Saved 16 Nov 10:05 UTC. The next case that meets one of them finds this case.</p>
+</section>
+<details class="fields"><summary>Case fields</summary><dl><div><dt class="mono">id</dt><dd class="mono">CASE-0214</dd></div><div><dt class="mono">type</dt><dd class="mono">attack</dd></div><div><dt class="mono">classification</dt><dd class="mono">attack</dd></div><div><dt class="mono">state</dt><dd class="mono">closed</dd></div><div><dt class="mono">verdict</dt><dd class="mono">worked</dd></div><div><dt class="mono">opened_by</dt><dd class="mono">five_minute_loop</dd></div><div><dt class="mono">cohort</dt><dd class="mono">new-sessions/hosting</dd></div><div><dt class="mono">path_class</dt><dd class="mono">search</dd></div><div><dt class="mono">opened_at</dt><dd class="mono">2026-11-16T10:05:00Z</dd></div><div><dt class="mono">closed_at</dt><dd class="mono">2026-11-16T11:27:00Z</dd></div><div><dt class="mono">minutes_to_verified</dt><dd class="mono">22</dd></div></dl></details>
+<p class="card-foot">Sample data, replayed from <a href="/assets/cases/case-0214.json">its recording</a> by the reference loop. The model's answers are read from the recording; code does the rest. <a href="/docs/cases/">How a case is filed</a></p>
+<p class="ci-back"><a href="#cases">Back to the inbox</a></p>
+</article>
+<article class="dcard ci-file" id="case-0212" data-case-file="CASE-0212" data-mock aria-labelledby="case-0212-h">
+<header class="ci-head"><h3 id="case-0212-h" tabindex="-1"><span class="mono">CASE-0212</span><span class="ci-head-t">rule geo-legacy has not fired in 30 days</span></h3><p class="ci-pills"><span class="pill">open</span><span class="sample">Sample data</span></p><p class="detail-sub">drift · 15 Nov 07:00 UTC</p></header>
+<p class="ci-entry" data-entry>Drift case, opened 15 Nov 07:00 UTC, still open. It is at Draft (weekly pass): a change is drafted and there is no verdict.</p>
+<details class="fields"><summary>Case fields</summary><dl><div><dt class="mono">id</dt><dd class="mono">CASE-0212</dd></div><div><dt class="mono">type</dt><dd class="mono">drift</dd></div><div><dt class="mono">title</dt><dd class="mono">rule geo-legacy has not fired in 30 days</dd></div><div><dt class="mono">state</dt><dd class="mono">open</dd></div><div><dt class="mono">stage</dt><dd class="mono">draft</dd></div><div><dt class="mono">classification</dt><dd class="mono">null</dd></div><div><dt class="mono">verdict</dt><dd class="mono">null</dd></div><div><dt class="mono">opened_at</dt><dd class="mono">2026-11-15T07:00:00Z</dd></div><div><dt class="mono">closed_at</dt><dd class="mono">null</dd></div></dl></details>
+<p class="card-foot">This is the entry <code>listCases</code> returns for CASE-0212; the preview holds no stage-by-stage recording of it. Recorded: <a href="#case-0217" data-case-link="CASE-0217">CASE-0217</a>, <a href="#case-0214" data-case-link="CASE-0214">CASE-0214</a> and <a href="#case-0031" data-case-link="CASE-0031">CASE-0031</a>.</p>
+<p class="ci-back"><a href="#cases">Back to the inbox</a></p>
+</article>
+<article class="dcard ci-file" id="case-0198" data-case-file="CASE-0198" data-mock aria-labelledby="case-0198-h">
+<header class="ci-head"><h3 id="case-0198-h" tabindex="-1"><span class="mono">CASE-0198</span><span class="ci-head-t">slow scrape on /api/search · hosting networks</span></h3><p class="ci-pills"><span class="pill">closed</span><span class="pill a-ok">worked</span><span class="sample">Sample data</span></p><p class="detail-sub">attack · 12 Nov 14:05 to 15:30 UTC</p></header>
+<p class="ci-entry" data-entry>Attack case, opened 12 Nov 14:05 UTC, closed 15:30 UTC. It reached Roll back and the verdict is worked.</p><p class="ci-entry"><a href="#case-0214" data-case-link="CASE-0214">CASE-0214</a> met the same networks: <span class="mono">AS64501</span>, <span class="mono">AS64502</span>.</p>
+<details class="fields"><summary>Case fields</summary><dl><div><dt class="mono">id</dt><dd class="mono">CASE-0198</dd></div><div><dt class="mono">type</dt><dd class="mono">attack</dd></div><div><dt class="mono">title</dt><dd class="mono">slow scrape on /api/search · hosting networks</dd></div><div><dt class="mono">state</dt><dd class="mono">closed</dd></div><div><dt class="mono">stage</dt><dd class="mono">roll_back</dd></div><div><dt class="mono">classification</dt><dd class="mono">attack</dd></div><div><dt class="mono">verdict</dt><dd class="mono">worked</dd></div><div><dt class="mono">opened_at</dt><dd class="mono">2026-11-12T14:05:00Z</dd></div><div><dt class="mono">closed_at</dt><dd class="mono">2026-11-12T15:30:00Z</dd></div></dl></details>
+<p class="card-foot">This is the entry <code>listCases</code> returns for CASE-0198; the preview holds no stage-by-stage recording of it. Recorded: <a href="#case-0217" data-case-link="CASE-0217">CASE-0217</a>, <a href="#case-0214" data-case-link="CASE-0214">CASE-0214</a> and <a href="#case-0031" data-case-link="CASE-0031">CASE-0031</a>.</p>
+<p class="ci-back"><a href="#cases">Back to the inbox</a></p>
+</article>
+<article class="dcard ci-file" id="case-0031" data-case-file="CASE-0031" data-recorded data-mock aria-labelledby="case-0031-h">
+<header class="ci-head"><h3 id="case-0031-h" tabindex="-1"><span class="mono">CASE-0031</span><span class="ci-head-t">search burst on /api/search · mobile networks</span></h3><p class="ci-pills"><span class="pill">closed</span><span class="pill a-block">harmful</span><span class="pill">reverted in 10 min</span><span class="sample">Sample data</span></p><p class="detail-sub">attack · opened by the five-minute loop · cohort new-sessions/mobile · path class search · 21 Nov 14:20 to 14:32 UTC · scenario induced-friction · site_scenarios</p></header>
+<section class="ci-sec ci-tl" aria-labelledby="case-0031-tl">
+<div class="ci-sec-h"><h4 id="case-0031-tl">Timeline</h4></div>
+<ol class="ci-stages"><li class="ci-stage" data-stage="detect" data-status="done" data-actors="code model"><p class="ci-sh"><time datetime="2026-11-21T14:20:00Z">14:20</time><b>Detect</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="code">code</span><span class="ci-actor" data-actor="model">model</span><span class="ci-who-t">code + the decision model</span></p><p class="ci-st">Search spend from new sessions on mobile networks is four times its baseline for a second window. The decision model answers: automated, content scraping.</p><p class="ci-ev">state_5m 14:15, 14:20 · answer a_01JDMX · bands cost_vs_baseline x3_to_x6</p></div></li>
+<li class="ci-stage" data-stage="investigate" data-status="done" data-actors="model"><p class="ci-sh"><time datetime="2026-11-21T14:21:00Z">14:21</time><b>Investigate</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="model">model</span><span class="ci-who-t">the Warden, read-only</span></p><p class="ci-st">690 sessions, each under budget, 34 searches apiece, pointer or key input in the 20_to_40pct band, five TLS families. No earlier case shares these networks. Signed-in sessions unaffected.</p><p class="ci-ev">4 named queries · 1,745 rows · window 13:50 to 14:20</p></div></li>
+<li class="ci-stage" data-stage="draft" data-status="done" data-actors="model code"><p class="ci-sh"><time datetime="2026-11-21T14:22:00Z">14:22</time><b>Draft</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="model">model</span><span class="ci-actor" data-actor="code">code</span><span class="ci-who-t">the Warden drafts, code compiles and simulates</span></p><p class="ci-st">Lower the search budget for sessions under 10 minutes old on mobile networks; expire in 60 minutes. Simulated on the last 24 hours: 4.1% of sessions affected, 0 signed-in.</p><p class="ci-ev">diff +6 −0 against policy v4 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt</p></div></li>
+<li class="ci-stage" data-stage="apply" data-status="done" data-actors="envelope"><p class="ci-sh"><time datetime="2026-11-21T14:22:00Z">14:22</time><b>Apply</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="envelope">envelope</span><span class="ci-who-t">your envelope</span></p><p class="ci-st">Inside the envelope: rule allow[0] allows it. Published as policy v5 with a 60-minute expiry.</p><p class="ci-ev">approver envelope rule allow[0] · workflow w_0457</p></div></li>
+<li class="ci-stage" data-stage="verify" data-status="done" data-actors="code"><p class="ci-sh"><time datetime="2026-11-21T14:32:00Z">14:32</time><b>Verify</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="code">code</span></p><p class="ci-st">Two windows later: cohort spend at 2.2 times baseline. Human-check pass rate down 5 pt. Three new complaints by reference.</p><p class="ci-ev">harm test tripped: human_check.pass_rate &lt; baseline - 2pt · signed_in.challenged_share &gt; 0.5%</p></div></li>
+<li class="ci-stage" data-stage="roll_back" data-status="done" data-actors="code"><p class="ci-sh"><time datetime="2026-11-21T14:32:00Z">14:32</time><b>Roll back</b></p><div class="ci-sb"><p class="ci-who"><span class="ci-actor" data-actor="code">code</span><span class="ci-who-t">code, automatic</span></p><p class="ci-st">Harm test failed; v5's change reverted as v6, 10 minutes after it went live. The harm tests are clear again one window later. Unattended changes for new sessions on mobile networks are paused until a person looks. Case closed as harmful.</p></div></li></ol>
+</section>
+<section class="ci-sec" aria-labelledby="case-0031-chg">
+<div class="ci-sec-h"><h4 id="case-0031-chg">Change <span class="mono">chg_0031_1</span></h4><span class="pill">reverted</span></div>
+<p class="ci-sum">Lower the search budget for sessions under 10 minutes old on mobile networks; expire in 60 minutes.</p>
+<p class="ci-why">Each session stays under the search budget. Half the budget for this cohort puts 34 searches past it.</p>
+<div class="ci-two">
+<dl class="kv ci-params"><div><dt>change</dt><dd class="mono">lower_cohort_budget</dd></div><div><dt>cohort</dt><dd class="mono">new-sessions/mobile</dd></div><div><dt>path_class</dt><dd class="mono">search</dd></div><div><dt>budget_factor</dt><dd class="mono">0.5</dd></div><div><dt>expires</dt><dd class="mono">60m</dd></div><div><dt>drafted</dt><dd class="mono">21 Nov 14:22 UTC by warden</dd></div><div><dt>base</dt><dd class="mono">policy v4</dd></div></dl>
+<div><p class="q-label">Diff +6 −0 against policy v4</p>
+<pre tabindex="0" role="region" aria-label="Code: diff of chg_0031_1"><code>+ overrides:&#10;+   - change: chg_0031_1&#10;+     cohort: new-sessions/mobile&#10;+     path_class: search&#10;+     budget_factor: 0.5&#10;+     expires: 60m</code></pre></div>
+</div>
+<p class="q-label">Simulation</p>
+<p class="ci-sim">736 of 18,000 sessions affected (4.1%) · 0 signed-in · replayed on 20 Nov 14:20 to 21 Nov 14:20 UTC</p>
+<p class="q-label">Tests</p>
+<ul class="ci-tests"><li data-test="success" data-result="not_evaluated"><span class="ci-tk">success</span><span class="pill">not evaluated</span><span class="ci-tb"><span class="mono">cohort.spend_vs_baseline &lt; 2</span><span class="ci-reads">cohort spend back under x2 · set by the change</span><span class="ci-seen mono">observed ×2.2 · threshold ×2</span></span></li><li data-test="harm" data-result="tripped"><span class="ci-tk">harm</span><span class="pill a-block">tripped</span><span class="ci-tb"><span class="mono">human_check.pass_rate &lt; baseline - 2pt</span><span class="ci-reads">human-check pass rate −2 pt · set by the change</span><span class="ci-seen mono">observed 90% · threshold 93% · baseline 95%</span></span></li><li data-test="harm" data-result="tripped"><span class="ci-tk">harm</span><span class="pill a-block">tripped</span><span class="ci-tb"><span class="mono">signed_in.challenged_share &gt; 0.5%</span><span class="ci-reads">signed-in sessions challenged &gt; 0.5% · set by the envelope</span><span class="ci-seen mono">observed 0.80% · threshold 0.50%</span></span></li></ul>
+<p class="ci-fine">Harm tests are checked on every five-minute window and trip on the first. The success test waits 3 windows.</p>
+<p class="q-label">Envelope check</p>
+<p class="ci-sim" data-envelope="fits">level envelope · inside the envelope: rule allow[0] · applied unattended</p>
+</section>
+<section class="ci-sec" aria-labelledby="case-0031-ap">
+<div class="ci-sec-h"><h4 id="case-0031-ap">Approval and workflow</h4></div>
+<dl class="kv"><div><dt>Approver</dt><dd class="mono" data-approval="approver">envelope rule allow[0] · lower_cohort_budget · 21 Nov 14:22 UTC</dd></div><div><dt>Keep</dt><dd class="mono" data-approval="keep">temporary</dd></div><div><dt>Workflow run</dt><dd class="mono" data-approval="workflow_run">w_0457</dd></div><div><dt>Applied</dt><dd class="mono" data-approval="applied">policy v5 · 21 Nov 14:22 UTC · expires 15:22 UTC</dd></div><div><dt>Reverted</dt><dd class="mono" data-approval="reverted">policy v6 · 21 Nov 14:32 UTC · harm test</dd></div></dl>
+</section>
+<section class="ci-sec" aria-labelledby="case-0031-ver">
+<div class="ci-sec-h"><h4 id="case-0031-ver">Policy versions <span class="mono" data-chain>v4 → v5 → v6</span></h4></div>
+<ol class="versions"><li data-version="4"><p class="v-n mono">v4</p><div><p class="v-c">The version this case starts from.</p><p class="v-m">20 Nov 10:00 UTC · core-workflow · approved by mk via pull request</p></div></li><li data-version="5"><p class="v-n mono">v5</p><div><p class="v-c">Lower the search budget for sessions under 10 minutes old on mobile networks; expire in 60 minutes.</p><p class="v-m">21 Nov 14:22 UTC · core-workflow · approved by envelope rule allow[0] · expires 15:22 UTC · w_0457</p></div></li><li class="cur" data-version="6"><p class="v-n mono">v6</p><div><p class="v-c">Revert chg_0031_1 (harm test).</p><p class="v-m">21 Nov 14:32 UTC · core-workflow · reverts v5 (harm test) · w_0457</p></div></li></ol>
+</section>
+<section class="ci-sec" aria-labelledby="case-0031-vd">
+<div class="ci-sec-h"><h4 id="case-0031-vd">Verdict</h4><span class="pill a-block">harmful</span></div>
+<p class="ci-sum">Two windows later: cohort spend at 2.2 times baseline. Human-check pass rate down 5 pt. Three new complaints by reference.</p>
+<p class="ci-sim">2 windows · 21 Nov 14:32 UTC · action reverted</p><p class="ci-fine">Unattended changes are paused for <span class="mono">new-sessions/mobile</span> until a person looks.</p>
+</section>
+<details class="fields"><summary>Case fields</summary><dl><div><dt class="mono">id</dt><dd class="mono">CASE-0031</dd></div><div><dt class="mono">type</dt><dd class="mono">attack</dd></div><div><dt class="mono">classification</dt><dd class="mono">attack</dd></div><div><dt class="mono">state</dt><dd class="mono">closed</dd></div><div><dt class="mono">verdict</dt><dd class="mono">harmful</dd></div><div><dt class="mono">opened_by</dt><dd class="mono">five_minute_loop</dd></div><div><dt class="mono">cohort</dt><dd class="mono">new-sessions/mobile</dd></div><div><dt class="mono">path_class</dt><dd class="mono">search</dd></div><div><dt class="mono">opened_at</dt><dd class="mono">2026-11-21T14:20:00Z</dd></div><div><dt class="mono">closed_at</dt><dd class="mono">2026-11-21T14:32:00Z</dd></div><div><dt class="mono">minutes_to_verified</dt><dd class="mono">12</dd></div></dl></details>
+<p class="card-foot">Sample data, replayed from <a href="/assets/cases/case-0031.json">its recording</a> by the reference loop. The model's answers are read from the recording; code does the rest. <a href="/docs/cases/">How a case is filed</a></p>
+<p class="ci-back"><a href="#cases">Back to the inbox</a></p>
+</article>
+</div>
+</div>
+</div>
+<p class="dcard ci-none" data-case-none hidden>No cases for <span class="mono" data-none-site></span> in this preview. The sample cases belong to the first sample site.</p>
+<!-- /dash:cases -->
+          </div>
+        </section>
+
+        <section id="overview" class="view" aria-labelledby="overview-h">
           <div class="view-h"><h2 id="overview-h">Overview</h2><p>Sessions, challenges and spend for the last 24 hours, and the risk signals the browser SDK reported.</p></div>
           <div data-body>
 <!-- dash:overview -->
@@ -76,7 +277,7 @@
         </section>
 
         <section id="decisions" class="view" aria-labelledby="decisions-h">
-          <div class="view-h"><h2 id="decisions-h">Decisions</h2><p>Every non-allow decision carries a reference a visitor can quote. Select one to read the agent's explanation, with the query and the rows it cites.</p></div>
+          <div class="view-h"><h2 id="decisions-h">Decisions</h2><p>Every non-allow decision carries a reference a visitor can quote. Select one to read the Warden's explanation, with the query and the rows it cites.</p></div>
           <div data-body>
 <!-- dash:decisions -->
 <div class="dec-layout">
@@ -93,7 +294,7 @@
 <div class="detail-h"><h3 id="detail-h"><span class="mono">BR-L4F4P6</span></h3><span class="pill a-challenge">challenge</span></div>
 <p class="detail-sub">/api/search/suggest · 09:52:31 UTC · policy v12</p>
 <div class="agent-box">
-<p class="who-agent"><span class="dot" aria-hidden="true"></span>Security agent · read-only</p>
+<p class="who-agent"><span class="dot" aria-hidden="true"></span>The Warden · read-only</p>
 <p>The session had 0 credits and the request to /api/search/suggest (search) costs 5, so over-budget matched and asked for the next tier: a human check (tier 2). Its scorecard showed signals.no_input_after_30_requests (+2), signals.pow_ms_implausible (+1), net.mint_pressure (+2). The outcome was failed.</p>
 <p class="q-label">Query</p>
 <pre tabindex="0" role="region" aria-label="Code: query for BR-L4F4P6"><code>explain_decision(ref: "BR-L4F4P6")</code></pre>
@@ -162,28 +363,28 @@ rules:
         </section>
 
         <section id="agent" class="view" aria-labelledby="agent-h">
-          <div class="view-h"><h2 id="agent-h">Security agent</h2><p>A read-only security specialist that answers questions about your traffic from your own decision log, and shows its work.</p></div>
+          <div class="view-h"><h2 id="agent-h">Ask the Warden</h2><p>The Warden answers questions about your traffic from your own decision log, read-only, and shows the query and the rows behind each answer.</p></div>
           <div data-body>
 <!-- dash:agent -->
 <div class="agent-layout">
 <div class="dcard thread-card">
 <ol class="thread" data-thread>
 <li class="msg q"><p class="who">You</p><p>Why was BR-L4F4P6 challenged?</p></li>
-<li class="msg a"><p class="who"><span class="dot" aria-hidden="true"></span>Security agent · read-only</p><p>The session had 0 credits and the request to /api/search/suggest (search) costs 5, so over-budget matched and asked for the next tier: a human check (tier 2). Its scorecard showed signals.no_input_after_30_requests (+2), signals.pow_ms_implausible (+1), net.mint_pressure (+2). The outcome was failed.</p>
-<pre tabindex="0" role="region" aria-label="Code: agent query 1"><code>explain_decision(ref: &quot;BR-L4F4P6&quot;)</code></pre>
-<div class="tablewrap" tabindex="0" role="region" aria-label="Table: rows for agent answer 1"><table><thead><tr><th scope="col">minute</th><th scope="col">requests</th><th scope="col">spend</th><th scope="col">rule</th></tr></thead><tbody><tr><td class="mono">09:48</td><td class="mono">42</td><td class="mono">210</td><td class="mono">default</td></tr><tr><td class="mono">09:49</td><td class="mono">10</td><td class="mono">50</td><td class="mono">default</td></tr><tr><td class="mono">09:50</td><td class="mono">16</td><td class="mono">80</td><td class="mono">default</td></tr><tr><td class="mono">09:51</td><td class="mono">55</td><td class="mono">275</td><td class="mono">default</td></tr><tr><td class="mono">09:52</td><td class="mono">18</td><td class="mono">90</td><td class="mono">over-budget</td></tr></tbody></table></div>
+<li class="msg a"><p class="who"><span class="dot" aria-hidden="true"></span>The Warden · read-only</p><p>The session had 0 credits and the request to /api/search/suggest (search) costs 5, so over-budget matched and asked for the next tier: a human check (tier 2). Its scorecard showed signals.no_input_after_30_requests (+2), signals.pow_ms_implausible (+1), net.mint_pressure (+2). The outcome was failed.</p>
+<pre tabindex="0" role="region" aria-label="Code: query 1 of the Warden"><code>explain_decision(ref: &quot;BR-L4F4P6&quot;)</code></pre>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Table: rows for answer 1 of the Warden"><table><thead><tr><th scope="col">minute</th><th scope="col">requests</th><th scope="col">spend</th><th scope="col">rule</th></tr></thead><tbody><tr><td class="mono">09:48</td><td class="mono">42</td><td class="mono">210</td><td class="mono">default</td></tr><tr><td class="mono">09:49</td><td class="mono">10</td><td class="mono">50</td><td class="mono">default</td></tr><tr><td class="mono">09:50</td><td class="mono">16</td><td class="mono">80</td><td class="mono">default</td></tr><tr><td class="mono">09:51</td><td class="mono">55</td><td class="mono">275</td><td class="mono">default</td></tr><tr><td class="mono">09:52</td><td class="mono">18</td><td class="mono">90</td><td class="mono">over-budget</td></tr></tbody></table></div>
 <p class="meta mono">5 rows · 09:48 to 09:52 UTC · policy v12 · a_01JDBP1XAYBD2C</p>
 </li>
 <li class="msg q"><p class="who">You</p><p>What were the pass rates in the last 24 hours?</p></li>
-<li class="msg a"><p class="who"><span class="dot" aria-hidden="true"></span>Security agent · read-only</p><p>Proof-of-work passed 98.0% of 10,582 issued. Human checks passed 23.4% of 1,160: most failures came from the hosting cohort on search, where sessions showed no input before the check.</p>
-<pre tabindex="0" role="region" aria-label="Code: agent query 2"><code>metric(name: &quot;pass_rates&quot;, window: &quot;24h&quot;)</code></pre>
-<div class="tablewrap" tabindex="0" role="region" aria-label="Table: rows for agent answer 2"><table><thead><tr><th scope="col">tier</th><th scope="col">issued</th><th scope="col">passed</th><th scope="col">rate</th></tr></thead><tbody><tr><td class="mono">1 · pow</td><td class="mono">10,582</td><td class="mono">10,366</td><td class="mono">98.0%</td></tr><tr><td class="mono">2 · human</td><td class="mono">1,160</td><td class="mono">272</td><td class="mono">23.4%</td></tr></tbody></table></div>
+<li class="msg a"><p class="who"><span class="dot" aria-hidden="true"></span>The Warden · read-only</p><p>Proof-of-work passed 98.0% of 10,582 issued. Human checks passed 23.4% of 1,160: most failures came from the hosting cohort on search, where sessions showed no input before the check.</p>
+<pre tabindex="0" role="region" aria-label="Code: query 2 of the Warden"><code>metric(name: &quot;pass_rates&quot;, window: &quot;24h&quot;)</code></pre>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Table: rows for answer 2 of the Warden"><table><thead><tr><th scope="col">tier</th><th scope="col">issued</th><th scope="col">passed</th><th scope="col">rate</th></tr></thead><tbody><tr><td class="mono">1 · pow</td><td class="mono">10,582</td><td class="mono">10,366</td><td class="mono">98.0%</td></tr><tr><td class="mono">2 · human</td><td class="mono">1,160</td><td class="mono">272</td><td class="mono">23.4%</td></tr></tbody></table></div>
 <p class="meta mono">2 rows · 17 Nov 10:00 to 18 Nov 10:00 UTC · policy v12 · a_01JDZ3KYDE1WSC</p>
 </li>
 <li class="msg q"><p class="who">You</p><p>Did the model flag anything?</p></li>
-<li class="msg a"><p class="who"><span class="dot" aria-hidden="true"></span>Security agent · read-only</p><p>Yes, one cohort: hosting sessions under 10 minutes old on search, 4.2 times their baseline. The model answered intent content_scraping, attack 0.95, action human_check. It runs in shadow mode: that answer was logged, not acted on. Rule ai-escalation would act on it and is staged with mode: log.</p>
-<pre tabindex="0" role="region" aria-label="Code: agent query 3"><code>metric(name: &quot;shadow_answers&quot;, window: &quot;24h&quot;)</code></pre>
-<div class="tablewrap" tabindex="0" role="region" aria-label="Table: rows for agent answer 3"><table><thead><tr><th scope="col">cohort</th><th scope="col">intent</th><th scope="col">attack</th><th scope="col">status</th></tr></thead><tbody><tr><td class="mono">hosting · search</td><td class="mono">content_scraping</td><td class="mono">0.95</td><td class="mono">logged, not acted on</td></tr><tr><td class="mono">hosting · login</td><td class="mono">resource_exhaustion</td><td class="mono">0.62</td><td class="mono">logged, not acted on</td></tr><tr><td class="mono">consumer_broadband · checkout</td><td class="mono">normal</td><td class="mono">0.06</td><td class="mono">logged, not acted on</td></tr></tbody></table></div>
+<li class="msg a"><p class="who"><span class="dot" aria-hidden="true"></span>The Warden · read-only</p><p>Yes, one cohort: hosting sessions under 10 minutes old on search, 4.2 times their baseline. The model answered intent content_scraping, attack 0.95, action human_check. It runs in shadow mode: that answer was logged, not acted on. Rule ai-escalation would act on it and is staged with mode: log.</p>
+<pre tabindex="0" role="region" aria-label="Code: query 3 of the Warden"><code>metric(name: &quot;shadow_answers&quot;, window: &quot;24h&quot;)</code></pre>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Table: rows for answer 3 of the Warden"><table><thead><tr><th scope="col">cohort</th><th scope="col">intent</th><th scope="col">attack</th><th scope="col">status</th></tr></thead><tbody><tr><td class="mono">hosting · search</td><td class="mono">content_scraping</td><td class="mono">0.95</td><td class="mono">logged, not acted on</td></tr><tr><td class="mono">hosting · login</td><td class="mono">resource_exhaustion</td><td class="mono">0.62</td><td class="mono">logged, not acted on</td></tr><tr><td class="mono">consumer_broadband · checkout</td><td class="mono">normal</td><td class="mono">0.06</td><td class="mono">logged, not acted on</td></tr></tbody></table></div>
 <p class="meta mono">3 rows · 17 Nov 10:00 to 18 Nov 10:00 UTC · policy v12 · a_01JDPKA5SRHZ30</p>
 </li></ol>
 <div class="ask" data-js-only hidden>
@@ -192,14 +393,14 @@ rules:
 </div>
 </div>
 <aside class="dcard agent-side" aria-labelledby="ag-h">
-<h3 id="ag-h" class="card-h">What the agent can do</h3>
+<h3 id="ag-h" class="card-h">Tools behind these answers</h3>
 <ul class="tools">
 <li><code>explain_decision</code><span>Rule, inputs, budget and model answer behind a reference, session or login ID</span></li>
 <li><code>session_timeline</code><span>Minute-by-minute spend, tiers and challenges for one session</span></li>
 <li><code>replay</code><span>Runs a policy version against a session's rollups</span></li>
 <li><code>metric</code><span>Named queries: top spenders, pass rates, spend by path class</span></li>
 </ul>
-<p class="card-foot">A key scoped to your decision log, with the query and rows attached to every answer. It runs named queries and capped read-only SQL, suggests policy changes for a person to approve, and sends a daily digest by email, in Slack and here.</p>
+<p class="card-foot">Four of the Warden's nine tools, on a key scoped to your decision log, with the query and rows attached to every answer. None of the nine publishes: the Warden drafts a policy change onto a case, and a person or the envelope you wrote decides. <a href="#cases">Open the case inbox</a></p>
 </aside>
 </div>
 <!-- /dash:agent -->
@@ -245,7 +446,7 @@ rules:
 <dl class="kv">
 <div><dt>Core</dt><dd>Cloudflare Workers · sample</dd></div>
 <div><dt>Decision log</dt><dd><span class="mono">s3://shop-br-log/br/v1/</span> · your bucket</dd></div>
-<div><dt>Agent</dt><dd>Slack app in your workspace and this console · read-only</dd></div>
+<div><dt>The Warden</dt><dd>Slack app in your workspace and this console · read-only key</dd></div>
 <div><dt>Decision model</dt><dd>Gemini Decision 1 · live on 2 rules, the rest in log mode</dd></div>
 <div><dt>Site</dt><dd class="mono">site_shop · shop.example.com</dd></div>
 </dl>
