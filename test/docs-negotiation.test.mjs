@@ -114,12 +114,29 @@ test("an address that moved keeps its 301 when the client asks for Markdown", as
   const { res } = await call("/docs/autoinstall/", { accept: "text/markdown" });
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("Content-Location"), "/docs/autoinstall.md");
+  // /docs/agents/ moved to /docs/coding-agents/ (2026-12-03), page and Markdown: the same rule.
+  assert.equal(redirects.get("/docs/agents/"), "/docs/coding-agents/");
+  assert.equal(redirects.get("/docs/agents"), "/docs/coding-agents/");
+  assert.equal(redirects.get("/docs/agents.md"), "/docs/coding-agents.md");
+  for (const path of ["/docs/agents/", "/docs/agents"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const old = await call(path, { accept: "text/markdown", method });
+      assert.ok(old.passed, `${method} ${path}: passed through to the site's redirect`);
+      assert.equal(old.res.status, 301, `${method} ${path}`);
+      assert.equal(old.res.headers.get("Location"), "/docs/coding-agents/");
+      assert.equal(old.res.headers.get("Content-Location"), null);
+    }
+  }
+  const now = await call("/docs/coding-agents/", { accept: "text/markdown" });
+  assert.equal(now.res.status, 200);
+  assert.equal(now.res.headers.get("Content-Location"), "/docs/coding-agents.md");
+  assert.equal(await now.res.text(), readFileSync(join(dist, "docs", "coding-agents.md"), "utf8"));
 });
 
 test("the function sits only on /docs/, and the page that documents it says what it does", () => {
   assert.ok(existsSync(join(root, "functions", "docs", "_middleware.js")));
   assert.ok(!existsSync(join(root, "functions", "_middleware.js")), "no function runs on the rest of the site");
-  const page = readFileSync(join(dist, "docs", "agents.md"), "utf8");
+  const page = readFileSync(join(dist, "docs", "coding-agents.md"), "utf8");
   assert.match(page, /curl -H "Accept: text\/markdown" https:\/\/botrampart\.agenthatch\.ai\/docs\/getting-started\//);
   assert.match(page, /Content-Location: \/docs\/getting-started\.md/);
 });

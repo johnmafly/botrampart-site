@@ -1,8 +1,8 @@
 ---
 title: Integrations
 nav: Integrations
-group: Integrate
-order: 9
+group: Developer guide
+order: 32
 description: How BotRampart fits your stack: backend SDKs, edge adapters, mobile apps, where Core runs, object storage, Redis, model providers, logs and Slack.
 lede: Connect BotRampart to what you already run, and to nothing you did not choose: your app, your edge, your bucket and your model provider.
 ---

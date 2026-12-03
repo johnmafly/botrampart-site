@@ -51,7 +51,7 @@ const server = createServer((req, res) => {
 const base = await new Promise((ok) => server.listen(0, "127.0.0.1", () => ok(`http://127.0.0.1:${server.address().port}`)));
 
 // Pages with a prompt card, and one without.
-const PAGES = { "/docs/": "/docs/agents.md", "/docs/getting-started/": "/docs/agents.md", "/docs/agents/": "/docs/agents.md", "/docs/autoinstall/": "/docs/autoinstall.md", "/docs/api/": null };
+const PAGES = { "/docs/": "/docs/coding-agents.md", "/docs/getting-started/": "/docs/coding-agents.md", "/docs/coding-agents/": "/docs/coding-agents.md", "/docs/autoinstall/": "/docs/autoinstall.md", "/docs/api/": null };
 const VIEWPORTS = [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 360, height: 800 }];
 
 // What a person can see: every button, the prompt link and the two Markdown routes.

@@ -128,4 +128,4 @@ What runs today is the repository you just cloned: the engine, its benchmark and
 - [Choose how to integrate](/docs/choose/): See where BotRampart stands in front of your app, and the observe-mode path
 - [Autoinstall](/docs/autoinstall/): Write the prompt for your stack and your coding agent
 - [API reference](/docs/api/): Look up every route and schema
-- [Docs for AI agents](/docs/agents/): Point your agent at llms.txt and the Markdown pages
+- [Docs for coding agents](/docs/coding-agents/): Point your agent at llms.txt and the Markdown pages

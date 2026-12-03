@@ -2,7 +2,7 @@
 title: FAQ
 nav: FAQ
 group: More
-order: 16
+order: 60
 description: Short answers on CAPTCHAs, fingerprinting, latency, Core outages, DDoS, search engines, consent, licences, pricing and how to verify the numbers.
 lede: Get the short answer first, with a link to the page that explains it in full.
 ---

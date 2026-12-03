@@ -2,7 +2,7 @@
 title: SDK reference
 nav: SDK reference
 group: Reference
-order: 14
+order: 51
 description: What BotRampart's SDKs expose: the routes mounted under /_br, the headers set and read, br.identify, and the browser SDK's status, challenges and signals.
 lede: Wire BotRampart into your app, your edge, your mobile app and the browser with one SDK surface. Each part links to its HTTP exchange, so you can also integrate over HTTP directly.
 ---

@@ -5,7 +5,7 @@
 // Every other request passes straight through to the static file, so a browser sees no change;
 // HTML answers gain "Vary: Accept" so a cache never serves one form for the other. If anything
 // here throws, Pages serves the static file as if this function were not there. An address that
-// moved (/docs/express/) keeps its 301 for every client: the function never follows a redirect
+// moved (/docs/express/, /docs/agents/) keeps its 301 for every client: the function never follows a redirect
 // itself, so the answer always comes from the address the client asked for.
 const PAGE = /^\/docs\/(?:([a-z0-9-]+)\/?)?$/;
 

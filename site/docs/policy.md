@@ -2,7 +2,7 @@
 title: Policy and cohort reference
 nav: Policy and cohort reference
 group: Reference
-order: 15
+order: 52
 description: The BotRampart policy file field by field: path classes, budget, mint, rules, CEL fields and actions, publishing and simulation, cohorts and directives.
 lede: Decide what every request costs and what happens when a session cannot pay, in one versioned YAML file per site. This page defines every key, every field a rule can read, and the cohorts the five-minute loop watches.
 ---

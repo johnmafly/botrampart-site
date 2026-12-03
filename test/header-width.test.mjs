@@ -145,7 +145,7 @@ test("phones (390 and 360): footer bar links are 44px tall and do not touch", { 
 test("phones (390 and 360): every footer link is at least 44x44, on marketing and docs pages", { skip }, async () => {
   for (const [width, height] of [[390, 844], [360, 800]]) {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-    for (const path of [...EVERY, "/docs/api/", "/docs/agents/"]) {
+    for (const path of [...EVERY, "/docs/api/", "/docs/coding-agents/"]) {
       await page.goto(base + path);
       const links = await page.evaluate(() => [...document.querySelectorAll("footer a")].filter((a) => a.getClientRects().length).map((a) => { const r = a.getBoundingClientRect(); return { label: (a.textContent.trim() || a.getAttribute("aria-label") || "").slice(0, 30), width: r.width, height: r.height }; }));
       assert.ok(links.length >= 10, `${width}px ${path}: ${links.length} footer links`);

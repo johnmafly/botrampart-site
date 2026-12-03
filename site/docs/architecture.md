@@ -1,8 +1,8 @@
 ---
-title: Design and architecture
-nav: Design and architecture
-group: Concepts
-order: 4
+title: Architecture design
+nav: Architecture design
+group: Architecture
+order: 40
 description: BotRampart's components, where each runs and what crosses each boundary: the request path, sync, the five-minute loop and the data layout, with diagrams.
 lede: Start every deployment or security review from one map: each component, where it runs and what crosses each boundary. Per-request work stays inside your app; Core does the site-wide work off the request path.
 ---

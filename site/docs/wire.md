@@ -1,8 +1,8 @@
 ---
 title: Wire it in
 nav: Wire it in
-group: Integrate
-order: 8
+group: Developer guide
+order: 31
 description: Wire the backend SDK into your app by its HTTP contract: settings, the /_br routes, sync, challenges, headers, sign-in, signals, logs and testing.
 lede: Put bot defense in front of your handlers in Express, Fastify, Next.js, Django, Rails, Laravel, Spring or Go. Every one speaks the same HTTP contract: the routes it serves, the headers it sets and the challenges it answers with.
 ---

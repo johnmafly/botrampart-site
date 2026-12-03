@@ -216,7 +216,7 @@ test("without JavaScript no copy button is left that cannot copy: each prompt ca
   const css = src("site/assets/docs.css");
   // The buttons need docs.js; (scripting: none) takes them away. "View as Markdown" and the menu stay.
   assert.match(css, /@media \(scripting: none\) \{\s*button\.btn-copy-prompt, \.cp-main \{ display: none; \}/);
-  const cards = { "acard": ["/docs/agents.md", "Quickstart prompt"], "xcard": ["/docs/autoinstall.md", "Autoinstall prompt"] };
+  const cards = { "acard": ["/docs/coding-agents.md", "Quickstart prompt"], "xcard": ["/docs/autoinstall.md", "Autoinstall prompt"] };
   let seen = 0;
   for (const p of pages) {
     const page = html(p.route);

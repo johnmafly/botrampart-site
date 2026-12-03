@@ -1,8 +1,8 @@
 ---
 title: Overview and concepts
 nav: Overview and concepts
-group: Concepts
-order: 3
+group: User guide
+order: 20
 description: What BotRampart is, and how it works: sessions, tiers, path costs, budgets, the daily ceiling, mint buckets, the five-minute loop and explained decisions.
 lede: BotRampart asks what a session has spent, not whether it is a bot. Every session holds credit, every path has a price, and a passed challenge buys more credit, never a clearance.
 ---

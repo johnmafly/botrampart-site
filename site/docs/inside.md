@@ -1,8 +1,8 @@
 ---
 title: Inside BotRampart
 nav: Inside BotRampart
-group: Concepts
-order: 5
+group: Architecture
+order: 41
 description: Inside BotRampart: each component, the request path, sync with Core, the data layout in your bucket, the decision model, the agent and the threats that remain.
 lede: Know exactly what runs where and what stays in your bucket: one request and one sync followed through every component, the data layout, the threats that remain and what we measured.
 ---
