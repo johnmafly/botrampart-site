@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- @head | The meter: the dial the Warden turns, and why it is safe | Budgets and path prices are what the Warden moves. How credit is spent, earned back and capped, and why a wrong turn slows someone for an hour at most. -->
+    <!-- @head | The meter: the dial the Warden turns, and why it is safe | Budgets and path prices are what the Warden moves. How credit is spent, earned back and capped, and why an unattended change ends at the expiry you set. -->
   </head>
   <body>
     <!-- @header -->
@@ -11,7 +11,7 @@
           <div class="ph-copy">
             <p class="label" id="core">The meter · the dial the Warden turns</p>
             <h1>It can raise a bot's price. <span class="tt">It cannot lock a person out.</span></h1>
-            <p class="lede">Every session gets a budget and every path a price: the Warden turns that dial and never blocks a client, so a wrong turn slows someone for an hour at most.</p>
+            <p class="lede">Every session gets a budget and every path a price: the Warden turns that dial and never blocks a client, so the worst an unattended wrong turn does is slow someone until the expiry your envelope sets.</p>
             <div class="btn-row">
               <a class="btn btn-primary" href="/try/">Run a session <span class="arrow" aria-hidden="true">→</span></a>
               <a class="btn btn-ghost" href="#dial">What the Warden may change</a>
@@ -53,7 +53,7 @@
           <p>By default a named person approves every change. The third column applies only after you turn on an envelope and write its limits: which changes, which path classes, how many sessions, for how long. Login and checkout always wait for a person, and so does a visible human check. See <a href="/docs/changes/#list">the change list</a> and <a href="/docs/autonomy/#envelope">the envelope</a>.</p>
 
           <h3 id="safe">Why it is safe to turn</h3>
-          <p>Three of the unattended changes touch traffic, and each one carries an expiry. So the worst a wrong one does is slow a person down for an hour: an invisible proof-of-work, or a budget that runs short on one path class, until the change expires. Code states a harm test before the change goes live and checks it on every five-minute window afterwards, so most wrong turns end sooner. This recorded case is one: the envelope applied a change, real people were caught, and code took it out ten minutes later.</p>
+          <p>Three of the unattended changes touch traffic, and each one carries an expiry no longer than the one your envelope sets for it. You write that duration: the example envelope gives a lower budget 60 minutes. So the worst a wrong one does is slow a person down until that expiry: an invisible proof-of-work, or a budget that runs short on one path class. Code states a harm test before the change goes live and checks it on every five-minute window afterwards, so most wrong turns end sooner. This recorded case is one: the envelope applied a change, real people were caught, and code took it out ten minutes later.</p>
           <p class="code-cap"><span>CASE-0031 · search burst on /api/search · mobile networks · sample data</span><a href="/docs/verify/#harmful">Verify and roll back</a></p>
           <pre data-mock><code class="language-text">14:20  Detect       code + the decision model
        Search spend from new sessions on mobile networks is four times its baseline for

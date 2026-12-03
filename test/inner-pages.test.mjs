@@ -68,7 +68,18 @@ test("/meter/: the dial the Warden turns, the typed change list as caseloop.mjs 
     else assert.equal(when, "A person, always", `${name} is never applied unattended`);
   }
   assert.match(text(dial), /Nothing on the list blocks or allows a client\./);
-  assert.match(text(dial), /the worst a wrong one does is slow a person down for an hour/);
+  // The bound on an unattended change is the expiry the owner writes in the envelope (allow[].expires,
+  // a duration with no cap), never a fixed hour. 60 minutes is what the example envelope gives a lower budget.
+  assert.match(text(dial), /each one carries an expiry no longer than the one your envelope sets for it\./);
+  assert.match(text(dial), /the worst a wrong one does is slow a person down until that expiry/);
+  assert.match(text(head), /the worst an unattended wrong turn does is slow someone until the expiry your envelope sets\./);
+  const described = decode(page.match(/<meta name="description" content="([^"]*)"/)[1]);
+  assert.match(described, /an unattended change ends at the expiry you set\./);
+  for (const [where, s] of [["description", described], ["page", t]]) {
+    assert.doesNotMatch(s, /\b(?:for|within|after) (?:an|one|1) hour\b|\b(?:an|one|1) hour at most\b|\bat most (?:an|one|1) hour\b/i, `/meter/ ${where}: no hour stated as a fixed limit`);
+  }
+  const example = readFileSync(join(root, "site/docs/autonomy.md"), "utf8").match(/- change: lower_cohort_budget[\s\S]*?expires: (\d+)m/)[1];
+  assert.match(text(dial), new RegExp(`the example envelope gives a lower budget ${example} minutes\\.`), "the example's value is the one in /docs/autonomy/");
   assert.match(text(dial), /Login and checkout always wait for a person, and so does a visible human check\./);
   assert.match(text(dial), /with it paused, or its model down, they still defend the site\./);
   // The recorded harmful case is the timeline `npm run replay -- case-0031` prints, wrapped to the
