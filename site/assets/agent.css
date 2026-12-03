@@ -259,7 +259,8 @@ pre.term code { font-size: inherit; }
 
 /* Four jobs, seven rules */
 .job-n { color: var(--bone); font: 500 1.15rem/1 var(--f-mono); letter-spacing: -.02em; }
-.jobs .cell-k { align-items: flex-start; min-height: 3.5rem; }
+.jobs .cell-k { align-items: flex-start; }
+@media (min-width: 1001px) { .jobs .cell-k { min-height: 3.5rem; } }
 .jobs .cell-k .pill { margin-left: auto; }
 .job-on { margin: auto 0 0 !important; padding-top: .8rem; border-top: 1px dashed var(--line-2); color: var(--bone-2); font: 400 .74rem/1.5 var(--f-mono); }
 .job-on b { margin-right: .35rem; color: var(--bone-3); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; font-size: .66rem; }
