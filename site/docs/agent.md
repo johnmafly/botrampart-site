@@ -62,7 +62,7 @@ npm run replay -- case-0031
 - `case-0217` is a change on `login`. It fits every number in the envelope and still [waits for a person](/docs/autonomy/#fits), because `login` always does.
 - `case-0031` is a change the envelope applied that caught people. The harm test tripped on the second window and [the change reverted itself](/docs/verify/#harmful) 10 minutes after it went live.
 
-[The quickstart](/docs/getting-started/) clones the repository; `npm run replay -- --json` prints the whole case as JSON.
+The replay publishes each policy version in one step: it does not model the staged publish of the Apply stage. [The quickstart](/docs/getting-started/) clones the repository; `npm run replay -- --json` prints the whole case as JSON.
 
 ## Who decides {#ladder}
 

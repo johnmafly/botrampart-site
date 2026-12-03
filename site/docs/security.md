@@ -3,7 +3,7 @@ title: Security model
 nav: Security model
 group: User guide
 order: 24
-description: BotRampart's security model: trust boundaries, the signed session token, credentials, data kept and never collected, model guardrails and remaining threats.
+description: BotRampart's security model: trust boundaries, the signed session token, data kept and never collected, model guardrails, induced friction and what remains.
 lede: Give your security review what it asks for: what BotRampart trusts, what it signs, what it keeps, and which threats remain after every control is in place.
 ---
 
@@ -20,8 +20,10 @@ This page is for security and privacy reviewers: what crosses each boundary, how
 | Your app to Core | Per-session counters with hashed session IDs, decision events, mint counts | An instance key per deployment. No per-request record and no cookie leave your app. |
 | Core to the lake | Rollups, decisions, states, answers, directives, policy versions | A writer credential for your own bucket. |
 | Core to the decision model | Named bands from a state, and four typed questions | No identifiers and no text a visitor wrote. A self-hosted model keeps it inside your network. |
-| The agent to the lake | Read-only queries | A key scoped read-only to `br/v1/`; the agent inherits the asking person's role. |
-| Console, agent and CLI to Core | Policy reads, edits and publishes, decision lookups | A role-scoped console token: viewer to read, admin to publish. Single sign-on in the Enterprise edition. |
+| The Warden to the lake | Read-only queries | A key scoped read-only to `br/v1/`; the Warden inherits the asking person's role. |
+| The Warden to its model | Bands, hashes and class names from a case | No text a visitor typed. Your own model key, or a local model that keeps it inside your network. |
+| The Warden to Core | A finding or a draft on a case | The Warden's key is read-only: publishing, approving, rejecting, reverting, pausing and resuming answer 403. |
+| Console, Slack, CLI and MCP server to Core | Policy reads, edits and publishes, decision lookups, approvals | A person's role-scoped console token: viewer to read, admin to publish, and a place under `approvers` to approve a change. Single sign-on in the Enterprise edition. |
 | Edge to Core | Per-minute rollups from the Vector log pack | An ingest key that can only write rollups. No raw IP, path or cookie leaves the edge. |
 
 ## The session token {#token}
@@ -52,14 +54,30 @@ Never collected, in any signal mode: canvas, WebGL or audio fingerprints, font l
 
 For EU sites, run the browser SDK with `signals: "minimal"` or `"off"` and document the cookie as a security measure. France's regulator says anti-robot measures whose sole purpose is securing the site or its sign-in need no consent;{{c:cnil-antibot}} the cookie and signals must then be used for nothing else. This is an engineering reading, not legal advice.
 
-## The decision model and the agent {#model-agent}
+## The decision model and the Warden {#model-agent}
 
 - **Closed inputs.** The model sees named bands and enums only: no identifiers and no text a visitor wrote. Paths become your class names and user agents a browser family.
 - **Fields, not verdicts.** Answers become `ai.*` fields with an expiry of at most 60 minutes. Your rules act on those fields, so the model can raise a tier or lower a budget, never block or allow; rules hold the gate.
 - **Clamped baselines.** Baselines are clamped so traffic cannot walk them up quickly.
-- **A read-only agent.** It queries the lake with a read-only key through named queries and capped SQL (one SELECT, with row, size and time limits), and attaches the query and rows to every answer. Its policy suggestions publish only when a named person approves them, under a separate credential.
+- **A read-only Warden.** It queries the lake with a read-only key through named queries and capped SQL (one SELECT, with row, size and time limits), and attaches the query and rows to every answer. Its drafts are typed changes that Core compiles. They publish only when a named person approves them, or when they fit an envelope a person wrote, under a separate credential the Warden never holds.
 
 That separation matters because stored log text can carry instructions aimed at a model: injected log entries steered LLM log analysis up to 88.2% of the time in one 2026 study.{{c:loginject}}
+
+An agent that defends a site is itself something to attack. [Agent threat model](/docs/agent-security/) lists those threats one by one: what each credential can reach, what the Warden can never do, and what remains.
+
+## Induced friction {#induced-friction}
+
+The newest attack on a defense that acts by itself is to use the mitigation as the attack. An attacker shapes traffic so it looks like abuse coming from the networks your real users are on, and waits for the defender to raise friction for everyone. The damage is done by the defense: customers meet challenges, and some leave.
+
+BotRampart answers it at five points:
+
+1. **People already on the site are exempt.** Established and signed-in sessions are outside every unattended change, as they are outside the mint buckets.
+2. **The response is a price, not a block.** Unattended, the Warden can raise a path's price, lower a cohort's budget or raise a tier to an invisible proof-of-work. A visible human check always needs a person, and no change blocks a client.
+3. **The envelope caps the reach.** A change that the simulation shows touching more sessions than `max_sessions_affected`, or any signed-in session past `max_signed_in_affected`, waits for a person. `login` and `checkout` are never touched unattended.
+4. **Harm tests watch people, not bots.** The human-check pass rate among sessions that send input events, and the share of signed-in sessions challenged, are checked on every five-minute window. The first window where one trips reverts the change.
+5. **Everything unattended expires, and harm pauses the cohort.** A harmful verdict stops unattended changes for that cohort until a person looks.
+
+CASE-0031 is the recorded case of exactly this: the envelope applied a change, the pass rate fell, and Core reverted it 10 minutes after it went live. [After a harmful verdict](/docs/verify/#harmful) shows the case file.
 
 ## Script delivery {#delivery}
 
@@ -74,7 +92,8 @@ The browser SDK is served from your own origin by the backend SDK, with an integ
 | Paid solvers | Credit, not clearance; halving grants; daily ceiling | Bounded throughput per session for an operator who pays |
 | Native proof-of-work solvers | Memory-hard puzzles, difficulty from risk; proof-of-work treated as a minting cost only | Still cheap for a funded attacker |
 | Real browsers under automation | Budgets apply whoever drives the browser | Indistinguishable from a person until the budget runs out, which is the intent |
-| Prompt injection into the model or agent | No visitor text in the state; closed outputs; rules hold the gate; agent cannot write | Traffic shaped to look like an organic spike; baselines are clamped so they cannot be walked up quickly |
+| Prompt injection into the model or the Warden | No visitor text in the state; closed outputs; rules hold the gate; the Warden holds no write credential | Traffic shaped to look like an organic spike; baselines are clamped so they cannot be walked up quickly |
+| Induced friction: traffic shaped so the defender raises friction for real users | Established and signed-in sessions are exempt from every unattended change; the envelope caps the sessions a change may affect; harm tests watch people and revert the change | A higher price or a proof-of-work for the affected new sessions, for no longer than the expiry |
 | Compromised script delivery | First-party hosting, integrity hash, signed releases | Compromise of your own origin |
 | Stolen site secret | Key IDs, overlapping rotation, separate keys per purpose | Tokens minted until rotation |
 | Core outage | Core is not in the request path; static mode keeps tier 1, budgets and rules | No escalation above tier 1 while Core is down |
@@ -89,5 +108,6 @@ This site follows the same rules it describes: it sets no cookies, loads nothing
 - [Configuration](/docs/configuration/#keys): Rotate site keys
 - [SessionTokenPayload](/docs/api/#schema-SessionTokenPayload): Read the full token payload
 - [Browser SDK options](/docs/configuration/#browser): Set signal modes for EU sites
-- [Design and architecture](/docs/architecture/#decision-model): Read the decision-model contract
+- [Agent threat model](/docs/agent-security/): Review the threats that come with an agent
+- [Architecture design](/docs/architecture/#decision-model): Read the decision-model contract
 - [Self-hosting](/docs/self-hosting/#failure): Handle failures
