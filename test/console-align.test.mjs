@@ -146,7 +146,11 @@ test("the version history is the recorded cases' and the spec's: v16, v15, v14, 
   assert.equal(t[15], `v15 ${V15.comment} 17 Nov 09:30 UTC · ${V15.published_by} · approved by ops via console`);
   assert.equal(t[14], "v14 Revert chg_0214_1 (expiry). 16 Nov 11:12 UTC · core-workflow · reverts v13 (expiry) · w_8831");
   assert.equal(t[13], `v13 ${R0214.change.summary} 16 Nov 10:12 UTC · core-workflow · approved by mk via slack · expires 11:12 UTC · w_8831 · CASE-0214`);
-  assert.equal(t[12], "v12 10 Nov 09:00 UTC · ops@example.com · approved by ops via console");
+  // v12 is dated by CASE-0214's recording, so its line is read from the replay and not typed here.
+  const v12 = R0214.versions[0], d12 = new Date(v12.published_at);
+  const stamp12 = `${d12.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d12.getUTCMonth()]} ${v12.published_at.slice(11, 16)}`;
+  assert.equal(t[12], `v12 ${stamp12} UTC · ${v12.published_by} · approved by ${v12.approver.id} via ${v12.approver.via}`);
+  assert.ok(Date.parse(v12.published_at) < Date.parse(R0214.case.opened_at), "v12 is in force before CASE-0214 opens");
   assert.match(items[3][3], /<a href="#case-0214" data-case-link="CASE-0214">CASE-0214<\/a>/, "the version a case published links to that case");
   // v16 names no case in its record. Its case is found, not typed: the inbox case about the rule
   // v16 changed from v15, opened before v16 was published and closed with a verdict after it.
