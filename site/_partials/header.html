@@ -8,22 +8,36 @@
         <nav class="nav" aria-label="Main">
           <details class="menu" name="main-menu" data-menu>
             <summary>Product</summary>
-            <div class="menu-panel">
-              <a href="/meter/#core"><b>Core</b><span>Decides on your own server</span></a>
-              <a href="/autoinstall/"><b>Autoinstall</b><span>One prompt for your coding agent</span></a>
-              <a href="/docs/integrations/#edge"><b>Edge</b><span>Stops bots at your CDN</span></a>
-              <a href="/#agent"><b>Agent</b><span>Explains every decision in Slack</span></a>
-              <a href="/dashboard/"><b>Console</b><span>See every session you stopped</span></a>
-              <a href="/own/#cloud"><b>Cloud</b><span>Hosted Core, billed per session</span></a>
+            <div class="menu-panel menu-groups">
+              <div class="menu-group">
+                <p class="menu-h">Agent</p>
+                <a href="/agent/"><b>Warden</b><span>Runs your bot defense</span></a>
+                <a href="/agent/#case"><b>Cases</b><span>Each attack, with its receipts</span></a>
+                <a href="/autoinstall/"><b>Autoinstall</b><span>One prompt for your coding agent</span></a>
+              </div>
+              <div class="menu-group">
+                <p class="menu-h">Foundations</p>
+                <a href="/docs/features/#detection"><b>Detection</b><span>Signals and the risk score</span></a>
+                <a href="/docs/features/#sessions"><b>Challenges</b><span>The smallest proof that works</span></a>
+                <a href="/meter/"><b>Budgets</b><span>A price for every path</span></a>
+                <a href="/docs/policy/"><b>Policy</b><span>One file you can veto</span></a>
+              </div>
+              <div class="menu-group">
+                <p class="menu-h">Run it</p>
+                <a href="/meter/#core"><b>Core</b><span>Decides on your own server</span></a>
+                <a href="/docs/integrations/#edge"><b>Edge</b><span>Stops bots at your CDN</span></a>
+                <a href="/dashboard/"><b>Console</b><span>The case inbox and counters</span></a>
+                <a href="/own/#cloud"><b>Cloud</b><span>Hosted Core, billed per session</span></a>
+              </div>
             </div>
           </details>
           <details class="menu" name="main-menu" data-menu>
             <summary>Solutions</summary>
             <div class="menu-panel">
-              <a href="/solutions/commerce/"><b>Commerce</b><span>Keep stock for real buyers</span></a>
-              <a href="/solutions/saas/"><b>SaaS</b><span>Keep free tiers for users</span></a>
-              <a href="/solutions/publishers/"><b>Publishers</b><span>Make scrapers pay per page</span></a>
-              <a href="/solutions/accounts/"><b>Accounts</b><span>Stop stolen passwords at login</span></a>
+              <a href="/solutions/commerce/"><b>Commerce</b><span>When a drop is scalped</span></a>
+              <a href="/solutions/saas/"><b>SaaS</b><span>When sign-ups turn fake</span></a>
+              <a href="/solutions/publishers/"><b>Publishers</b><span>When scrapers take the archive</span></a>
+              <a href="/solutions/accounts/"><b>Accounts</b><span>When stolen passwords hit login</span></a>
             </div>
           </details>
           <a href="/#benchmark">Benchmark</a>

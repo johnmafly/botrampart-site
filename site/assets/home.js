@@ -1,19 +1,72 @@
-// Home page motion. Everything here only adds to a page that is complete without it:
-// the headline, the gate and the chat are fully written into the HTML. With
-// reduced motion, or while a piece is off screen, nothing runs.
+// Home page motion. Everything here only adds to a page that is complete without it: the hero case
+// shows all six stages closed, and the loop section shows every stage lit. With reduced motion, or
+// while a piece is off screen, nothing runs.
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- 2. The agent's answer types itself in when the chat comes into view. ---------- */
-const chat = document.querySelector("[data-chat]");
-if (chat && !reduce && "IntersectionObserver" in window) {
-  const r = chat.getBoundingClientRect();
-  if (r.top > innerHeight) {
-    chat.classList.add("typing");
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(() => chat.classList.remove("typing"), 250); }
-    }, { threshold: 0.6 });
-    io.observe(chat);
-  }
+/* ---------- 1. The hero case plays through its six stages: the one hero loop. ---------- */
+// The HTML is the end state: CASE-0214 closed, every stage written out. While the case is on screen
+// it replays from Detect to Roll back: the stage being worked is lit, the ones still to come step
+// back in colour (never in opacity), the clock and the state pill follow, then the closed case holds.
+const caseEl = document.querySelector("[data-case]");
+if (caseEl && !reduce && "IntersectionObserver" in window) {
+  const stages = [...caseEl.querySelectorAll(".cf-stage")];
+  const clock = caseEl.querySelector("[data-case-clock]");
+  const state = caseEl.querySelector("[data-case-state]");
+  const ends = [...caseEl.querySelectorAll("[data-case-end]")];
+  const closed = { clock: clock.textContent, state: state.textContent };
+  const DWELL = 2600;
+  const HOLD = 5200;
+  let at = -1;
+  let timer = 0;
+  let onScreen = false;
+  // i is the stage being worked; stages.length is the closed case, as the HTML has it.
+  const show = (i) => {
+    at = i;
+    const done = i >= stages.length;
+    caseEl.toggleAttribute("data-play", !done);
+    stages.forEach((s, n) => {
+      s.classList.toggle("is-now", n === i);
+      s.classList.toggle("is-wait", !done && n > i);
+    });
+    clock.textContent = done ? closed.clock : stages[i].dataset.t;
+    state.textContent = done ? closed.state : stages[i].dataset.s;
+    for (const e of ends) e.hidden = !done && i < 4; // "contained in 22 min" is known at Verify
+  };
+  const tick = () => {
+    timer = 0;
+    if (!onScreen || document.hidden) return;
+    show(at >= stages.length ? 0 : at + 1);
+    timer = setTimeout(tick, at >= stages.length ? HOLD : DWELL);
+  };
+  const wake = () => { if (onScreen && !document.hidden && !timer) timer = setTimeout(tick, at < 0 ? 1600 : DWELL); };
+  new IntersectionObserver((entries) => { onScreen = entries.some((e) => e.isIntersecting); wake(); }, { threshold: 0.35 }).observe(caseEl);
+  document.addEventListener("visibilitychange", wake);
+}
+
+/* ---------- 2. The loop section steps: the stage being read stays lit on the pinned loop map. ---------- */
+// CSS pins the map (position: sticky); this only marks which of the six stages crosses the reading
+// line, from the stages' own positions (an IntersectionObserver, no scroll listener).
+const loop = document.querySelector("[data-loop]");
+if (loop && !reduce && "IntersectionObserver" in window) {
+  const steps = [...loop.querySelectorAll(".ls")];
+  const marks = [...loop.querySelectorAll(".lm")];
+  const set = (i) => {
+    loop.dataset.step = String(i + 1);
+    steps.forEach((s, n) => s.classList.toggle("is-now", n === i));
+    marks.forEach((m, n) => {
+      m.classList.toggle("is-now", n === i);
+      const a = m.querySelector("a");
+      if (n === i) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
+    });
+  };
+  // The reading line sits a little above the middle of the screen. Whenever a stage crosses it the
+  // observer fires, and the stage being read is the last one whose top is above the line.
+  const LINE = 0.46;
+  const io = new IntersectionObserver(() => {
+    const line = innerHeight * LINE;
+    set(Math.max(0, steps.findLastIndex((s) => s.getBoundingClientRect().top <= line)));
+  }, { rootMargin: `-${LINE * 100}% 0px -${(1 - LINE) * 100 - 1}% 0px` });
+  for (const s of steps) io.observe(s);
 }
 
 /* ---------- 3. Arriving at the Autoinstall section from a link elsewhere. ---------- */
@@ -31,49 +84,3 @@ const cue = () => {
   setTimeout(() => btn.classList.remove("is-cued"), 4000);
 };
 if (location.hash === "#autoinstall") addEventListener("load", () => setTimeout(cue, 0), { once: true });
-
-/* ---------- 4. The headline's keywords roll; "Stop" and "in your" never move. ---------- */
-// The h1's accessible name is one fixed sentence (a visually hidden span naming all three pairs);
-// the rolling words are aria-hidden. Without JavaScript or with reduced motion, the first pair stays.
-const roll = document.querySelector("[data-roll]");
-if (roll && !reduce) {
-  const slots = [...roll.querySelectorAll(".slot")];
-  const count = slots[0]?.children.length ?? 0;
-  let at = 0;
-  let onScreen = true;
-  const step = () => {
-    if (!onScreen || document.hidden) return;
-    const from = at;
-    at = (at + 1) % count;
-    for (const slot of slots) {
-      const out = slot.children[from];
-      const next = slot.children[at];
-      out.classList.replace("is-on", "is-out");
-      next.classList.add("is-on");
-      setTimeout(() => {
-        // Park the word that left below its slot again, without animating the trip.
-        out.classList.add("no-anim");
-        out.classList.remove("is-out");
-        void out.offsetWidth;
-        out.classList.remove("no-anim");
-      }, 800);
-    }
-  };
-  if (count > 1) {
-    roll.classList.add("is-rolling");
-    setInterval(step, 2800);
-    if ("IntersectionObserver" in window) new IntersectionObserver((e) => { onScreen = e.some((x) => x.isIntersecting); }).observe(roll);
-  }
-}
-
-/* ---------- 5. The gate replays its four visitors while it is on screen. ---------- */
-// The HTML is the end state (every visitor at its verdict). data-live starts the CSS loop the
-// first time the stage is in view; data-off pauses it while it is off screen.
-const gateEl = document.querySelector("[data-gate]");
-if (gateEl && !reduce && "IntersectionObserver" in window) {
-  new IntersectionObserver((entries) => {
-    const on = entries.some((e) => e.isIntersecting);
-    if (on) { gateEl.dataset.live = ""; delete gateEl.dataset.off; }
-    else if ("live" in gateEl.dataset) gateEl.dataset.off = "";
-  }, { threshold: 0.35 }).observe(gateEl.querySelector(".gate-stage"));
-}

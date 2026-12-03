@@ -1044,3 +1044,15 @@ html:not(.docs) a.card::after { content: "→"; content: "→" / ""; display: bl
 @media (max-width: 760px) { .tablewrap td > a:only-child { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; } }
 /* Each edition's one action sits at the foot of its card, level across the row (#6, #15). */
 .ed .ed-act { margin-top: auto; align-self: stretch; justify-content: center; white-space: nowrap; }
+
+/* ---------- Agent-first chrome (2026-12) ---------- */
+/* The Product menu in three groups: the agent, the foundations it stands on, and how to run it. A
+   panel without groups (Solutions) keeps the two-column list above. */
+.menu-panel.menu-groups { width: min(47rem, 92vw); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem .5rem; align-items: start; }
+.menu-group { display: grid; gap: .1rem; align-content: start; }
+.menu-h { margin: 0; padding: .55rem .8rem .35rem; font: 400 .68rem/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--bone-3); }
+.menu-group + .menu-group { border-left: 1px solid var(--line); padding-left: .5rem; }
+/* The footer carries the same lists: Product, Foundations, Solutions, Developers, Evaluate. */
+.foot-grid { grid-template-columns: 1.5fr repeat(5, 1fr); }
+@media (max-width: 1000px) { .foot-grid { grid-template-columns: repeat(3, 1fr); } .foot-grid > div:first-child { grid-column: 1 / -1; } }
+@media (max-width: 820px) { .foot-grid { grid-template-columns: 1fr 1fr; } }

@@ -170,16 +170,26 @@ const DOCS_TOOLS = `<div class="docs-tools">` +
   `</div>`;
 
 // The compact header's menu, on every page: below 1180px the main menu folds into one "Menu" button
-// (a <details>, so it opens without JavaScript). It lists the same links as the main menu, built
-// from the header partial so the two never drift apart, plus Sign in.
+// (a <details>, so it opens without JavaScript). It lists the same links as the main menu, in the
+// same groups (Agent, Foundations, Run it, Solutions), built from the header partial so the two
+// never drift apart, plus Sign in.
 function phoneMenu(header) {
   const nav = header.match(/<nav class="nav" aria-label="Main">([\s\S]*?)<\/nav>/)?.[1];
   if (!nav) throw new Error("header: main menu not found for the phone menu");
-  const body = nav
-    .replace(/<details class="menu"[^>]*>\s*<summary>([^<]+)<\/summary>\s*<div class="menu-panel">/g, `<div class="pm-group"><p class="pm-h">$1</p><div class="pm-list">`)
-    .replace(/<\/div>\s*<\/details>/g, "</div></div>")
-    .replace(/ data-section/g, "")
-    .replace(/\n\s*/g, "");
+  const links = (html) => (html.match(/<a\b[\s\S]*?<\/a>/g) ?? []).map((a) => a.replace(/ data-section/g, "")).join("");
+  const group = (title, html) => `<div class="pm-group"><p class="pm-h">${title}</p><div class="pm-list">${links(html)}</div></div>`;
+  let body = "";
+  // In the order of the header: each menu becomes its groups (a panel without groups is one group
+  // named after its button), and each plain link stays a plain link.
+  for (const m of nav.matchAll(/<details class="menu"[^>]*>\s*<summary>([^<]+)<\/summary>\s*<div class="menu-panel[^"]*">([\s\S]*?)<\/div>\s*<\/details>|<a\b[\s\S]*?<\/a>/g)) {
+    if (m[1] === undefined) { body += links(m[0]); continue; }
+    const groups = [...m[2].matchAll(/<div class="menu-group">\s*<p class="menu-h">([^<]+)<\/p>([\s\S]*?)<\/div>/g)];
+    if (!groups.length) body += group(m[1], m[2]);
+    for (const [, title, html] of groups) body += group(title, html);
+  }
+  const want = (nav.match(/<a\b/g) ?? []).length;
+  const got = (body.match(/<a\b/g) ?? []).length;
+  if (want !== got) throw new Error(`header: the phone menu carries ${got} of the main menu's ${want} links`);
   return `<details class="m-menu" data-phone-menu><summary><svg class="pm-i" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg><span class="pm-t">Menu</span></summary>` +
     `<nav class="pm-panel" aria-label="Menu">${body}<div class="pm-more"><a href="/signin/">Sign in</a></div></nav></details>`;
 }
