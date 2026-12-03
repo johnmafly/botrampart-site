@@ -291,7 +291,7 @@ The first-screen console and the gate that the "First screen and top bar (2026-1
 | `/`, `/agent/` | 11:12 roll back · v13's change reverted as v14 · v12 → v13 → v14 | the roll back entry and the three policy versions | `.cf-stage`, `.cf-row` (6th), `#stage-rollback .art`, `.cf-meta` | site/index.html, site/agent/index.html |
 | `/` | Slack: 10:07 drafted · Approve for 60 min · 10:12 approved · 10:27 published as policy v13 | the approval message in Slack, the same case | `#stage-apply .slk`, `#work .w-slack` | site/index.html |
 | `/`, `/agent/` | pull request: +6 −0 · compiles against policy v12 · last 24 hours: 1.9% of sessions, 0 signed-in · expires 60 minutes after merge | the same change as a pull request on the policy file | `.w-pr .art`, `.if-pr .art` | site/index.html, site/agent/index.html |
-| `/`, `/agent/` | CASE-0217 · CASE-0216 · BR-9Q2X · rule risk-5 · CASE-0215 · traffic x4 · CASE-0214 · 22 min · CASE-0212 · 30 days · CASE-0198 | the console's case inbox, newest first | `.inbox`, `.cases-t` | site/index.html, site/agent/index.html |
+| `/`, `/agent/` | CASE-0217 · CASE-0216 · BR-9Q2X · rule risk-5 · CASE-0215 · checkout traffic x4 · CASE-0214 · 22 min · CASE-0212 · 30 days · CASE-0198 | the console's case inbox, newest first | `.inbox`, `.cases-t` | site/index.html, site/agent/index.html |
 | `/agent/` | BR-9Q2X · 10:31 · challenged at 10:12 · risk-5 · policy v12 · (+4) · 34 requests · (+2) · risk 6 · 4 rows · window 10:07–10:12 · CASE-0216 | the Slack answer for BR-9Q2X, now filed as CASE-0216 | `.if-slack .art` | site/agent/index.html |
 
 ### The Warden benchmark

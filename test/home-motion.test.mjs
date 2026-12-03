@@ -191,6 +191,26 @@ test("motion on: the case steps Detect to Roll back with its clock and state, ev
   await ctx.close();
 });
 
+test("motion on, on a phone: the stacked case starts playing from the first screen, with every stage still readable", { skip }, async () => {
+  for (const [width, height] of [[390, 844], [360, 800]]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: "no-preference", isMobile: true, hasTouch: true });
+    const p = await ctx.newPage();
+    await p.goto(base + "/");
+    await p.waitForFunction(() => document.querySelector("[data-case] .cf-stage").classList.contains("is-now"), null, { timeout: 6000 });
+    await p.waitForTimeout(700);
+    const c = await p.evaluate(readCase);
+    assert.deepEqual([c.play, c.now, c.clock, c.state], [true, 0, "10:05", "open"], `${width}px: Detect is being worked`);
+    assert.equal(c.hidden, 0, `${width}px: nothing hidden`);
+    assert.ok(c.minContrast >= 4.5, `${width}px: contrast ${c.minContrast.toFixed(2)}:1`);
+    // The header of the case (its state and clock) is what a phone's first screen shows of the loop: it must not move the page.
+    const h1 = await p.evaluate(() => document.querySelector("[data-case]").getBoundingClientRect().height);
+    await p.waitForFunction(() => document.querySelectorAll("[data-case] .cf-stage")[1].classList.contains("is-now"), null, { timeout: 6000 });
+    const h2 = await p.evaluate(() => document.querySelector("[data-case]").getBoundingClientRect().height);
+    assert.equal(h2, h1, `${width}px: the case keeps its height while it plays`);
+    await ctx.close();
+  }
+});
+
 test("motion on: scrolling steps the loop one stage at a time while the loop map stays pinned (1440) or under the header (390)", { skip }, async () => {
   for (const [width, height, mobile] of [[1440, 900, false], [390, 844, true]]) {
     const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: "no-preference", isMobile: mobile, hasTouch: mobile });

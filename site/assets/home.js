@@ -39,7 +39,9 @@ if (caseEl && !reduce && "IntersectionObserver" in window) {
     timer = setTimeout(tick, at >= stages.length ? HOLD : DWELL);
   };
   const wake = () => { if (onScreen && !document.hidden && !timer) timer = setTimeout(tick, at < 0 ? 1600 : DWELL); };
-  new IntersectionObserver((entries) => { onScreen = entries.some((e) => e.isIntersecting); wake(); }, { threshold: 0.35 }).observe(caseEl);
+  // "On screen" is any part of the case inside the middle of the viewport: on a phone the six stages
+  // stack taller than the screen, so a share of the element's own height would never be reached.
+  new IntersectionObserver((entries) => { onScreen = entries.some((e) => e.isIntersecting); wake(); }, { rootMargin: "-25% 0px -25% 0px" }).observe(caseEl);
   document.addEventListener("visibilitychange", wake);
 }
 
