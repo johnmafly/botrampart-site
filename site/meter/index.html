@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- @head | The meter: how BotRampart works | Every session gets a budget, every path a price. How credit is spent, earned back and capped, the five-minute loop, and what BotRampart does not cover. -->
+    <!-- @head | The meter: the dial the Warden turns, and why it is safe | Budgets and path prices are what the Warden moves. How credit is spent, earned back and capped, and why a wrong turn slows someone for an hour at most. -->
   </head>
   <body>
     <!-- @header -->
@@ -9,12 +9,12 @@
       <div class="page-head ph">
         <div class="wrap ph-grid">
           <div class="ph-copy">
-            <p class="label" id="core">Core · how the meter decides</p>
-            <h1>Every session gets a budget. Every path gets a price.</h1>
-            <p class="lede">Bots give up when the next request costs more than it earns: how the meter prices each path, how credit comes back, and what it can't see.</p>
+            <p class="label" id="core">The meter · the dial the Warden turns</p>
+            <h1>It can raise a bot's price. <span class="tt">It cannot lock a person out.</span></h1>
+            <p class="lede">Every session gets a budget and every path a price: the Warden moves those two numbers and nothing else, so a wrong turn slows someone for an hour at most.</p>
             <div class="btn-row">
               <a class="btn btn-primary" href="/try/">Run a session <span class="arrow" aria-hidden="true">→</span></a>
-              <a class="btn btn-ghost" href="/docs/policy/">Policy reference</a>
+              <a class="btn btn-ghost" href="#dial">What the Warden may change</a>
             </div>
           </div>
           <aside class="ph-facts" aria-label="Default path prices">
@@ -33,6 +33,64 @@
       <div class="wrap doc-grid">
         <!-- @toc -->
         <article class="prose">
+
+          <h2 id="dial">The dial the Warden turns</h2>
+          <p>BotRampart's agent, the Warden, works each attack as a case and drafts a change to contain it. Every change it can draft comes from one typed list, and every entry on that list moves the meter described on this page: a path's price, a cohort's budget, a challenge tier, a mint limit, a rule's mode. Nothing on the list blocks or allows a client.</p>
+          <div class="tablewrap wide guide">
+            <table>
+              <thead><tr><th scope="col">Typed change</th><th scope="col">What it moves</th><th scope="col">Unattended, inside your envelope</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>set_path_cost</code></th><td>Changes what a request to a path class costs.</td><td>Raise only, with expiry</td></tr>
+                <tr><th scope="row"><code>lower_cohort_budget</code></th><td>Lowers a cohort's budget on a path class.</td><td>With expiry</td></tr>
+                <tr><th scope="row"><code>raise_tier</code></th><td>Raises the challenge tier a cohort needs on a path class.</td><td>To proof-of-work only</td></tr>
+                <tr><th scope="row"><code>add_rule</code></th><td>Adds a rule in log mode. It acts on nothing and gathers evidence.</td><td>In log mode</td></tr>
+                <tr><th scope="row"><code>promote_rule</code></th><td>Moves a rule from log to enforce.</td><td>A person, always</td></tr>
+                <tr><th scope="row"><code>set_risk_weight</code></th><td>Changes what one line of the risk scorecard adds.</td><td>A person, always</td></tr>
+                <tr><th scope="row"><code>set_mint_limit</code></th><td>Changes how many new sessions a network key may mint.</td><td>A person, always</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>By default a named person approves every change. The third column applies only after you turn on an envelope and write its limits: which changes, which path classes, how many sessions, for how long. Login and checkout always wait for a person, and so does a visible human check. See <a href="/docs/changes/#list">the change list</a> and <a href="/docs/autonomy/#envelope">the envelope</a>.</p>
+
+          <h3 id="safe">Why it is safe to turn</h3>
+          <p>Three of the unattended changes touch traffic, and each one carries an expiry. So the worst a wrong one does is slow a person down for an hour: an invisible proof-of-work, or a budget that runs short on one path class, until the change expires. Code states a harm test before the change goes live and checks it on every five-minute window afterwards, so most wrong turns end sooner. This recorded case is one: the envelope applied a change, real people were caught, and code took it out ten minutes later.</p>
+          <p class="code-cap"><span>CASE-0031 · search burst on /api/search · mobile networks · sample data</span><a href="/docs/verify/#harmful">Verify and roll back</a></p>
+          <pre data-mock><code class="language-text">14:20  Detect       code + the decision model
+       Search spend from new sessions on mobile networks is four times its baseline for
+       a second window. The decision model answers: automated, content scraping.
+       state_5m 14:15, 14:20 · answer a_01JDMX · bands cost_vs_baseline x3_to_x6
+
+14:21  Investigate  the Warden, read-only
+       690 sessions, each under budget, 34 searches apiece, pointer or key input in the
+       20_to_40pct band, five TLS families. No earlier case shares these networks.
+       Signed-in sessions unaffected.
+       4 named queries · 1,745 rows · window 13:50 to 14:20
+
+14:22  Draft        the Warden drafts, code compiles and simulates
+       Lower the search budget for sessions under 10 minutes old on mobile networks;
+       expire in 60 minutes. Simulated on the last 24 hours: 4.1% of sessions affected,
+       0 signed-in.
+       diff +6 −0 against policy v4 · success: cohort spend back under x2 · harm:
+       human-check pass rate −2 pt
+
+14:22  Apply        your envelope
+       Inside the envelope: rule allow[0] allows it. Published as policy v5 with a
+       60-minute expiry.
+       approver envelope rule allow[0] · workflow w_0457
+
+14:32  Verify       code
+       Two windows later: cohort spend at 2.2 times baseline. Human-check pass rate down
+       5 pt. Three new complaints by reference.
+       harm test tripped: human_check.pass_rate &lt; baseline - 2pt ·
+       signed_in.challenged_share &gt; 0.5%
+
+14:32  Roll back    code, automatic
+       Harm test failed; v5's change reverted as v6, 10 minutes after it went live. The
+       harm tests are clear again one window later. Unattended changes for new sessions
+       on mobile networks are paused until a person looks. Case closed as harmful.
+
+policy v4 → v5 → v6 · change lower_cohort_budget · reverted · verdict harmful</code></pre>
+          <p>The case is made up to show the format. It replays from source with <code>npm run replay -- case-0031</code>, with no key and no account. The budgets, the challenge ladder and the policy file below do not need the Warden: with it paused, or its model down, they still defend the site.</p>
 
           <h2 id="idea">The idea</h2>
           <p>Bot defense usually asks one question: is this client a bot? That question has become expensive to answer and cheap to fool. Image puzzles are solved by published models,{{c:recaptcha-solved}} solver services sell passes by the thousand,{{c:solver-prices}} and residential proxies make an IP address a disposable identity at prices starting near a dollar a gigabyte.{{c:proxy-prices}}</p>
@@ -107,6 +165,7 @@ on challenge passed(session, tier):
           <p>Some abuse is invisible one session at a time: a slow scrape spread over thousands of sessions, each under budget. Every five minutes Core merges the counters from your app instances, compares them with each cohort's own baseline for that hour of the week, and turns every number into a named band such as <code>cost_vs_baseline: x6_plus</code> or <code>new_session_share: over_60pct</code>. Free text is removed: paths become your class names, user agents become a family. The result is a small JSON state with nothing a visitor typed in it.</p>
           <p>Core then asks a decision model four typed questions about that state: is this automated abuse (yes or no, with a probability), how risky is it (a five-level score), what is it most likely for (scraping, credential stuffing, fake sign-ups, an organic spike), and which is the least intrusive step that would contain it. This follows the guidance Google publishes for its Decisions API: compare numbers in code and pass a named bucket,{{c:gd-guide-code}} and treat input as untrusted.{{c:gd-guide-untrusted}} Google launched that API with Gemini Decision 1 on 11 November 2026{{c:gd-launch}} at $0.10 per million input tokens,{{c:gd-price}} so one site-level question every five minutes costs on the order of a few dollars a month (our estimate at about 1,800 tokens a call). The provider sits behind one interface, and a self-hosted model can replace it so nothing leaves your network.</p>
           <p>The answer never acts directly. It becomes fields such as <code>ai.attack</code> and <code>ai.action</code>, with an expiry, and the decision log keeps them beside what your rules did. Rules read those fields live: a rule that matches <code>ai.action</code> takes effect at the next sync. The model can only raise a price or lower a cohort's budget, never block or allow a client. Answers are cached on a hash of the bands for up to an hour, so a quiet site asks rarely, and any change in a band is a new question at the next window.</p>
+          <p>When two windows agree that a cohort is under attack, the loop opens a case and the Warden takes it from there: it investigates, drafts one of the typed changes above, and code verifies the result. <a href="/agent/#loop">The six stages</a>.</p>
           <div class="callout cost"><p><b>Live, or shadow first.</b> Let rules act on the model's answers, or run it in shadow mode: its answers are logged beside what the rules actually did, so you can set thresholds from your own traffic before they act.</p></div>
           <div class="tablewrap">
             <table>
@@ -131,7 +190,7 @@ on challenge passed(session, tier):
 { "ref": "BR-7F3K2Q", "ts": "2026-11-16T10:02:41Z", "action": "challenge", "tier": "human",
   "rule_id": "over-budget", "policy_version": 12, "risk_score": 1,
   "credits": 3, "cost": 5, "path_class": "search", "ai_answer_id": null }</code></pre>
-          <p>An agent with read-only access to the same log answers in Slack, in the console or by email. Named queries cover the common questions, read-only SQL covers the rest, and it attaches the query and rows to every answer. It suggests policy changes as a diff with a simulation, and a person approves each one. That separation matters, because stored log text can carry instructions aimed at a model: injected log entries steered LLM log analysis up to 88.2% of the time in one 2026 study.{{c:loginject}}</p>
+          <p>The Warden reads the same log with a read-only key and answers in Slack, in the console or by email. Named queries cover the common questions, read-only SQL covers the rest, and it attaches the query and rows to every answer. It drafts each policy change with a simulation, and Core publishes it only after a named person approves it or it fits the envelope you wrote. That separation matters, because stored log text can carry instructions aimed at a model: injected log entries steered LLM log analysis up to 88.2% of the time in one 2026 study.{{c:loginject}} The <a href="/docs/agent-security/">agent threat model</a> lists each such threat and its control.</p>
 
           <h2 id="not">What it does not do</h2>
           <ul>
@@ -140,7 +199,7 @@ on challenge passed(session, tier):
             <li><b>Headless browsers driven by a patient operator.</b> Proof-of-work does not stop them. Budgets ration them: they get bounded throughput per session and sessions are rationed per network.</li>
           </ul>
           <p>Native mobile apps and partner APIs carry no browser cookie, so they take their own path: the mobile SDKs hold the session inside your app, and rules pass partner requests signed with an API key.</p>
-          <p>Next: <a href="/docs/choose/">start in observe mode</a>, or go <a href="/docs/inside/">inside BotRampart</a> for every component.</p>
+          <p>Next: <a href="/agent/#loop">watch the Warden work a case</a>, <a href="/docs/choose/">start in observe mode</a>, or go <a href="/docs/inside/">inside BotRampart</a> for every component.</p>
           <!-- @sources -->
         </article>
       </div>

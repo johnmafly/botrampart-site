@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- @head | The field: BotRampart against Cloudflare, DataDome, Netacea and open source | A sourced, dated comparison with three commercial bot defenses and the open-source peers, including where each one is the better choice. -->
+    <!-- @head | The field: BotRampart against Cloudflare, DataDome, Netacea and open source | A sourced, dated comparison with three commercial bot defenses and open-source peers: how each deploys, what its AI does and where each is the better choice. -->
   </head>
   <body>
     <!-- @header -->
@@ -11,10 +11,10 @@
           <div class="ph-copy">
             <p class="label">The field · as of 18 November 2026</p>
             <h1>Who else does this. And when to pick them instead.</h1>
-            <p class="lede">Pick the right tool for your traffic, even when it is not ours: how each one deploys, where your data goes and where it wins.</p>
+            <p class="lede">Pick the right tool for your traffic, even when it is not ours: how each one deploys, what its AI does, where your data goes and where it wins.</p>
             <div class="btn-row">
               <a class="btn btn-primary" href="#choose">Pick by your situation <span class="arrow" aria-hidden="true">↓</span></a>
-              <a class="btn btn-ghost" href="#summary">At a glance</a>
+              <a class="btn btn-ghost" href="#ai">What each one's AI does</a>
             </div>
           </div>
           <aside class="ph-facts" aria-label="Where each one stands">
@@ -23,6 +23,7 @@
               <div><dt>In front of your site</dt><dd>Cloudflare · Anubis</dd></div>
               <div><dt>Your edge asks theirs</dt><dd>DataDome · Netacea</dd></div>
               <div><dt>Inside your app</dt><dd>BotRampart</dd></div>
+              <div><dt>Run by an agent, on your servers</dt><dd>BotRampart</dd></div>
             </dl>
           </aside>
         </div>
@@ -37,7 +38,7 @@
           <div class="field-map">
             <div><span class="where">In front of your site</span><h3>Cloudflare · Anubis</h3><p>Every request passes through a proxy first: Cloudflare's network, or an Anubis container you run. Nothing to change in your app.</p></div>
             <div><span class="where">Your edge asks theirs</span><h3>DataDome · Netacea</h3><p>A module in your CDN, WAF or server sends request data to the vendor's detection service, or you forward logs to it.</p></div>
-            <div class="us"><span class="where">Inside your app</span><h3>BotRampart</h3><p>An SDK in your framework decides from a signed cookie and a synced policy. No hop, and no request data leaves.</p></div>
+            <div class="us"><span class="where">Inside your app</span><h3>BotRampart</h3><p>An SDK in your framework decides from a signed cookie and a synced policy. No hop, and no request data leaves. The Warden works each attack beside it, on your servers.</p></div>
           </div>
 
           <h2 id="summary">At a glance</h2>
@@ -54,6 +55,25 @@
             </table>
           </div>
           <p class="fine">"Public entry price" is the lowest price the vendor or a marketplace lists, not what a typical customer pays. Enterprise prices are usually negotiated.</p>
+
+          <h2 id="ai">What each one<span class="ap">’</span>s AI does</h2>
+          <p>Some of these products now come with an AI assistant. Ask how far it goes: does it explain a decision, does it write the change, does a person approve it, does anything check the result afterwards, and where does it run. Every cell about another product is that vendor's own documentation, quoted in the sources below, or it says <i>not documented</i>.</p>
+          <div class="tablewrap wide">
+            <table>
+              <thead><tr><th scope="col"><span class="visually-hidden">Product and its AI</span></th><th scope="col">Explains</th><th scope="col">Drafts a change</th><th scope="col">Applies with approval</th><th scope="col">Verifies and reverts</th><th scope="col">Runs in your infrastructure</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">BotRampart · the Warden</th><td>Any decision, by its reference, with the query and the rows</td><td>A typed change, simulated on the last 24 hours</td><td>A named person, or limits you wrote</td><td>Code checks two stated tests; reverts on harm or at expiry</td><td>Yes: your servers, your model key or a local model</td></tr>
+                <tr><th scope="row">Cloudflare · Cloudy (beta)</th><td>Rule conflicts and threat events{{c:cf-cloudy}}</td><td>Gives recommendations{{c:cf-cloudy}}</td><td class="fine">not documented</td><td class="fine">not documented</td><td>On Cloudflare's Workers AI{{c:cf-cloudy}}</td></tr>
+                <tr><th scope="row">DataDome · MCP server</th><td>Questions about your Trend Reports{{c:dd-mcp}}</td><td>Its access is limited to Trend reports{{c:dd-mcp-scope}}</td><td class="fine">not documented</td><td class="fine">not documented</td><td>Your own assistant, connected to your DataDome account{{c:dd-mcp}}</td></tr>
+                <tr><th scope="row">Netacea</th><td class="fine" colspan="5">not documented</td></tr>
+                <tr><th scope="row">Anubis</th><td class="fine" colspan="5">not documented</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine"><i>Not documented</i> means we found no statement in that vendor's own documentation on 3 December 2026. It makes no claim about the product. The BotRampart row is described in <a href="/docs/agent/">The Warden</a>, <a href="/docs/changes/">Changes</a>, <a href="/docs/autonomy/">Autonomy and the envelope</a>, <a href="/docs/verify/">Verify and roll back</a> and <a href="/docs/models/">Models and cost</a>, and one recorded case replays from source with <code>npm run replay</code>.</p>
+          <h3 id="ahead">Where they are ahead</h3>
+          <p><b>Knowing which AI agent is calling.</b> Cloudflare verifies bots and agents that identify themselves through a cryptographic Web Bot Auth signature, a published IP list or reverse DNS.{{c:cf-verified-agents}} DataDome ships recommended policies for all known AI agents, set by each agent's business relevance and trust level.{{c:dd-agent-policies}} Netacea launched a Trust Layer for the same traffic in March 2026.{{c:net-trust-layer}} BotRampart verifies a Web Bot Auth signature against the agent's published key and gives that agent a budget of its own. It keeps no catalogue of agents and no rating of them: choose one of these three when you want a vendor to tell you which agents to trust.</p>
+          <p><b>Scale.</b> Cloudflare learns from traffic across a large part of the web;{{c:cf-reach}} the Warden learns from your traffic alone. That is a privacy property and a real limit: an attack new to your site is new to the Warden, however many other sites have seen it.</p>
 
           <h2 id="cloudflare">Cloudflare</h2>
           <p>Cloudflare sits in front of a very large share of the web: W3Techs puts it at 86.6% of sites that use a reverse proxy service.{{c:cf-reach}} Its bot tools come in layers: Bot Fight Mode on the Free plan, and per-request bot scores with custom rules in Bot Management for Enterprise.{{c:cf-bot-mgmt-enterprise}} Turnstile, its CAPTCHA replacement, is free with unlimited challenges,{{c:cf-turnstile-free}} and since 1 July 2025 new domains block AI crawlers by default.{{c:cf-ai-default}}</p>
@@ -89,13 +109,13 @@
                 <tr><th scope="row">face a sustained, funded attack and have an enterprise budget</th><td>DataDome, or another Forrester Leader</td></tr>
                 <tr><th scope="row">want nothing in the browser and nothing in your code</th><td>Netacea</td></tr>
                 <tr><th scope="row">need to stop crawlers on a docs site or forge today, for free</th><td>Anubis</td></tr>
-                <tr><th scope="row">cannot route traffic or visitor data through a vendor, and want every decision explained from your own log</th><td>BotRampart</td></tr>
+                <tr><th scope="row">cannot route traffic or visitor data through a vendor, and want an agent that does the work where you can check it</th><td>BotRampart</td></tr>
               </tbody>
             </table>
           </div>
 
           <h2 id="method">Method</h2>
-          <p>Facts about other products come from their own documentation, pricing pages, marketplace listings, press releases and, where marked, secondary sources. Each was re-fetched on 18 November 2026 and the supporting sentence is quoted below. Detection quality is not compared: no independent benchmark of these products was found, and vendor figures are not comparable with each other. If a statement here is wrong or out of date, the source of this site is public and corrections are welcome.</p>
+          <p>Facts about other products come from their own documentation, pricing pages, marketplace listings, press releases and, where marked, secondary sources. Each was re-fetched on 18 November 2026 and the supporting sentence is quoted below; the table on what each vendor's AI does and the paragraph on where they are ahead were fetched on 3 December 2026. Detection quality is not compared: no independent benchmark of these products was found, and vendor figures are not comparable with each other. If a statement here is wrong or out of date, the source of this site is public and corrections are welcome.</p>
           <!-- @sources -->
         </article>
       </div>

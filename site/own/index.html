@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- @head | Pricing: BotRampart editions and Cloud plans | All of BotRampart is free to self-host. Paid editions sell convenience around it, never a missing piece. Cloud is billed by protected session. -->
+    <!-- @head | Pricing: BotRampart editions and Cloud plans | All of BotRampart is free to self-host, the Warden included. Paid editions sell convenience, never a missing piece. Cloud is billed by protected session. -->
   </head>
   <body>
     <!-- @header -->
@@ -11,7 +11,7 @@
           <div class="ph-copy">
             <p class="label">Pricing · editions and Cloud plans</p>
             <h1>All of it is free. Money buys convenience, never a missing piece.</h1>
-            <p class="lede">Run every part yourself at no cost; the paid editions sell what a company wants around it.</p>
+            <p class="lede">Run every part yourself at no cost, the Warden included; the paid editions sell what a company wants around it.</p>
             <div class="btn-row">
               <a class="btn btn-primary" href="/dashboard/">Open the console <span class="arrow" aria-hidden="true">→</span></a>
               <a class="btn btn-ghost" href="#editions">Compare editions</a>
@@ -34,7 +34,7 @@
           <div class="sec-head">
             <p class="label frost">Editions</p>
             <h2 id="editions">Four ways to own it.</h2>
-            <p>Self-host Community for free. Add White-label to drop the mark, Enterprise for single sign-on and support, or Cloud to have Core run for you.</p>
+            <p>Self-host Community for free. Add White-label to drop the mark, Enterprise for single sign-on and support, or Cloud to have Core run for you. <a href="/agent/">The Warden</a> is in every edition, Community included, with every rung of <a href="/docs/autonomy/">its ladder</a>: Explain, Approve and Envelope.</p>
           </div>
           <div class="editions">
             <div class="ed free" id="community">
@@ -42,9 +42,9 @@
               <h3>Community</h3>
               <p class="price">Free<small>forever, all of it</small></p>
               <ul>
-                <li>Every part: SDKs, Core, challenge tiers 0 to 3, budgets, the decision loop, the agent, the console</li>
+                <li>Every part: SDKs, Core, challenge tiers 0 to 3, budgets, the decision loop, the Warden, the console</li>
                 <li>Runs on Cloudflare, one container or Kubernetes</li>
-                <li>Your bucket, your model key</li>
+                <li>Your bucket, your model key or a local model</li>
                 <li>“Protected by BotRampart” on challenge pages</li>
                 <li>Apache-2.0 SDKs, AGPL-3.0 Core</li>
               </ul>
@@ -67,7 +67,7 @@
               <h3>Enterprise</h3>
               <p class="price">$799+<small>a month</small></p>
               <ul>
-                <li>White-label, plus single sign-on, roles and audit export</li>
+                <li>White-label, plus single sign-on, roles for who may approve, and audit export of case files</li>
                 <li>Multi-site, high-availability Core</li>
                 <li>Support with a response time</li>
                 <li>A commercial licence in place of AGPL</li>
@@ -79,7 +79,7 @@
               <h3>Cloud</h3>
               <p class="price">$0<small>to start, then by protected session</small></p>
               <ul>
-                <li>Core and the agent run for you, on Cloudflare</li>
+                <li>Core and the Warden run for you, on Cloudflare</li>
                 <li>Decision log in our bucket or yours</li>
                 <li>The SDKs still run in your app: no proxy</li>
                 <li>Blocked and failed traffic never billed</li>
@@ -132,6 +132,7 @@
               <h3>Why not charge per bot stopped?</h3>
               <p class="muted">Because BotRampart is the one deciding who is a bot, and a vendor that detects, judges and bills its own unit has every reason to count high. Per-event pricing also turns an attack into a bill: AWS WAF bills Targeted Bot Control at $10 per million requests and charges for a challenge whether or not the visitor attempts it.{{c:aws-bot-control}}</p>
               <p class="muted">For scale: reCAPTCHA charges $1 per 1,000 assessments above 100,000 a month,{{c:recaptcha-bill}} hCaptcha Pro is $99 to $139 a month{{c:hcaptcha-pro}} and DataDome's entry plan lists at $3,830 a month.{{c:dd-entry-price}} They bill different units, so these place BotRampart's prices in the market rather than compare like with like.</p>
+              <p class="muted">The Warden follows the same rule. The unit stays the protected session: there is no price per case, per change or per attack contained, because an agent that opens its own billable cases has the same reason to count high. It runs on your own model key or a local model, and a monthly limit in your policy file caps what it may spend there. <a href="/docs/models/">Models and cost</a>.</p>
             </div>
           </div>
         </div>
@@ -162,6 +163,7 @@
             <h2>The open core stays whole.</h2>
             <ul class="ticks">
               <li><b>Nothing shipped is taken back.</b> A feature that reaches Community stays there.</li>
+              <li><b>The Warden is never a paid feature.</b> Every edition has it, with all three rungs of the ladder and the off switch. A safety control is not something to sell.</li>
               <li><b>Community builds with the commercial directory deleted,</b> and the test suite checks it.</li>
               <li><b>The mark is a trademark, not a licence trap.</b> Fork it and remove it; just don't ship the fork as BotRampart. The paid build is the convenient way.</li>
               <li><b>No telemetry required for billing.</b> Self-hosted editions are priced per organisation and site, with an offline licence file.</li>

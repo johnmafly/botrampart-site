@@ -330,3 +330,18 @@ The console preview (`/dashboard/`) opens on Cases. Nothing in that view was mea
 | `/dashboard/#case-0216`, `#case-0215`, `#case-0212`, `#case-0198` | the opening and closing times, stage reached, state and verdict of each | the inbox entry of a case with no recording, in one sentence and as fields | `#case-0216 [data-entry]` and the like | `spec/openapi.yaml` (`listCases`, example `inbox`), written by `entryFile`; AS64501 and AS64502 on CASE-0198 from the spec's `Case0214` example |
 
 Not in this view: any token count or dollar figure for an investigation. None is measured.
+
+## The inner pages: playbooks and the meter (agent-first)
+
+The four playbook pages under `/solutions/` and `/meter/` show recorded cases and example drafts. None of it was measured. The three recorded cases are the ones `npm run replay` prints (`site/assets/cases/case-0214.json`, `case-0217.json`, `case-0031.json`), and `test/inner-pages.test.mjs` holds each page's text to `replayCase`'s output. Each figure sits beside "Sample data".
+
+| Page | Figure | What it stands for | Selector | Source file |
+| --- | --- | --- | --- | --- |
+| `/solutions/accounts/` | CASE-0217 · awaiting approval · 03:10 detect · 16 times its baseline · state_5m 03:05, 03:10 · answer a_01JDEQ · 03:11 investigate · 230 sessions · 12 sign-in attempts apiece · over_60pct · 4 named queries · 1,876 rows · window 02:40 to 03:10 · 03:12 draft · 60 minutes · 1.0% of sessions affected, 0 signed-in · diff +6 −0 against policy v16 · 03:12 apply, waiting | the recorded login case: a draft that waits for a person, nothing applied | `#playbook .cf-log` | site/solutions/accounts/index.html |
+| `/solutions/accounts/` | lower_cohort_budget · login · new-sessions/consumer-broadband · budget factor 0.25 · expires 60m · path_class_never · MK or ops-oncall | the typed change in CASE-0217 and why the envelope refuses it | `#playbook .cf-side` | site/solutions/accounts/index.html |
+| `/solutions/publishers/` | CASE-0214 · closed · contained · 22 min, and its six entries from 10:05 to 11:12 | the canonical case, the same text as on `/` and `/agent/` (listed above) | `#playbook .cf-log` | site/solutions/publishers/index.html |
+| `/solutions/commerce/` | CASE-0215 · checkout traffic x4 · launch sale · closed · did nothing, and says why | the organic spike in the console's case inbox | `#playbook .cells.c2 .cell` (1st) | site/solutions/commerce/index.html |
+| `/solutions/commerce/` | lower_cohort_budget · cart · new-sessions/hosting · 60m | an example draft for a drop under attack | `#playbook .cells.c2 .cell` (2nd) | site/solutions/commerce/index.html |
+| `/solutions/commerce/` | set_path_cost · cart to 80 units | the change the Slack answer drafts for the next drop (the 80 units and 19 sessions were already on the page) | `#console .chat` | site/solutions/commerce/index.html |
+| `/solutions/saas/` | set_mint_limit · asn · baseline_x2 | an example draft for a fake sign-up wave | `#playbook .cells.c2 .cell` (1st) | site/solutions/saas/index.html |
+| `/meter/` | CASE-0031 · harmful · reverted in 10 min · 14:20 detect · four times its baseline · answer a_01JDMX · 690 sessions · 34 searches apiece · 20_to_40pct · five TLS families · 1,745 rows · 4.1% of sessions affected · policy v4 → v5 → v6 · workflow w_0457 · 2.2 times baseline · pass rate down 5 pt · three new complaints | the recorded case where the envelope applied a change and the harm test took it out, the timeline `npm run replay -- case-0031` prints | `#safe ~ pre[data-mock]`, `.code-cap` | site/meter/index.html |

@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- @head | BotRampart for publishers, docs and marketplaces: AI crawlers and scrapers | Stop AI crawlers and content scrapers while search engines and readers get through. BotRampart prices every page and catches slow distributed scrapes. -->
+    <!-- @head | The scraping playbook: what the Warden does when a scraper empties the archive | The Warden finds the sessions that each stay under budget, lowers their cohort's budget for an hour and leaves allowed crawlers and signed-in readers alone. -->
+    <link rel="stylesheet" href="/assets/agent.css">
     <link rel="stylesheet" href="/assets/home.css">
   </head>
   <body class="home-v3">
@@ -10,32 +11,127 @@
       <div class="page-head ph">
         <div class="wrap ph-grid">
           <div class="ph-copy">
-            <p class="label">Solutions · Publishers, docs and marketplaces</p>
-            <h1>Your pages are for readers. <span class="muted">Scrapers pay by the page.</span></h1>
-            <p class="lede">AI crawlers and scrapers read your pages at scale; BotRampart prices every page so a person reading never notices and a scraper runs dry.</p>
+            <p class="label">Playbook · Publishers, docs and marketplaces</p>
+            <h1>What the Warden does <span class="muted">when a scraper empties the archive.</span></h1>
+            <p class="lede">It finds the sessions that each stay under budget, lowers the budget for their cohort for an hour, and leaves verified crawlers and signed-in readers alone.</p>
             <div class="btn-row">
               <a class="btn btn-primary" href="/autoinstall/">Start with your coding agent <span class="arrow" aria-hidden="true">→</span></a>
               <a class="btn btn-ghost" href="#replay">Replay a scrape</a>
             </div>
           </div>
-          <aside class="ph-facts" aria-label="The ladder on this page">
-            <p class="ph-k">The ladder on this page</p>
+          <aside class="ph-facts" aria-label="This playbook">
+            <p class="ph-k">This playbook</p>
             <dl>
-              <div><dt>Tier 0</dt><dd>Provisional<span class="ph-n">30 units</span></dd></div>
-              <div><dt>Tier 1</dt><dd>Invisible proof-of-work <span class="ph-tag">Stops AI crawlers</span><span class="ph-n">300 units</span></dd></div>
-              <div><dt>Tier 2</dt><dd>Accessible human check <span class="ph-tag">Stops headless scrapers</span><span class="ph-n">3,000 units</span></dd></div>
-              <div><dt>Tier 3</dt><dd>Step-up<span class="ph-n">6,000 units</span></dd></div>
+              <div><dt>Opens on</dt><dd>A cohort's spend over its baseline, two windows running</dd></div>
+              <div><dt>Drafts</dt><dd><code>lower_cohort_budget</code> on <code>search</code></dd></div>
+              <div><dt>Approves</dt><dd>You, or the envelope you wrote</dd></div>
+              <div><dt>Ends</dt><dd>At expiry, or on a failed harm test</dd></div>
             </dl>
           </aside>
         </div>
       </div>
 
-      <section class="sec sec-tight" id="replay" aria-labelledby="replay-h">
+      <section class="sec sec-tight" id="playbook" aria-labelledby="playbook-h">
         <div class="wrap">
           <div class="sec-head">
-            <p class="label">The attack, replayed</p>
+            <p class="label">The playbook · a slow, distributed scrape</p>
+            <h2 id="playbook-h">Six stages, the same every time. <span class="tt">No session is over budget; the cohort is.</span></h2>
+            <p>A playbook is the fixed list of steps the Warden runs when a case opens. The model reads the evidence. It does not choose what to look at first, how long to look, or what it may touch. <a href="/docs/playbooks/#attack">The attack playbook, step by step</a>.</p>
+          </div>
+          <ol class="cells c3 pb">
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">01</span> Detect <span class="who who-code">code</span><span class="who who-model">decision model</span></p>
+              <h3>A cohort spends far over its baseline.</h3>
+              <p>Every session stays under budget, so no rule fires. The five-minute loop sees the cohort instead: new sessions on a few networks spending many times their baseline on <code>search</code>, two windows running. The decision model answers: automated, content scraping.</p>
+              <p class="rule-a">state_5m · named bands · two windows must agree</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">02</span> Investigate <span class="who who-model">the Warden</span><span class="who-note">read-only</span></p>
+              <h3>Four named queries, then earlier cases.</h3>
+              <p><code>spend_by_path_class</code>, <code>session_samples</code>, <code>pass_rates</code> and <code>mint_pressure</code> through the <code>metric</code> tool: how many sessions, how many requests apiece, whether any sent pointer or key input. Then <code>prior_cases</code>: have these networks been seen before?</p>
+              <p class="rule-a">read-only key · closed inputs · caps on calls, tokens and time</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">03</span> Draft <span class="who who-model">the Warden</span><span class="who who-code">code</span></p>
+              <h3>A lower budget for that cohort, for an hour.</h3>
+              <p><code>lower_cohort_budget</code> on <code>search</code> for sessions under 10 minutes old on those networks, expiring in 60 minutes. Crawlers you allow by rule pass before budgets apply, and signed-in readers are counted separately in the simulation.</p>
+              <p class="rule-a">a typed change · compiled by code · simulated before</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">04</span> Apply <span class="who who-you">you</span><span class="who-note">or your envelope</span></p>
+              <h3>You say yes, or your envelope does.</h3>
+              <p>By default a named person approves in Slack, the console or a pull request. If you turned on an envelope that allows <code>lower_cohort_budget</code> on <code>search</code> with an expiry, Core applies the change without waiting when the simulation fits your limits.</p>
+              <p class="rule-a">L1 Approve by default · L2 Envelope is off until you turn it on</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">05</span> Verify <span class="who who-code">code</span></p>
+              <h3>Two tests, stated before.</h3>
+              <p>Success: <code>cohort.spend_vs_baseline &lt; 2</code> after three windows. Harm: <code>human_check.pass_rate &lt; baseline - 2pt</code>, checked on every window. A failed harm test takes the change out at once.</p>
+              <p class="rule-a">arithmetic over the log · not a model's opinion</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">06</span> Roll back <span class="who who-code">code</span><span class="who-note">automatic</span></p>
+              <h3>It ends by itself.</h3>
+              <p>At expiry Core takes that one change out and publishes the result as the next version. The networks and TLS families are saved as indicators, so the next case on them starts with a head start.</p>
+              <p class="rule-a">expiry · failed harm test · one word in Slack</p>
+            </li>
+          </ol>
+          <h3 class="sub-h">The same playbook, on a recorded case</h3>
+          <figure class="ui casefile cf-full" data-mock aria-labelledby="pb-cap">
+            <div class="ui-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-path">console · cases<span class="ui-path-x"> · CASE-0214</span></span><span class="ui-tag">Sample data</span></div>
+            <div class="cf-head">
+              <p class="cf-id">CASE-0214</p>
+              <p class="cf-title">slow scrape on /api/search · hosting networks</p>
+              <p class="cf-state"><span class="pill">closed</span><span class="pill good">contained</span><span class="pill">22 min</span></p>
+            </div>
+            <ol class="cf-log">
+              <li class="cf-row a-code-model">
+                <p class="cf-sh"><time>10:05</time><b>Detect</b></p>
+                <p class="cf-who"><span class="who who-code">code</span><span class="who who-model">decision model</span></p>
+                <p class="cf-st">Search spend from new sessions on hosting networks is six times its baseline for a second window. The decision model answers: automated, content scraping.</p>
+                <p class="cf-ev">state_5m 10:00, 10:05 · answer a_01JD7K · bands cost_vs_baseline x6_plus</p>
+              </li>
+              <li class="cf-row a-model">
+                <p class="cf-sh"><time>10:06</time><b>Investigate</b></p>
+                <p class="cf-who"><span class="who who-model">the Warden</span><span class="who-note">read-only</span></p>
+                <p class="cf-st">412 sessions, each under budget, 38 searches apiece, no pointer or key input, two TLS families. Same networks appeared in CASE-0198. Signed-in sessions unaffected.</p>
+                <p class="cf-ev">4 named queries · 1,930 rows · window 09:35 to 10:05</p>
+              </li>
+              <li class="cf-row a-model-code">
+                <p class="cf-sh"><time>10:07</time><b>Draft</b></p>
+                <p class="cf-who"><span class="who who-model">the Warden</span><span class="who who-code">code</span></p>
+                <p class="cf-st">Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Simulated on the last 24 hours: 1.9% of sessions affected, 0 signed-in.</p>
+                <p class="cf-ev">diff +6 −0 against policy v12 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt</p>
+              </li>
+              <li class="cf-row a-you">
+                <p class="cf-sh"><time>10:12</time><b>Apply</b></p>
+                <p class="cf-who"><span class="who who-you">you</span><span class="who-note">or your envelope</span></p>
+                <p class="cf-st">Approved by MK in Slack. Published as policy v13 with a 60-minute expiry.</p>
+                <p class="cf-ev">approver mk@ · workflow w_8831</p>
+              </li>
+              <li class="cf-row a-code">
+                <p class="cf-sh"><time>10:27</time><b>Verify</b></p>
+                <p class="cf-who"><span class="who who-code">code</span></p>
+                <p class="cf-st">Three windows later: cohort spend at 1.2 times baseline. Human-check pass rate unchanged. No new complaints by reference.</p>
+                <p class="cf-ev">success met · harm test clear</p>
+              </li>
+              <li class="cf-row a-code">
+                <p class="cf-sh"><time>11:12</time><b>Roll back</b></p>
+                <p class="cf-who"><span class="who who-code">code</span><span class="who-note">automatic</span></p>
+                <p class="cf-st">Expiry reached; v13's change reverted as v14. Spend stayed at baseline for three more windows. Case closed; networks saved as indicators.</p>
+              </li>
+            </ol>
+            <figcaption id="pb-cap" class="ui-cap">A recorded case, first sign to close. Sample data: CASE-0214 is made up to show the format, the same case as on the home page and in the console, and it replays from source with <code>npm run replay</code>. <a href="/agent/#case">Read the whole case file</a>.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="sec" id="replay" aria-labelledby="replay-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">The floor, in the first seconds</p>
             <h2 id="replay-h"><span class="dim">03:12, nobody is reading.</span> Somebody is copying.</h2>
-            <p>An AI crawler, a headless scraper on the listings and a price bot spread across a hosting provider, in the same minute as a search engine and one night-shift reader. Each line is one decision BotRampart made in your app or at your edge.</p>
+            <p>An AI crawler, a headless scraper on the listings and a price bot spread across a hosting provider, in the same minute as a search engine and one night-shift reader. Each line is one decision BotRampart made in your app or at your edge. This is the floor at work, before a case opens, and it holds with the Warden paused.</p>
           </div>
           <figure class="feed" aria-labelledby="replay-cap">
             <div class="feed-in">
@@ -142,7 +238,7 @@
       <section class="sec agent-sec" id="console" aria-labelledby="console-h">
         <div class="wrap">
           <div class="sec-head">
-            <p class="label frost">What you see in the console</p>
+            <p class="label frost">Ask the Warden why</p>
             <h2 id="console-h"><span class="dim">Traffic is up, readers are not.</span> See who is reading.</h2>
             <p>The console reads the decision log in your bucket: spend by path class, the crawlers you allowed, the cohorts the decision model flagged, and every refusal with the reference a reader can quote.</p>
           </div>

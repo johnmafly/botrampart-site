@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- @head | BotRampart for logins: credential stuffing, account takeover and SMS pumping | Stop credential stuffing, account takeover and SMS pumping at any login. BotRampart prices each attempt and steps up risky account changes. -->
+    <!-- @head | The login playbook: what the Warden does when stolen passwords hit login | The Warden opens one case on a credential stuffing run, drafts a lower login budget and waits for a person: login is outside every envelope. -->
+    <link rel="stylesheet" href="/assets/agent.css">
     <link rel="stylesheet" href="/assets/home.css">
   </head>
   <body class="home-v3">
@@ -10,32 +11,147 @@
       <div class="page-head ph">
         <div class="wrap ph-grid">
           <div class="ph-copy">
-            <p class="label">Solutions · Accounts and logins</p>
-            <h1>Logins belong to people. <span class="muted">Stolen lists stop at the human check.</span></h1>
-            <p class="lede">Leaked password lists, takeovers and SMS pumping hit your login; BotRampart prices every attempt and every code.</p>
+            <p class="label">Playbook · Accounts and logins</p>
+            <h1>What the Warden does <span class="muted">when stolen passwords hit login.</span></h1>
+            <p class="lede">It opens one case, finds the cohort behind the list and drafts a lower login budget; login is outside every envelope, so nothing applies without a person.</p>
             <div class="btn-row">
               <a class="btn btn-primary" href="/autoinstall/">Start with your coding agent <span class="arrow" aria-hidden="true">→</span></a>
               <a class="btn btn-ghost" href="#replay">Replay a stuffing run</a>
             </div>
           </div>
-          <aside class="ph-facts" aria-label="The ladder on this page">
-            <p class="ph-k">The ladder on this page</p>
+          <aside class="ph-facts" aria-label="This playbook">
+            <p class="ph-k">This playbook</p>
             <dl>
-              <div><dt>Tier 0</dt><dd>Provisional<span class="ph-n">30 units</span></dd></div>
-              <div><dt>Tier 1</dt><dd>Invisible proof-of-work<span class="ph-n">300 units</span></dd></div>
-              <div><dt>Tier 2</dt><dd>Accessible human check <span class="ph-tag">Stops stuffing and pumping</span><span class="ph-n">3,000 units</span></dd></div>
-              <div><dt>Tier 3</dt><dd>Step-up <span class="ph-tag">Stops takeover</span><span class="ph-n">6,000 units</span></dd></div>
+              <div><dt>Opens on</dt><dd>Login spend over its baseline, two windows running</dd></div>
+              <div><dt>Drafts</dt><dd><code>lower_cohort_budget</code> on <code>login</code></dd></div>
+              <div><dt>Approves</dt><dd>A person, always</dd></div>
+              <div><dt>Ends</dt><dd>At expiry, or on a failed harm test</dd></div>
             </dl>
           </aside>
         </div>
       </div>
 
-      <section class="sec sec-tight" id="replay" aria-labelledby="replay-h">
+      <section class="sec sec-tight" id="playbook" aria-labelledby="playbook-h">
         <div class="wrap">
           <div class="sec-head">
-            <p class="label">The attack, replayed</p>
+            <p class="label">The playbook · an attack on login</p>
+            <h2 id="playbook-h">Six stages, the same every time. <span class="tt">On login, the yes is always yours.</span></h2>
+            <p>A playbook is the fixed list of steps the Warden runs when a case opens. The model reads the evidence. It does not choose what to look at first, how long to look, or what it may touch. <a href="/docs/playbooks/#attack">The attack playbook, step by step</a>.</p>
+          </div>
+          <ol class="cells c3 pb">
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">01</span> Detect <span class="who who-code">code</span><span class="who who-model">decision model</span></p>
+              <h3>Login spend jumps for one cohort.</h3>
+              <p>The five-minute loop compares each cohort's spend on the <code>login</code> path class with its own baseline for that hour of the week. Two windows that agree open one case, and the decision model answers: automated, credential stuffing.</p>
+              <p class="rule-a">state_5m · named bands · two windows must agree</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">02</span> Investigate <span class="who who-model">the Warden</span><span class="who-note">read-only</span></p>
+              <h3>Four named queries, then earlier cases.</h3>
+              <p><code>spend_by_path_class</code>, <code>session_samples</code>, <code>pass_rates</code> and <code>mint_pressure</code> through the <code>metric</code> tool, then <code>prior_cases</code> for the same networks or TLS family. It ends with a classification: attack, organic spike, false positive or inconclusive.</p>
+              <p class="rule-a">read-only key · closed inputs · caps on calls, tokens and time</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">03</span> Draft <span class="who who-model">the Warden</span><span class="who who-code">code</span></p>
+              <h3>A lower login budget for that cohort.</h3>
+              <p><code>lower_cohort_budget</code> on path class <code>login</code>, for the cohort it found, with an expiry. Core compiles the change and simulates it on the last 24 hours: how many sessions it touches, and how many of them are signed in.</p>
+              <p class="rule-a">a typed change · compiled by code · simulated before</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">04</span> Apply <span class="who who-you">you</span></p>
+              <h3>Login always waits for a person.</h3>
+              <p><code>login</code> is in the envelope's <code>never</code> list, so Core refuses to apply this change unattended at every level. A named approver says yes in Slack, the console or a pull request. No answer means no change, and the floor keeps pricing every attempt.</p>
+              <p class="rule-a">reason path_class_never · approvers named in the policy file</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">05</span> Verify <span class="who who-code">code</span></p>
+              <h3>Two tests, stated before.</h3>
+              <p>Success: <code>cohort.spend_vs_baseline &lt; 2</code> after three windows. Harm: <code>human_check.pass_rate &lt; baseline - 2pt</code>, checked on every window. A failed harm test takes the change out at once.</p>
+              <p class="rule-a">arithmetic over the log · not a model's opinion</p>
+            </li>
+            <li class="cell">
+              <p class="cell-k"><span class="job-n">06</span> Roll back <span class="who who-code">code</span><span class="who-note">automatic</span></p>
+              <h3>It ends by itself.</h3>
+              <p>The change carries a 60-minute expiry unless the approver chose to keep it. At expiry Core takes that one change out and publishes the result as the next version. The networks are saved as indicators for the next case.</p>
+              <p class="rule-a">expiry · failed harm test · one word in Slack</p>
+            </li>
+          </ol>
+          <h3 class="sub-h">The same playbook, on a recorded case</h3>
+          <figure class="ui casefile cf-full" data-mock aria-labelledby="pb-cap">
+            <div class="ui-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-path">console · cases<span class="ui-path-x"> · CASE-0217</span></span><span class="ui-tag">Sample data</span></div>
+            <div class="cf-head">
+              <p class="cf-id">CASE-0217</p>
+              <p class="cf-title">credential stuffing on /login · residential proxies</p>
+              <p class="cf-state"><span class="pill wait">awaiting approval</span></p>
+            </div>
+            <div class="cf-body">
+              <ol class="cf-log">
+              <li class="cf-row a-code-model">
+                <p class="cf-sh"><time>03:10</time><b>Detect</b></p>
+                <p class="cf-who"><span class="who who-code">code</span><span class="who who-model">decision model</span></p>
+                <p class="cf-st">Login spend from new sessions on consumer broadband networks is 16 times its baseline for a second window. The decision model answers: automated, credential stuffing.</p>
+                <p class="cf-ev">state_5m 03:05, 03:10 · answer a_01JDEQ · bands cost_vs_baseline x6_plus</p>
+              </li>
+              <li class="cf-row a-model">
+                <p class="cf-sh"><time>03:11</time><b>Investigate</b></p>
+                <p class="cf-who"><span class="who who-model">the Warden</span><span class="who-note">read-only</span></p>
+                <p class="cf-st">230 sessions, 12 sign-in attempts apiece, login failures in the over_60pct band, no pointer or key input, one TLS family. No earlier case shares these networks. Signed-in sessions unaffected.</p>
+                <p class="cf-ev">4 named queries · 1,876 rows · window 02:40 to 03:10</p>
+              </li>
+              <li class="cf-row a-model-code">
+                <p class="cf-sh"><time>03:12</time><b>Draft</b></p>
+                <p class="cf-who"><span class="who who-model">the Warden</span><span class="who who-code">code</span></p>
+                <p class="cf-st">Lower the login budget for sessions under 10 minutes old on consumer broadband networks; expire in 60 minutes. Simulated on the last 24 hours: 1.0% of sessions affected, 0 signed-in.</p>
+                <p class="cf-ev">diff +6 −0 against policy v16 · success: cohort spend back under x2 · harm: human-check pass rate −2 pt</p>
+              </li>
+              <li class="cf-row a-you">
+                <p class="cf-sh"><time>03:12</time><b>Apply</b> <span class="pill wait">waiting</span></p>
+                <p class="cf-who"><span class="who who-you">you</span><span class="who-note">or your envelope</span></p>
+                <p class="cf-st">Outside the envelope: login always needs a person. Waiting for MK or ops-oncall; nothing is applied.</p>
+                <p class="cf-ev">reason path_class_never · approvers mk, ops-oncall · no answer means no change</p>
+              </li>
+              </ol>
+              <div class="cf-side">
+                <div class="cf-panel">
+                  <p class="cf-pk">The change</p>
+                  <dl class="art-kv">
+                  <div><dt>change</dt><dd><code>lower_cohort_budget</code></dd></div>
+                  <div><dt>path class</dt><dd><code>login</code></dd></div>
+                  <div><dt>cohort</dt><dd><code>new-sessions/consumer-broadband</code></dd></div>
+                  <div><dt>budget factor</dt><dd><code>0.25</code></dd></div>
+                  <div><dt>expires</dt><dd><code>60m</code></dd></div>
+                  </dl>
+                </div>
+                <div class="cf-panel">
+                  <p class="cf-pk">Tests, stated before the change</p>
+                  <dl class="art-kv">
+                  <div><dt>simulated</dt><dd>last 24 hours: <b>1.0%</b> of sessions affected, <b>0</b> signed-in</dd></div>
+                  <div><dt>success</dt><dd><code>cohort.spend_vs_baseline &lt; 2</code> <span class="pill">pending</span></dd></div>
+                  <div><dt>harm</dt><dd><code>human_check.pass_rate &lt; baseline - 2pt</code> <span class="pill">pending</span></dd></div>
+                  </dl>
+                </div>
+                <div class="cf-panel">
+                  <p class="cf-pk">Why it waits</p>
+                  <dl class="art-kv">
+                  <div><dt>envelope</dt><dd><code>path_class_never</code></dd></div>
+                  <div><dt>reason</dt><dd>login is in envelope.never: this path class always needs a person</dd></div>
+                  <div><dt>approvers</dt><dd>MK or ops-oncall</dd></div>
+                  <div><dt>no answer</dt><dd>no change</dd></div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+            <figcaption id="pb-cap" class="ui-cap">A recorded case: the draft is ready two minutes after the first sign, and nothing is applied. Sample data: CASE-0217 is made up to show the format, the same case as in the console, and it replays from source with <code>npm run replay -- case-0217</code>. <a href="/docs/cases/">How to read a case</a>.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="sec" id="replay" aria-labelledby="replay-h">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="label">The floor, in the first seconds</p>
             <h2 id="replay-h"><span class="dim">02:07, a leaked list arrives.</span> Seven seconds at the login.</h2>
-            <p>Automated logins from a proxy pool, a takeover attempt on a live account and an OTP pumping script, in the same seconds as one customer signing in. Each line is one decision BotRampart made before your password check ran.</p>
+            <p>Automated logins from a proxy pool, a takeover attempt on a live account and an OTP pumping script, in the same seconds as one customer signing in. Each line is one decision BotRampart made before your password check ran. This is the floor at work, before a case opens, and it holds with the Warden paused.</p>
           </div>
           <figure class="feed" aria-labelledby="replay-cap">
             <div class="feed-in">
@@ -145,7 +261,7 @@
       <section class="sec agent-sec" id="console" aria-labelledby="console-h">
         <div class="wrap">
           <div class="sec-head">
-            <p class="label frost">What you see in the console</p>
+            <p class="label frost">Ask the Warden why</p>
             <h2 id="console-h"><span class="dim">A customer calls about a changed email.</span> The answer is one reference away.</h2>
             <p>The console reads the decision log in your bucket: login attempts by cohort, codes sent per hour, the timeline of every session tied to one hashed login ID, and each refusal with the reference the customer sees.</p>
           </div>

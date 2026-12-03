@@ -551,3 +551,56 @@ claims:
     source_url: "https://github.com/johnmafly/botrampart-site/blob/main/experiments/verify-bench.json"
     quote: "\"verify_p99_us\": 2.58,"
     checked: "2026-11-18"
+  # --- The field: what each vendor's AI does (agent-first, inner pages). Fetched 2026-12-03. ---
+  # source_title: "Cloudflare docs: Cloudy AI agent (beta)"
+  # Page last updated Apr 20, 2026. Two consecutive sentences of the overview. Quote matched fetched
+  # text exactly (after whitespace collapse).
+  - id: "cf-cloudy"
+    claim: "Cloudflare's AI agent Cloudy, in beta, is powered by Workers AI; it helps identify and solve issues in rule configurations, helps investigate threat events and gives recommendations."
+    where: ["/field/"]
+    source_url: "https://developers.cloudflare.com/fundamentals/reference/cloudy-ai-agent/"
+    quote: "Cloudy is powered by Workers AI and helps identify and solve issues such as identifying redundant rules, optimizing execution order, analyzing conflicting rules, and identifying disabled rules. Cloudy can also help investigate threat events and provide actionable recommendations."
+    checked: "2026-12-03"
+  # source_title: "Cloudflare docs: Verified bots"
+  # First of the two bars a Verified bot or agent meets. The page says signed agents are Verified
+  # as of July 1, 2026. Quote matched fetched text exactly (after whitespace collapse).
+  - id: "cf-verified-agents"
+    claim: "Cloudflare verifies bots and agents that identify themselves deterministically, through a cryptographic Web Bot Auth signature, a published IP list with a stable user-agent, or reverse DNS."
+    where: ["/field/"]
+    source_url: "https://developers.cloudflare.com/bots/concepts/bot/verified-bots/"
+    quote: "Honest self-identification — it declares who it is deterministically, through a cryptographic Web Bot Auth signature, a published IP list with a stable user-agent, or reverse DNS."
+    checked: "2026-12-03"
+  # source_title: "DataDome docs: Connecting to the DataDome MCP Server"
+  # Quote matched fetched text exactly (after whitespace collapse).
+  - id: "dd-mcp"
+    claim: "DataDome's MCP server connects a customer's own AI assistant to their DataDome account, to ask natural-language questions about Trend Reports."
+    where: ["/field/"]
+    source_url: "https://docs.datadome.co/docs/connecting-to-the-datadome-mcp-server"
+    quote: "Once connected, you can ask natural-language questions about your Trend Reports (traffic analytics, bot activity, threat trends, etc.) without leaving your AI assistant."
+    checked: "2026-12-03"
+  # source_title: "DataDome docs: Connecting to the DataDome MCP Server (data scope)"
+  # The "Data scope" note on the same page. Quote matched fetched text exactly (after whitespace
+  # collapse).
+  - id: "dd-mcp-scope"
+    claim: "Data access through DataDome's MCP server is limited to Trend reports."
+    where: ["/field/"]
+    source_url: "https://docs.datadome.co/docs/connecting-to-the-datadome-mcp-server"
+    quote: "At the moment, MCP data access is limited to Trend reports."
+    checked: "2026-12-03"
+  # source_title: "DataDome docs: Agentic Trust dashboard, Access Control"
+  # Quote matched fetched text exactly (after whitespace collapse).
+  - id: "dd-agent-policies"
+    claim: "DataDome ships recommended policies for all known AI agents, calibrated by each agent's business relevance and trust level."
+    where: ["/field/"]
+    source_url: "https://docs.datadome.co/docs/agentic-trust-dashboard-access-control"
+    quote: "DataDome ships with out-of-the-box recommended policies for all known AI agents, calibrated based on each agent's business relevance and overall trust level."
+    checked: "2026-12-03"
+  # source_title: "Netacea: new Trust Layer launches for enterprises operating in the agentic economy"
+  # Netacea's own blog, dated 23/03/26. Quote matched fetched text exactly (after whitespace
+  # collapse).
+  - id: "net-trust-layer"
+    claim: "Netacea launched a Trust Layer in March 2026 for sites visited by AI agents and other automation."
+    where: ["/field/"]
+    source_url: "https://netacea.com/blog/netaceas-new-trust-layer-launches-for-enterprises-operating-in-the-agentic-economy/"
+    quote: "We have launched a new Trust Layer to help enterprises operate more safely and effectively as AI agents and other forms of automation shape the web as we know it."
+    checked: "2026-12-03"
