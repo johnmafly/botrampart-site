@@ -146,6 +146,13 @@ test("home #before, #trust, #foundations, #work, #autoinstall, #solutions and #p
   for (const where of ["Slack", "Console", "Pull request", "MCP and the br CLI", "Models"]) assert.ok(work.includes(where), `#work names ${where}`);
   assert.match(work, /Approve for 60 min/, "the Slack approval is real UI");
   assert.match(work, /Your key, or a local model\./);
+  // The playbook cards say only what the typed change list can do: a mint limit is permanent and a
+  // person approves it; the cart path already needs a proof-of-work, so the draft lowers a budget.
+  const cards = text(section(home, "solutions"));
+  assert.equal(CHANGE_TYPES.set_mint_limit.needs_expiry, false);
+  assert.equal(CHANGE_TYPES.set_mint_limit.unattended, false);
+  assert.match(cards, /drafts a tighter mint limit for you to approve/);
+  assert.doesNotMatch(cards, /mint limit with an expiry|proof-of-work on every add-to-cart/);
   const auto = section(home, "autoinstall");
   assert.match(auto, /<p class="label">Autoinstall · the Warden's first job<\/p>/);
   assert.match(auto, /<h2 id="autoinstall-h">It installs itself\./);
