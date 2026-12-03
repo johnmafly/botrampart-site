@@ -68,6 +68,24 @@ The integration is an HTTP contract, defined in full in the [OpenAPI spec](/spec
 | `BR-Cost` | Your app sets it when a response's true cost is known only afterwards; the difference is settled on the session. |
 | Core | One small service you run on Cloudflare Workers or as one container. Challenges, policy, counters and the decision log in your bucket. |
 
+## Where the Warden works {#warden}
+
+Whichever option you pick, BotRampart's agent, the Warden, works beside your traffic and never in the request path. Your integration decides each request locally. The Warden reads what it logged, and its changes arrive the way every policy change does: as the next policy version at the next sync.
+
+<!-- table: wide -->
+| The loop needs | It comes from | You add |
+| --- | --- | --- |
+| Decisions, each with its rule and policy version | The decision log in your bucket, `decisions/` | Nothing |
+| A state for every five-minute window | `state_5m/` in your bucket, built by Core | Nothing |
+| Every policy version, with its approver | `policy/` in your bucket | Nothing |
+| A place for case files | `cases/` in your bucket, beside `decisions/` | Nothing |
+| A model for the Warden | Your own model key, or a local model | [One setting](/docs/configuration/#warden) |
+| A person to approve | Slack first; a pull request on the policy file or the console | [`autonomy.approvers`](/docs/policy/#autonomy) in the policy file |
+
+A temporary change is one entry under `overrides` in the policy, with its own `expires_at`. The SDK or edge adapter drops the entry at that time by its own clock, even with Core unreachable. [Wire it in](/docs/wire/#overrides) shows the sync that delivers one.
+
+Request economics is the floor. With the Warden paused or its model down, the cookie, the budgets, the challenge ladder and the policy file still decide every request, exactly as this page describes.
+
 ## Start in observe mode {#observe}
 
 Observe mode decides every request, logs the decision and lets it through, so you see each decision BotRampart makes before it acts on any. You need:
@@ -76,6 +94,7 @@ Observe mode decides every request, logs the decision and lets it through, so yo
 - Somewhere to run Core: a Cloudflare account (Workers Paid starts at $5 a month{{c:cf-workers-price}}) or any host that runs one container. Recommended: 256 MB of memory. No database server.
 - An S3-compatible bucket: Cloudflare R2, Amazon S3 or MinIO.
 - Optional: a key for a decision-model provider, or a self-hosted model. Without one, the five-minute loop is off and everything else works.
+- Optional: a model for the Warden, on your own key or running locally. Without one, no case is investigated and everything else works.
 
 ### 1. Configure Core {#core}
 
@@ -126,12 +145,25 @@ curl -X POST "http://localhost:8787/v1/policy/simulate" \
 
 Switch `mode` to `"enforce"` with the default policy. Ordinary browsing stays inside the refill rate and sees nothing. Clients that cannot run JavaScript keep reading general pages on their 30-unit allowance and are asked for a proof-of-work on costly paths. Run the five-minute loop in shadow first, then let rules act on its answers once they match the calls you make yourself.
 
+### 7. Hand the loop to the Warden {#hand-over}
+
+The Warden starts at L1 Approve: it drafts each change and waits for a named person. Name your approvers in the policy file and publish it like any other change. Nothing it drafts reaches traffic until one of them says yes.
+
+```yaml op=putPolicy title="botrampart.policy.yaml: who may say yes"
+autonomy:
+  level: approve                  # explain | approve | envelope
+  approvers: [mk, ops-oncall]
+```
+
+L2 Envelope is off until you turn it on. [Autonomy and the envelope](/docs/autonomy/) covers when to.
+
 ## Next steps {#next}
 
 <!-- next -->
 - [Wire it in](/docs/wire/): Wire the backend SDK into your app: settings, routes, challenges, sign-in, logs
 - [Inside BotRampart](/docs/inside/): See each component, the data layout and the threat model
 - [Integrations](/docs/integrations/#edge): Set up nginx, a Cloudflare Worker or CloudFront
+- [MCP server and CLI](/docs/mcp/): Work a case from a terminal or your own coding agent
 - [Autoinstall](/docs/autoinstall/): Write the prompt for your stack and your coding agent
 - [Configuration](/docs/configuration/#core): Tune every Core and SDK setting
 - [Policy reference](/docs/policy/): Write path classes, budgets and rules

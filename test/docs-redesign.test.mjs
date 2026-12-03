@@ -52,17 +52,17 @@ test("docs home: the first runnable command and the agent prompt come straight a
 test("quickstart: numbered steps that open with a command and end in a published expected output", () => {
   const a = article("/docs/getting-started/");
   const steps = [...a.matchAll(/<h2 id="([^"]+)" class="doc-step"><span class="step-n">(\d+)<\/span> ([^<]+)<\/h2>/g)].map((m) => [m[2], m[1], m[3]]);
-  assert.deepEqual(steps.map((s) => s[0]), ["1", "2", "3", "4"], "four numbered steps, in order");
+  assert.deepEqual(steps.map((s) => s[0]), ["1", "2", "3", "4", "5"], "five numbered steps, in order: step 5 replays a recorded case (agent-first, 2026-12-03)");
   assert.equal(steps[0][1], "from-source", "step 1 keeps the published #from-source anchor");
   const firstH2 = a.indexOf("<h2 ");
   assert.ok(firstH2 > 0 && a.slice(0, firstH2).split("</p>").length <= 4, "nothing but the lede and one facts line above step 1");
   const bs = blocks("/docs/getting-started/");
   assert.equal(bs[0].code, `${RUN.clone}\ncd ${RUN.dir}`, "the first block on the page is the clone command");
   const cmds = bs.filter((b) => b.lang === "shell").map((b) => b.code);
-  assert.deepEqual(cmds, [`${RUN.clone}\ncd ${RUN.dir}`, RUN.test, RUN.bench, RUN.snippet], "one command per step: clone, test, bench, run the sample");
+  assert.deepEqual(cmds, [`${RUN.clone}\ncd ${RUN.dir}`, RUN.test, RUN.bench, RUN.snippet, "npm run replay"], "one command per step: clone, test, bench, run the sample, replay a case");
   const expected = bs.filter((b) => /^Expected output/.test(b.title));
-  assert.equal(expected.length, 3, "steps 2, 3 and 4 each publish their expected output");
-  assert.equal(bs.at(-1).title, "Expected output", "the last block on the page is the last step's expected output");
+  assert.equal(expected.length, 4, "steps 2 to 5 each publish their expected output");
+  assert.equal(bs.at(-1).title, "Expected output: CASE-0214, the six stages", "the last block on the page is the last step's expected output");
   assert.doesNotMatch(a, /id="(when-to-use|core|sdk|script|enforce)"/, "the settings tables without code are gone");
 });
 

@@ -294,7 +294,7 @@ test("playbooks: the nine tools as the code has them, none of which publishes, t
 test("verify: the tests are written in the grammar the code parses, harm is checked on every window, and CASE-0031 shows a change reverting itself", () => {
   const a = article("verify");
   const table = a.match(/<h2 id="grammar">[\s\S]*?<table>([\s\S]*?)<\/table>/)[1];
-  assert.deepEqual([...table.matchAll(/<th scope="row"><code>([a-z_.]+)<\/code><\/th>/g)].map((m) => m[1]), Object.keys(METRICS), "the four metrics a test can read");
+  assert.deepEqual([...table.matchAll(/<th scope="row"><code>([a-z_.]+)<\/code><\/th>/g)].map((m) => m[1]), Object.keys(METRICS), "the five metrics a test can read");
   // Every test printed on a Warden page parses, and the sample case's tests are the replay's.
   let parsed = 0;
   for (const slug of SLUGS) for (const [expr] of md(slug).matchAll(/\b[a-z_]+\.[a-z_]+ (?:<=|>=|<|>) (?:baseline(?: [+-] \d+pt)?|x?\d+(?:\.\d+)?%?)/g)) { parseTest(expr); parsed += 1; }

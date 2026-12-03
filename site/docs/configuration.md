@@ -3,11 +3,11 @@ title: Configuration
 nav: Configuration
 group: Developer guide
 order: 33
-description: Every BotRampart setting: backend and browser SDK options, Core's settings and secrets, credentials, site keys, the cookie, headers and failure modes.
+description: Every BotRampart setting: SDK options, Core's settings and secrets, the Warden's model, key and approvers, credentials, the cookie, headers and failure modes.
 lede: Find any setting fast: where it lives and what it changes. The policy file has its own reference; this page covers everything around it.
 ---
 
-Settings live in four places: the backend SDK, the browser script, Core and your secret store. The policy file has its own reference; this page covers everything around it.
+Settings live in four places: the backend SDK, the browser script, Core and your secret store. The Warden adds a model, a read-only key and the `autonomy` block of the policy file. The policy file has its own reference; this page covers everything around it.
 
 ## The minimum to set {#quickstart}
 
@@ -15,6 +15,7 @@ Settings live in four places: the backend SDK, the browser script, Core and your
 2. Add the [script tag](#browser) with `data-site`.
 3. Give [Core](#core) its lake URL, its decision provider and the `br_keys` and `lake_writer` secrets.
 4. Log and strip the [response headers](#headers) at your edge.
+5. Give [the Warden](#warden) a model and name your approvers. Without a model it investigates nothing, and everything else works.
 
 ```shell title="Core's environment"
 BR_LAKE_URL=s3://acme-botrampart/br/v1/
@@ -32,6 +33,8 @@ BR_DECISION_PROVIDER=off
 | Browser SDK options | The script tag and the browser SDK's settings | [Browser SDK options](#browser) |
 | Core settings and secrets | Core's environment and secret store | [Core](#core) |
 | Path classes, budgets, mint limits, rules | `botrampart.policy.yaml`, one per site, in Git | [Policy reference](/docs/policy/) |
+| The Warden's model and key | Core's environment and secret store | [The Warden](#warden) |
+| Approvers, the envelope and the Warden's limits | The `autonomy` block of `botrampart.policy.yaml` | [Autonomy](/docs/policy/#autonomy) |
 | Edge adapter settings | The nginx module's directives, the Worker's or Lambda@Edge function's configuration | [Integration points](/docs/integrations/#integration-points) |
 | Credentials | Your secret store | [Credentials and roles](#credentials) |
 
@@ -75,14 +78,51 @@ For EU sites, run `signals: "minimal"` or `"off"` and document the cookie as a s
 
 On Cloudflare, Core's configuration is a Wrangler configuration with D1, KV, Durable Objects, R2, Queues and a Cron Trigger; in one container it uses SQLite or Postgres and an SQLite file or Valkey. The [ports table](/docs/architecture/#core) maps each.
 
+## The Warden {#warden}
+
+The Warden runs beside Core, never in the request path. It needs a model and a read-only key; everything else it may do is written in the policy file, where a change to it is a reviewed policy change.
+
+In Core's environment and secret store:
+
+- **`BR_WARDEN_PROVIDER`.** The Warden's model: a hosted provider on your own key, such as `openai`; `local` for a model you run; or `off`. Separate from `BR_DECISION_PROVIDER`.
+- **`BR_WARDEN_MODEL`.** The tool-using model it investigates with, such as `tool-model-1`. [`getAgent`](/docs/api/#op-getAgent) reports it as `model.name`.
+- **`BR_WARDEN_MODEL_URL`.** Where a local model answers, such as `http://models.internal:8000/v1`. With `local`, no part of an investigation leaves your network.
+- **Secret `warden_model_key`.** Your own key for a hosted model. The model bill is on your provider's invoice.
+- **Secret `br_agent_key`.** The Warden's read-only key for Core ([`agentKey`](/docs/api/#security-agentkey)). Issue a second one for [`br mcp`](/docs/mcp/).
+
+In the `autonomy` block of the policy file:
+
+- **`autonomy.level`.** How far it goes without a person: `explain`, `approve` (the default) or `envelope`.
+- **`autonomy.approvers`.** Who may say yes, such as `[mk, ops-oncall]`. `decideChange` refuses anyone else.
+- **`autonomy.envelope`.** The limits on unattended action, under `allow`, `never` and `verify`. Read only when the level is `envelope`. [Every key](/docs/policy/#envelope) is in the policy reference.
+- **`autonomy.envelope.limits`.** Caps on the Warden's own work, on your key: `{ cases_per_day: 20, model_usd_per_month: 40 }` in the example policy.
+- **`autonomy.limits.max_sessions_affected`.** [The ceiling on any draft](/docs/policy/#ceiling): the largest share of sessions its simulation may touch. `20%` unless you set it.
+
+Pausing is a command, not a setting. `br agent pause` stops the Warden at once and `br agent resume` starts it again; both take a person's console token. `br agent status` shows which state it is in:
+
+```shell op=getAgent title="br agent status (sample data)"
+br agent status
+
+the Warden · running · L2 Envelope
+model      tool-model-1 · your own key · answering
+key        agentKey, read-only · 9 tools, none publishes
+cases      2 open · 1 awaiting approval · 0 queued · 1 opened today
+cohorts    no cohort paused
+last look  19 Nov 03:15, the last five-minute window
+```
+
+Request economics is complete alone. With the Warden paused, set to `off` or its model down, budgets, the challenge ladder and the policy file decide every request, and applied temporary changes still expire on time.
+
 ## Credentials and roles {#credentials}
 
 | Credential | Used by | For |
 | --- | --- | --- |
 | Instance key ([`instanceKey`](/docs/api/#security-instancekey)) | Each backend SDK deployment | `POST /v1/sync`. Stored with the site secrets, for example `/run/secrets/br_keys`. |
-| Console token ([`consoleToken`](/docs/api/#security-consoletoken)) | Console, agent, CLI | Reading policy and decisions needs a viewer role; publishing a policy needs an admin role. The agent inherits the asking person's role. |
+| Console token ([`consoleToken`](/docs/api/#security-consoletoken)) | A person: the console, Slack, the `br` CLI | Reading policy, decisions and cases needs a viewer role; publishing a policy needs an admin role. Approving or rejecting a change also needs the person's name in `autonomy.approvers`. |
+| Agent key ([`agentKey`](/docs/api/#security-agentkey)) | The Warden; `br mcp` for your coding agent | Read-only: decisions, states, policy versions, cases and changes. It writes a finding or a draft onto a case. It cannot approve, reject, revert, pause or publish. |
+| Core's workflow credential | Core's workflow, and nothing else | Publishes each approved change as the next policy version, and each revert. No person, CLI or agent holds it. |
 | Ingest key ([`ingestKey`](/docs/api/#security-ingestkey)) | The Vector log pack's HTTP sink | `POST /v1/ingest/rollups`. |
-| Lake reader | The agent | A key scoped read-only to `br/v1/`. |
+| Lake reader | The Warden | A key scoped read-only to `br/v1/`. When a person asks the Warden a question, the answer is limited to that person's role. |
 | Single sign-on | People signing in to the console | SAML or OIDC from your identity provider, with roles mapped to viewer and admin. Enterprise edition. |
 
 Routes under `/_br` take no credentials: the session travels in the first-party cookie.
@@ -131,6 +171,10 @@ proxy_hide_header BR-Decision;
 | Clock skew | 60 seconds of tolerance. |
 | Key rotation | Two keys accepted at once. |
 | Instances out of step | In-memory budgets reconcile at each sync; overspend is bounded by one sync interval. |
+| The Warden paused | It investigates nothing and drafts nothing. Drafts already waiting stay where they are. Every request is still decided, and applied temporary changes still expire. |
+| The Warden's model unreachable | Cases queue until it answers; `getAgent` reports `model.reachable: false`. Nothing is applied. Every request is still decided. |
+| A temporary change reaches its expiry with Core unreachable | The SDK drops the `overrides` entry at `expires_at` by its own clock. |
+| Nobody answers a draft | Nothing is applied. The standing rules carry on. |
 
 ## Next steps {#where-next}
 
@@ -138,5 +182,6 @@ proxy_hide_header BR-Decision;
 - [Policy reference](/docs/policy/): Write the policy file
 - [SDK reference](/docs/sdk/#routes): See every route and header the SDK sets
 - [Self-hosting](/docs/self-hosting/): Run Core in production
+- [Autonomy and the envelope](/docs/autonomy/): Decide what the Warden applies without you
 - [Trust boundaries](/docs/security/#boundaries): Know what each credential can reach
 - [consoleToken](/docs/api/#security-consoletoken): Read the credential schemes

@@ -62,7 +62,7 @@ test("Architecture design: three layers, every section, and every published anch
   // The first figure on the page is the three layers, and its annotations make the claims checkable.
   assert.match(layers, /<figure class="diagram" tabindex="0"><svg role="img" aria-label="BotRampart in three layers\./);
   const svg = src("site/assets/docs/warden-layers.svg");
-  for (const claim of ["What you meet", "What moves a change", "What everything runs on", "a person's credential only", "no answer = no change", "the only writer", "separate credential", "no network call per request", "your bucket", "Code, not a model."]) assert.ok(svg.includes(claim.replace("'", "'")), `warden-layers.svg says: ${claim}`);
+  for (const claim of ["What you meet", "What moves a change", "What everything runs on", "a person's credential decides", "no answer = no change", "the only writer", "separate credential", "no network call per request", "your bucket", "Code, not a model."]) assert.ok(svg.includes(claim.replace("'", "'")), `warden-layers.svg says: ${claim}`);
   // Components: the Warden, Core's workflow, and the case store are named where each runs.
   const comp = rowHeads(section("architecture", "components", "principles"));
   for (const c of ["Core", "Core's workflow", "Lake", "The Warden", "Console"]) assert.ok(comp.includes(c), `components: ${c}`);

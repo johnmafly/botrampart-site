@@ -84,16 +84,16 @@ The only regular conversation between your app and Core. Each instance posts cou
 ```http op=syncInstance title="One sync exchange"
 POST /v1/sync
 Authorization: Bearer <instance key>
-{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823500,
+{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823300,
   "sessions": [ { "sid": "7c1e09a4b2d3", "path_class": "search", "n": 41, "cost": 205, "s2xx": 40, "s4xx": 1, "tier": 1, "credits": 12 } ],
-  "events":   [ { "ts": 1794823561, "type": "decision", "ref": "BR-7F3K2Q", "action": "challenge", "tier": "human", "rule": "over-budget" } ],
+  "events":   [ { "ts": 1794823361, "type": "decision", "ref": "BR-7F3K2Q", "action": "challenge", "tier": "human", "rule": "over-budget" } ],
   "mint":     [ { "key": "prefix:203.0.113.0/24", "n": 14 } ] }
 
 200 OK
 { "policy": null,
   "directives": [ { "id": "d_01JD…", "match": { "asn_class": "hosting", "session_age": "under_10m", "path_class": "search" },
                     "set": { "ai.attack": 0.96, "ai.intent": "content_scraping", "ai.action": "human_check", "ai.confidence": 0.64 },
-                    "answer": "a_01JD7K…", "expires": 1794827400 } ],
+                    "answer": "a_01JD7K…", "expires": 1794826800 } ],
   "revoked": [ "a41b77c2d9e0" ],
   "mint_pressure": [ { "key": "prefix:203.0.113.0/24", "multiplier": 4 } ],
   "spent": [ { "sid": "7c1e09a4b2d3", "total": 1240 } ],

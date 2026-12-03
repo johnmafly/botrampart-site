@@ -3,11 +3,11 @@ title: Integrations
 nav: Integrations
 group: Developer guide
 order: 32
-description: How BotRampart fits your stack: backend SDKs, edge adapters, mobile apps, where Core runs, object storage, Redis, model providers, logs and Slack.
+description: How BotRampart fits your stack: SDKs, edge adapters, where Core runs, your bucket, Redis, model providers, logs, and where the Warden asks for approval.
 lede: Connect BotRampart to what you already run, and to nothing you did not choose: your app, your edge, your bucket and your model provider.
 ---
 
-BotRampart connects to your app, your edge, your bucket and your model provider, and to nothing you do not choose. Each section names one system and how BotRampart talks to it.
+BotRampart connects to your app, your edge, your bucket and your model provider, and to nothing you do not choose. Its agent, the Warden, meets your team where it already works: Slack first, then a pull request on the policy file or the console. Each section names one system and how BotRampart talks to it.
 
 > [!TIP]
 > Every integration point verifies the same `__br_s` cookie and speaks the same SDK routes, so moving from a backend SDK to an edge adapter keeps your policy unchanged.
@@ -56,6 +56,19 @@ The backend SDK runs inside your app, in front of your handlers, with the [setti
 
 The lake is any S3-compatible bucket: Cloudflare R2, Amazon S3, MinIO, Google Cloud Storage or Azure Blob. Core writes through the S3 API only; tables are Parquet, states and answers JSON, policy versions YAML. Keeping 1 TB on R2 costs about $15 a month at $0.015 per GB-month, with no egress charge.{{c:r2-price}}
 
+The same bucket is the Warden's memory and its receipt. It reads four prefixes with a read-only key, and Core writes each case file under `cases/`, beside `decisions/`. The file named here is CASE-0214's. Sample data.
+
+```text title="What the loop reads and writes in your bucket"
+s3://acme-botrampart/br/v1/
+  decisions/   every non-allow decision, with its rule and policy version      the Warden reads
+  state_5m/    one state per five-minute window: the numbers and the bands     the Warden reads
+  answers/     the decision model's typed answers                              the Warden reads
+  policy/      every policy version, with its approver and its expiry          the Warden reads
+  cases/       one file per case: cases/2026/11/16/CASE-0214.json              Core writes
+```
+
+Case files are JSON in an open format. They stay in your bucket when you stop using BotRampart, and anyone with read access can check the Warden's work without asking us.
+
 ## Shared budgets: Redis and Valkey {#store}
 
 By default each app instance keeps budgets in memory and reconciles spend at each sync. Set the backend SDK's [`store`](/docs/configuration/#backend) to a Redis or Valkey client to make budgets exact across instances.
@@ -85,14 +98,37 @@ The five-minute loop talks to one interface, `decide(input, questions) → answe
 | A self-hosted model | Nothing leaves your network. |
 | `off` | The loop is off; everything else works. |
 
+The Warden's own model is a second, separate setting: any tool-using model on your own key, or a local model. [Models and cost](/docs/models/) compares the two jobs, and [Configuration](/docs/configuration/#warden) has the settings.
+
 The state the model sees follows Google's published guidance: numbers are compared in code and passed as named buckets,{{c:gd-guide-code}} and input is treated as untrusted.{{c:gd-guide-untrusted}}
 
-## The agent's channels {#agent}
+## Where the Warden meets you {#agent}
 
-- **Slack.** The agent runs as an app each customer creates in their own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed.
-- **The console.** Served by Core: ask the agent beside the decision search and the policy editor.
-- **Email.** Scheduled digests of spend, pass rates and refusals, and answers to questions sent to the agent's address.
-- **Your model key.** The agent uses your own model key or a local model, and reads the lake through DuckDB with a read-only key.
+A drafted change needs a person's yes. Slack is the first place it asks; a pull request on the policy file and the console are the others. Every surface ends in the same call, [`decideChange`](/docs/api/#op-decideChange), with that person's credential.
+
+<!-- table: wide -->
+| Surface | What arrives |
+| --- | --- |
+| Slack | One message: the sentence, the simulation, the two tests, and buttons to approve or reject. The app is one you create in your own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed. Recorded as `via: slack`. |
+| A pull request | The change as a diff against `botrampart.policy.yaml` in your repository. An approver's review is the approval. Recorded as `via: pull_request`. |
+| The console | The case inbox, served by Core, with the case file beside the diff. Recorded as `via: console`. |
+| A terminal | `br changes approve` and `br changes reject`. [MCP server and CLI](/docs/mcp/) has every command. Recorded as `via: cli`. |
+
+What every surface sends:
+
+```http op=decideChange title="MK approves in Slack (sample data)"
+POST /v1/changes/chg_0214_1/decision
+Authorization: Bearer <console token>
+
+{ "decision": "approve", "keep": "temporary", "via": "slack" }
+```
+
+- **No answer means no change.** The draft waits, and your standing rules carry on.
+- **Your coding agent.** `br mcp` serves the read tools and `draft_change` over MCP. It has no tool that approves.
+- **Email.** The weekly pass arrives as a digest: spend, pass rates, refusals, rules that never fire and changes that expired.
+- **Your model key.** The Warden runs on your own model key or a local model, and reads the lake through DuckDB with a read-only key.
+
+Request economics is the floor under all of it. With Slack down, the Warden paused or its model unreachable, budgets, the challenge ladder and the policy file keep deciding every request.
 
 ## Traffic that carries no cookie {#no-cookie}
 
@@ -117,5 +153,6 @@ The state the model sees follows Google's published guidance: numbers are compar
 - [Autoinstall](/docs/autoinstall/): Write the prompt for your stack and your coding agent
 - [Choose an integration](/docs/choose/): Compare a backend SDK, an edge adapter and a mobile SDK
 - [Wire it in](/docs/wire/): Wire routes, headers and signals
+- [MCP server and CLI](/docs/mcp/): Give your coding agent the read tools and `draft_change`
 - [Configuration](/docs/configuration/): Set every option
 - [Core settings](/docs/configuration/#core): Pick the decision-model provider

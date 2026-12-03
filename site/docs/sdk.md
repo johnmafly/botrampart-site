@@ -3,11 +3,11 @@ title: SDK reference
 nav: SDK reference
 group: Reference
 order: 51
-description: What BotRampart's SDKs expose: the routes mounted under /_br, the headers set and read, br.identify, and the browser SDK's status, challenges and signals.
-lede: Wire BotRampart into your app, your edge, your mobile app and the browser with one SDK surface. Each part links to its HTTP exchange, so you can also integrate over HTTP directly.
+description: What BotRampart's SDKs expose: the /_br routes, headers, br.identify, challenges and signals, and what they do for the loop: cohorts, overrides and counters.
+lede: Look up everything the SDKs do, in your app, at your edge, in your mobile app and in the browser. Each part links to its HTTP exchange, and one section covers what the SDK does for the loop the Warden runs.
 ---
 
-The SDKs are how BotRampart runs in your app, at your edge, in your mobile app and in the browser. This page lists what each one exposes on the wire, linked to the matching operation in the API reference.
+The SDKs are how BotRampart runs in your app, at your edge, in your mobile app and in the browser. This page lists what each one exposes on the wire, linked to the matching operation in the API reference. The SDK decides every request locally, with no call to Core and no call to a model; [The SDK and the loop](#loop) covers what it does for the Warden's changes.
 
 ## Set it up in three steps {#quickstart}
 
@@ -87,6 +87,87 @@ res.set("BR-Cost", String(rowsExported / 100));
 ### `br.identify` {#identify}
 
 Attaches your user's login ID to the session once they authenticate. BotRampart stores only a keyed hash of it, `HMAC-SHA256(site_uid_key, login ID)`, as the session's [`uid`](/docs/api/#schema-UidHash). Signed-in sessions refill at the policy's `identified_multiplier` (3 in the default policy), are exempt from network mint pressure, and their spend is also summed per account up to `account_ceiling_per_hour`, so one account cannot fan out over many cookies.
+
+## The SDK and the loop {#loop}
+
+The Warden never sits in the request path, and the SDK never calls it. What reaches the SDK from the loop is data in the policy it already syncs: `ai.*` fields with an expiry, and entries under `overrides`. The SDK does five things for the loop.
+
+### It decides locally {#local}
+
+Every decision is made in your process from the cookie, the local budget and the last synced policy, with no network call. [The benchmark](/docs/getting-started/#bench) in the quickstart times that path on your own machine. No request waits on Core, and none waits on a model. The model never blocks or allows a client; a rule in your policy does, and the SDK evaluates it.
+
+### Cohort resolution {#cohorts}
+
+A change can name a cohort, such as `new-sessions/hosting`. The SDK resolves a session's cohort from two things it already holds, and applies a cohort's entry only to sessions inside it. A cohort name is `<session age>/<network class>`:
+
+<!-- table: wide -->
+| Part | Name | The SDK reads | Matches |
+| --- | --- | --- | --- |
+| Session age | `new-sessions` | `session.age`, from the cookie | Sessions under 10 minutes old (`session_age: under_10m`) |
+| Session age | `established` | The same | Sessions over 10 minutes old (`session_age: over_10m`) |
+| Network class | `hosting` | `net.asn_class` of the address | Hosting networks |
+| Network class | `consumer-broadband` | The same | Consumer broadband networks (`consumer_broadband`) |
+| Network class | `mobile` | The same | Mobile networks |
+| Network class | `other` | The same | Every other network |
+
+Two ages and four classes make eight cohort names. The schema is [`CohortName`](/docs/api/#schema-CohortName); any other name is refused when a change is compiled, so it never reaches the SDK.
+
+### Overrides and their expiry {#overrides}
+
+A temporary change is one entry under `overrides` in the policy. This is the entry policy v13 carries for CASE-0214. Sample data.
+
+```yaml op=putPolicy title="Policy v13: the entry the SDK applies"
+overrides:
+  - change: chg_0214_1
+    cohort: new-sessions/hosting
+    path_class: search
+    budget_factor: 0.5
+    expires_at: "2026-11-16T11:12:00Z"
+```
+
+<!-- table: wide -->
+| Key | What the SDK does while the entry is in force |
+| --- | --- |
+| `change` | Nothing: it is the id of the change that put the entry there, for the log. |
+| `cohort` | Applies the entry only to sessions in this cohort. Without it, to every session. |
+| `path_class` | Applies the entry only to requests in this path class. |
+| `budget_factor` | Lets the cohort spend this share of the proof-of-work grant on the path class. Past it, a request there meets the next challenge. At 0.5 and a grant of 300, that is 150 units. |
+| `min_tier` | Asks the cohort for this tier before the path class. |
+| `cost` | Charges this many units for a request to the path class. |
+| `expires_at` | Stops applying the entry at this time, by the SDK's own clock. |
+
+A change is published in steps, and `rollout` on the version says which one it is at. At `log` the SDK records what the entry would do and acts on nothing. At `share` it applies the entry to that share of the cohort. At `enforced` it applies it to all of the cohort.
+
+The expiry is enforced where the decision is made. If Core cannot be reached to publish the revert, the entry is still dropped at `expires_at`, within the same 60 seconds of clock tolerance as the cookie. An entry never raises a session's budget and never names a client: unattended, a change can raise a bot's price. It cannot lock a person out.
+
+### `policy_version` on every decision {#policy-version}
+
+Each instance reports the version it enforces in every [`syncInstance`](/docs/api/#op-syncInstance) call, and every decision record carries the version that decided it:
+
+```http op=getDecision title="A decision names its policy version"
+GET /v1/decisions/BR-7F3K2Q
+
+{ "ref": "BR-7F3K2Q", "ts": "2026-11-16T10:02:41Z",
+  "action": "challenge", "tier": "human", "rule_id": "over-budget",
+  "policy_version": 12, "credits": 3, "cost": 5, "path_class": "search" }
+```
+
+That number is how Verify knows which windows to read. Windows are five minutes each, counted from the moment a version goes live, and a decision under v13 is evidence about v13's change and nothing else.
+
+### The counters behind the five test metrics {#counters}
+
+A change declares a success test and a harm test before it is applied. Code evaluates both afterwards, over counters the SDK already sends. The SDK sends counts and events, never a judgement.
+
+<!-- table: wide -->
+| Metric | What it measures | Counters the SDK sends |
+| --- | --- | --- |
+| `cohort.spend_vs_baseline` | The cohort's spend on the path class, over its baseline for that hour of the week. | `cost` per session and path class in each sync ([`SessionCounter`](/docs/api/#schema-SessionCounter)) |
+| `human_check.pass_rate` | Human checks passed out of those shown, among sessions that send input events. | `challenge_issued` and `challenge_passed` events with `tier: human` ([`DecisionEvent`](/docs/api/#schema-DecisionEvent)), and `input_events` from [signals](#signals) |
+| `signed_in.challenged_share` | Signed-in sessions shown any challenge, out of all signed-in sessions. | `challenge_issued` events, and the `uid` hash [`br.identify`](#identify) attaches |
+| `complaints.by_reference` | Decision references quoted back to support or in Slack. | The `ref` on every refusal. Core counts each one a person quotes. |
+| `priced_paths.completion_rate` | Requests to priced paths that get your app's answer, out of those made, among sessions that send input events. | `n` and `s2xx` per session and path class in each sync, for every class that costs units |
+
+The test grammar is in the [policy reference](/docs/policy/#tests). No model is asked whether a change worked.
 
 ## Browser SDK {#browser}
 
@@ -169,6 +250,8 @@ The iOS and Android SDKs protect your native app's calls to your API with the sa
 
 <!-- next -->
 - [Configuration](/docs/configuration/#backend): Set every option for each SDK
+- [Policy reference](/docs/policy/#overrides): Read every key of an override and the test grammar
+- [Verify and roll back](/docs/verify/): See how the counters become a verdict
 - [API reference](/docs/api/): Read the HTTP exchange behind each route
 - [Policy reference](/docs/policy/#fields): Write rules on `signals.*` fields
 - [Choose an integration](/docs/choose/): Pick a backend SDK, an edge adapter or a mobile SDK

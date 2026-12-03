@@ -15,10 +15,10 @@ An agent that defends a site is a new thing to attack. This page lists what the 
 
 | Credential | Held by | Can | Cannot |
 | --- | --- | --- | --- |
-| The Warden's key (`agentKey`): read-only, scoped to `br/v1/` in the lake | The Warden | Read decisions, states, policy versions, cases and changes. Write a finding or a draft onto a case | Publish a policy, approve, reject or revert a change, pause or resume the Warden: those calls answer 403 |
+| The Warden's key (`agentKey`): read-only, scoped to `br/v1/` in the lake | The Warden. A second key of the same kind for `br mcp`, your own coding agent | Read decisions, states, policy versions, cases and changes. Write a finding or a draft onto a case | Publish a policy, approve, reject or revert a change, pause or resume the Warden: those calls answer 403 |
 | Model key | The Warden's process, on your servers | Call your model provider, or a local model | Reach Core's policy routes |
 | Workflow credential | Core's workflow | Publish a policy version from a compiled, typed change | Be read or used by the Warden; run model output as written |
-| A person's credential (`consoleToken`) | The people who use the console, Slack, the CLI and the MCP server | Read cases, revert a change, pause and resume the Warden. Approve or reject a change, when listed under `approvers` | Be stood in for by the Warden's key |
+| A person's credential (`consoleToken`) | The people who use the console, Slack and the CLI | Read cases, revert a change, pause and resume the Warden. Approve or reject a change, when listed under `approvers` | Be stood in for by the Warden's key |
 
 ## Threats and controls {#threats}
 

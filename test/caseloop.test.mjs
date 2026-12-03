@@ -1,8 +1,9 @@
 // The agent-run loop as code that runs today: site/assets/caseloop.mjs (the deterministic half of
 // Detect, Investigate, Draft, Apply, Verify, Roll back) and the recorded cases under
 // site/assets/cases/. Covers compile, simulate, the envelope, approvals, verify, roll back, the
-// three recordings, the printed replay (`npm run replay`, as the README publishes it), and that
-// the CASE-0214 examples in spec/openapi.yaml are what this code computes.
+// three recordings, the printed replay (`npm run replay`, as the README publishes it), the replay's
+// options, what the br CLI prints, and that the CASE-0214 examples in spec/openapi.yaml are what
+// this code computes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -16,7 +17,7 @@ import {
   STAGES, CASE_TYPES, CLASSIFICATIONS, VERDICTS, AUTONOMY_LEVELS, AGENT_TOOLS, CHANGE_TYPES, NEVER_DRAFTED, METRICS,
   seconds, clock, parseCohort, bandOf, policyLines, diffPolicies, compileChange, simulateChange, checkEnvelope,
   personApproval, envelopeApproval, applyChange, parseTest, evaluateTest, verifyChange, dueRollback, rollBack,
-  detect, describeTest, replayCase, formatTimeline,
+  detect, describeTest, replayCase, formatTimeline, formatCases, formatChanges, formatChange, formatAgent, checkCeiling, DEFAULT_DRAFT_CEILING,
 } from "../site/assets/caseloop.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -289,7 +290,7 @@ const BASE = W(1);
 const TESTS = [{ kind: "success", expr: "cohort.spend_vs_baseline < 2" }, { kind: "harm", expr: "human_check.pass_rate < baseline - 2pt" }, { kind: "harm", expr: "signed_in.challenged_share > 0.5%" }];
 
 test("verify: tests parse into a metric, an operator and a value or an offset from baseline", () => {
-  assert.deepEqual(Object.keys(METRICS), ["cohort.spend_vs_baseline", "human_check.pass_rate", "signed_in.challenged_share", "complaints.by_reference"]);
+  assert.deepEqual(Object.keys(METRICS), ["cohort.spend_vs_baseline", "human_check.pass_rate", "signed_in.challenged_share", "complaints.by_reference", "priced_paths.completion_rate"]);
   assert.deepEqual(parseTest("cohort.spend_vs_baseline < 2"), { expr: "cohort.spend_vs_baseline < 2", metric: "cohort.spend_vs_baseline", op: "<", value: 2 });
   assert.equal(parseTest("cohort.spend_vs_baseline < x2").value, 2);
   assert.equal(parseTest("signed_in.challenged_share > 0.5%").value, 0.005);
@@ -408,7 +409,7 @@ test("CASE-0217: a login change fits every number and the envelope still hands i
   // With a recorded yes from a named approver the same draft is applied; with a reject it is not.
   const yes = recording("case-0217"); yes.recorded.decision = { decision: "approve", by: "ops-oncall", via: "console", at: "2026-11-19T03:20:00Z" }; yes.recorded.workflow = "w_9002";
   const applied = replayCase(yes);
-  assert.deepEqual([applied.versions.map((v) => v.version), applied.change.approver.id, applied.timeline[3].text], [[16, 17], "ops-oncall", "Approved by ops-oncall in Console. Published as policy v17 with a 60-minute expiry."]);
+  assert.deepEqual([applied.versions.map((v) => v.version), applied.change.approver.id, applied.timeline[3].text], [[16, 17], "ops-oncall", "Approved by ops-oncall in the console. Published as policy v17 with a 60-minute expiry."]);
   const no = recording("case-0217"); no.recorded.decision = { decision: "reject", by: "mk", via: "slack", at: "2026-11-19T03:20:00Z" };
   const rejected = replayCase(no);
   assert.deepEqual([rejected.versions.length, rejected.change.state, rejected.timeline[3].status], [1, "rejected", "rejected"]);
@@ -647,7 +648,9 @@ test("spec: the CASE-0214 examples are what the replay computes", () => {
   // Version 13, as published.
   const v13 = r.versions[1];
   assert.deepEqual(E.PolicyVersion13.value.policy, v13.policy);
-  subsetOf({ ...E.PolicyVersion13.value, policy: undefined, compiled: undefined, checksum: undefined, approved_by: undefined }, { ...v13, policy: undefined, compiled: undefined, checksum: undefined, approved_by: undefined });
+  // rollout is the contract's: Core publishes in steps, and the reference models only the last one.
+  assert.deepEqual(E.PolicyVersion13.value.rollout, { stage: "enforced", share: 1 });
+  subsetOf({ ...E.PolicyVersion13.value, policy: undefined, compiled: undefined, checksum: undefined, approved_by: undefined, rollout: undefined }, { ...v13, policy: undefined, compiled: undefined, checksum: undefined, approved_by: undefined });
   // The case file and its six-stage timeline.
   const c = E.Case0214.value;
   assert.deepEqual(c.timeline, r.timeline.map((e) => ({ stage: e.stage, at: e.at, actors: e.actors, status: e.status, text: e.text, evidence: e.evidence })));
@@ -681,4 +684,214 @@ test("spec: the CASE-0214 examples are what the replay computes", () => {
   ]);
   assert.deepEqual(inbox.map((x) => x.opened_at), [...inbox.map((x) => x.opened_at)].sort().reverse(), "newest first");
   for (const id of ["CASE-0214", "CASE-0217"]) { const row = inbox.find((x) => x.id === id); const rr = replayCase(recording(id.toLowerCase())); assert.deepEqual([row.title, row.opened_at, row.state], [rr.case.title, rr.case.opened_at, rr.case.state], id); }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Replay options, and what the br CLI prints
+// ---------------------------------------------------------------------------------------------
+
+test("replay options: stop at any stage, name who drafted, give a person's answer; none of them makes an approval", () => {
+  const stages = ["detect", "investigate", "draft", "apply", "verify"];
+  const lengths = stages.map((until) => replayCase(rec, { until }).timeline.length);
+  assert.deepEqual(lengths, [1, 2, 3, 4, 5]);
+  const whole = replayCase(rec);
+  stages.forEach((until, i) => assert.deepEqual(replayCase(rec, { until }).timeline, whole.timeline.slice(0, i + 1), `until ${until} is a prefix of the whole replay`));
+  assert.deepEqual(replayCase(rec, {}), whole, "no option changes nothing");
+  // Before a draft exists there is no change, and the case is open on policy v12.
+  const read = replayCase(rec, { until: "investigate" });
+  assert.deepEqual([read.change, read.case.state, read.case.classification, read.versions.map((v) => v.version)], [null, "open", "attack", [12]]);
+  assert.equal(replayCase(rec, { until: "detect" }).case.classification, null);
+  assert.match(formatTimeline(read), /\npolicy v12 · no change drafted$/);
+  assert.equal(read.case.header, "CASE-0214 · slow scrape on /api/search · hosting networks · open");
+  // A draft publishes nothing, whoever sent it.
+  const drafted = replayCase(rec, { drafted_by: "mcp", until: "draft" });
+  assert.deepEqual([drafted.change.drafted_by, drafted.change.state, drafted.change.approver, drafted.versions.length], ["mcp", "awaiting_approval", null, 1]);
+  assert.equal(drafted.timeline[2].who, "your coding agent drafts, code compiles and simulates");
+  assert.deepEqual({ ...drafted.change, drafted_by: "warden" }, replayCase(rec, { until: "draft" }).change, "the same typed change compiles to the same draft");
+  // Nobody has answered: nothing is applied.
+  const waiting = replayCase(rec, { decision: null });
+  assert.deepEqual([waiting.timeline.at(-1).status, waiting.change.state, waiting.versions.length], ["waiting", "awaiting_approval", 1]);
+  // A person's answer from the CLI applies it; the words say where the answer came from.
+  const cli = replayCase(rec, { decision: { decision: "approve", by: "mk", via: "cli", at: "2026-11-16T10:12:00Z" }, until: "apply" });
+  assert.equal(cli.timeline.at(-1).text, "Approved by MK from the CLI. Published as policy v13 with a 60-minute expiry.");
+  assert.equal(cli.change.applied_version, 13);
+  assert.equal(replayCase(rec, { until: "apply" }).timeline.at(-1).text, "Approved by MK in Slack. Published as policy v13 with a 60-minute expiry.");
+  // An answer from someone outside autonomy.approvers is no approval, and neither is a draft's author.
+  assert.throws(() => replayCase(rec, { decision: { decision: "approve", by: "warden", via: "api", at: "2026-11-16T10:12:00Z" } }), /warden is not in autonomy\.approvers/);
+  assert.throws(() => replayCase(rec, { drafted_by: "model" }), /drafted_by is warden, mcp or person/);
+  assert.throws(() => replayCase(rec, { until: "roll_back" }), /until is a stage from detect to verify/);
+  const rejected = replayCase(rec, { decision: { decision: "reject", by: "mk", via: "cli", at: "2026-11-16T10:12:00Z" } });
+  assert.deepEqual([rejected.change.state, rejected.versions.length, rejected.timeline.at(-1).status], ["rejected", 1, "rejected"]);
+});
+
+test("what the br CLI prints: the inbox, a list of changes, a change's receipt and the Warden's status", () => {
+  const inbox = spec.paths["/v1/cases"].get.responses["200"].content["application/json"].examples.inbox.value.cases;
+  const cases = formatCases(inbox).split("\n");
+  assert.equal(cases.length, 1 + 2 * inbox.length, "a header, then two lines a case");
+  assert.equal(cases[0], "CASE       OPENED        TYPE            STATE              VERDICT");
+  assert.deepEqual(cases.slice(1, 3), ["CASE-0217  19 Nov 03:10  attack          awaiting approval  none yet", "           credential stuffing on /login · residential proxies"]);
+  assert.deepEqual(cases.slice(5, 7), ["CASE-0215  17 Nov 09:00  attack          closed             no change", "           checkout traffic x4 · launch sale · classified organic spike"], "a case closed with nothing applied says so, and says what it was classified as");
+  assert.match(cases[9], /^CASE-0212  15 Nov 07:00  drift +open +none yet$/);
+  inbox.forEach((c, i) => assert.ok(cases[1 + 2 * i].startsWith(c.id) && cases[2 + 2 * i].trim().startsWith(c.title)));
+
+  const whole = replayCase(rec);
+  const waiting = replayCase(recording("case-0217"));
+  const list = formatChanges([waiting.change, whole.change]).split("\n");
+  assert.match(list[0], /^CHANGE +CASE +TYPE +STATE +POLICY$/);
+  assert.deepEqual(list.slice(1, 4), [
+    "chg_0217_1  CASE-0217  lower_cohort_budget  awaiting approval  v16",
+    "            Lower the login budget for sessions under 10 minutes old on",
+    "            consumer broadband networks; expire in 60 minutes.",
+  ]);
+  assert.match(list[4], /^chg_0214_1  CASE-0214  lower_cohort_budget  reverted +v12 → v13 → v14$/);
+
+  const receipt = formatChange(whole.change);
+  assert.equal(receipt, [
+    "chg_0214_1 · CASE-0214 · lower_cohort_budget · reverted",
+    "Lower the search budget for sessions under 10 minutes old on hosting",
+    "networks; expire in 60 minutes.",
+    "",
+    "drafted    10:07 by the Warden, against policy v12",
+    "change     cohort new-sessions/hosting · path_class search ·",
+    "           budget_factor 0.5 · expires 60m",
+    "simulated  last 24 hours · 412 of 21,700 sessions affected (1.9%) · 0",
+    "           signed-in",
+    "success    cohort.spend_vs_baseline < 2 · met at 1.2",
+    "harm       human_check.pass_rate < baseline - 2pt · clear at 94.0%,",
+    "           limit 92.0%",
+    "envelope   needs a person: autonomy.level is approve: a named person",
+    "           approves every change",
+    "approved   10:12 by mk in Slack · temporary · workflow w_8831",
+    "applied    10:12 as policy v13 · expires 11:12",
+    "verdict    10:27 worked, after 3 windows",
+    "reverted   11:12 as policy v14 · expiry reached",
+    "",
+    "diff +6 −0 against policy v12",
+    "+ overrides:",
+    "+   - change: chg_0214_1",
+    "+     cohort: new-sessions/hosting",
+    "+     path_class: search",
+    "+     budget_factor: 0.5",
+    "+     expires: 60m",
+  ].join("\n"));
+  // The lists, the receipt and the status hold in 72 columns: an 80-column terminal and a docs code card.
+  for (const text of [receipt, formatCases(inbox), formatChanges([waiting.change]), formatChange(waiting.change), formatChange(replayCase(recording("case-0031")).change), formatTimeline(waiting, { width: 72 })]) {
+    for (const line of text.split("\n")) assert.ok(line.length <= 72, `wrapped at 72 columns: ${line}`);
+  }
+  // A draft is short: the lines for what has not happened are not printed.
+  assert.doesNotMatch(formatChange(waiting.change), /^(approved|applied|verdict|reverted) /m);
+  assert.match(formatChange(waiting.change), /^envelope   needs a person: login is in envelope\.never: this path class\n           always needs a person$/m);
+  // The harmful recording: applied by the envelope, both harm tests tripped, reverted by code.
+  const harmful = formatChange(replayCase(recording("case-0031")).change);
+  assert.match(harmful, /^envelope   fits rule allow\[0\]: applied without waiting$/m);
+  assert.match(harmful, /^approved   14:22 by envelope rule allow\[0\] · workflow w_0457$/m);
+  assert.match(harmful, /^harm       signed_in\.challenged_share > 0\.5% · tripped at 0\.8%, limit\n           0\.5% · from the envelope$/m);
+  assert.match(harmful, /^success    cohort\.spend_vs_baseline < 2 · not evaluated$/m);
+  assert.match(harmful, /^reverted   14:32 as policy v6 · harm test failed$/m);
+  // The spec's partial examples print too, with the lines they have.
+  assert.match(formatChange(spec.components.examples.Change0214Applied.value), /^applied    10:12 as policy v13 · expires 11:12$/m);
+  const byPerson = formatChange(spec.paths["/v1/changes/{id}/revert"].post.responses["200"].content["application/json"].examples.byPerson.value);
+  assert.match(byPerson, /^drafted    11:20, against policy v9$/m);
+  assert.match(byPerson, /^reverted   11:41 as policy v11 · a person asked$/m);
+  // npm run replay -- --change prints the same receipt.
+  assert.equal(execFileSync(process.execPath, ["site/assets/caseloop.mjs", "--change"], { cwd: root, encoding: "utf8" }).trimEnd(), receipt);
+
+  const running = formatAgent(spec.components.examples.AgentRunning.value);
+  assert.equal(running, [
+    "the Warden · running · L2 Envelope",
+    "model      tool-model-1 · your own key · answering",
+    "key        agentKey, read-only · 9 tools, none publishes",
+    "cases      2 open · 1 awaiting approval · 0 queued · 1 opened today",
+    "cohorts    no cohort paused",
+    "last look  19 Nov 03:15, the last five-minute window",
+  ].join("\n"));
+  const paused = formatAgent(spec.paths["/v1/agent/pause"].post.responses["200"].content["application/json"].examples.paused.value);
+  assert.match(paused, /^the Warden · paused · L2 Envelope\npaused     19 Nov 03:20 by mk from the CLI · Search index rebuild until\n           05:00 · 0 investigations cancelled$/m);
+  assert.match(paused, /\n\nBudgets, the challenge ladder and the policy file keep deciding every\nrequest\.$/);
+  for (const line of paused.split("\n")) assert.ok(line.length <= 72, line);
+  assert.match(formatAgent({ ...spec.components.examples.AgentRunning.value, level: "approve", model: { source: "local", name: "local-1", reachable: false }, paused_cohorts: ["new-sessions/mobile"] }),
+    /L1 Approve\nmodel      local-1 · a local model · not answering: cases queue\n[^\n]+\n[^\n]+\ncohorts    unattended changes paused for new-sessions\/mobile/);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Three things the plan states: a fifth harm metric, a ceiling on any draft, a staged publish
+// ---------------------------------------------------------------------------------------------
+
+test("verify: completions on priced paths is a fifth metric the recordings can evaluate, and no recorded case declares it", () => {
+  assert.equal(Object.keys(METRICS).at(-1), "priced_paths.completion_rate");
+  assert.deepEqual(parseTest("priced_paths.completion_rate < baseline - 3pt"), { expr: "priced_paths.completion_rate < baseline - 3pt", metric: "priced_paths.completion_rate", op: "<", baseline_offset: -0.03 });
+  assert.equal(describeTest("priced_paths.completion_rate < baseline - 3pt"), "completions on priced paths −3 pt");
+  assert.equal(describeTest("priced_paths.completion_rate < 90%"), "completions on priced paths < 90%");
+  for (const name of ["case-0214", "case-0217", "case-0031"]) {
+    const r = recording(name);
+    const windows = [r.recorded.baseline, ...r.recorded.windows_after_apply, ...(r.recorded.windows_after_revert ?? [])];
+    for (const w of windows) {
+      const rate = METRICS["priced_paths.completion_rate"](w);
+      assert.ok(Number.isInteger(w.priced_paths.started) && w.priced_paths.completed <= w.priced_paths.started && rate > 0.9 && rate <= 1, `${name}: a window the metric can read`);
+    }
+    // The recorded tests are the two each case declared, plus the envelope's own at L2: this metric is in none.
+    assert.ok(![r.model.warden.draft_change.success, r.model.warden.draft_change.harm, ...(r.policy.policy.autonomy.envelope.verify.revert_if ?? [])].some((e) => e.includes("priced_paths")), `${name} does not declare it`);
+  }
+  // CASE-0214: people finished what they came for, before and after. CASE-0031: they did not.
+  const calm = evaluateTest("priced_paths.completion_rate < baseline - 3pt", rec.recorded.windows_after_apply[2], rec.recorded.baseline);
+  assert.deepEqual([calm.baseline, calm.holds], [0.97, false]);
+  const hurt = recording("case-0031");
+  const tripped = evaluateTest("priced_paths.completion_rate < baseline - 3pt", hurt.recorded.windows_after_apply[1], hurt.recorded.baseline);
+  assert.deepEqual([tripped.observed, tripped.threshold, tripped.baseline, tripped.holds], [0.92, 0.94, 0.97, true]);
+  // Declared as a harm test, it trips on the window where it holds, like the others.
+  const v = verifyChange({ tests: [{ kind: "success", expr: "cohort.spend_vs_baseline < 2" }, { kind: "harm", expr: "priced_paths.completion_rate < baseline - 3pt" }], windows: hurt.recorded.windows_after_apply, baseline: hurt.recorded.baseline, after_windows: 3 });
+  assert.deepEqual([v.verdict, v.windows], ["harmful", 2]);
+  assert.ok(spec.components.schemas.ChangeTest.description.includes("`priced_paths.completion_rate`"));
+});
+
+test("draft: a simulation over the site's ceiling is refused like a draft that does not compile, and reaches nobody", () => {
+  assert.equal(DEFAULT_DRAFT_CEILING, "20%");
+  const compiled = compileChange(DRAFT, policy);
+  const sim = simulateChange(compiled, policy, traffic);
+  // No field in the policy: the default applies, and the canonical draft (1.9%) is far under it.
+  assert.equal(policy.autonomy.limits, undefined, "the example policy does not set the ceiling");
+  assert.deepEqual(checkCeiling(sim, policy), { ok: true, limit: "20%", errors: [] });
+  for (const name of ["case-0214", "case-0217", "case-0031"]) assert.ok(replayCase(recording(name)).change.simulation.affected_share < 0.2, `${name} is under the default ceiling`);
+  // A site that sets 1%: the same draft is refused, with the sentence the spec's 422 carries.
+  const tight = { ...clone(policy), autonomy: { ...clone(policy.autonomy), limits: { max_sessions_affected: "1%" } } };
+  const refused = checkCeiling(sim, tight);
+  assert.deepEqual([refused.ok, refused.limit, refused.code], [false, "1%", "over_site_ceiling"]);
+  const problem = ops.draftChange.op.responses["422"].content["application/problem+json"].examples.tooWide.value;
+  assert.equal(problem.detail, refused.errors[0]);
+  assert.equal(problem.type, "https://botrampart.example.com/problems/change-too-wide");
+  assert.notEqual(problem.type, ops.draftChange.op.responses["422"].content["application/problem+json"].examples.outsideTheList.value.type, "its own problem type");
+  assert.deepEqual(checkCeiling({ ...sim, affected_share: 0.2 }, policy).ok, true, "at the ceiling is inside it");
+  assert.deepEqual(checkCeiling({ ...sim, affected_share: 0.2001 }, policy).ok, false);
+  // In a replay: no change exists, no version is published, nobody is asked, and the case says why.
+  const r = replayCase({ ...clone(rec), policy: { ...clone(v12), policy: tight } });
+  assert.deepEqual([r.change, r.case.state, r.versions.length, r.timeline.length], [null, "open", 1, 3]);
+  const last = r.timeline.at(-1);
+  assert.deepEqual([last.stage, last.status], ["draft", "refused"]);
+  assert.equal(last.text, "Lower the search budget for sessions under 10 minutes old on hosting networks; expire in 60 minutes. Refused: the simulation touches 1.9% of sessions; the site's ceiling for any draft is 1%. It reaches nobody; the case stays open for a narrower draft.");
+  assert.equal(last.evidence, "reason over_site_ceiling · simulated on the last 24 hours · no change drafted");
+  assert.match(formatTimeline(r), /Draft        the Warden drafts, code compiles and simulates · refused\n/);
+  // The envelope's own per-rule bound is a different thing: past it the draft still reaches a person.
+  const wide = checkEnvelope(compiled, { ...sim, affected_share: 0.08 }, atLevel("envelope"));
+  assert.deepEqual([wide.outcome, wide.reasons.map((x) => x.code)], ["needs_person", ["too_many_sessions"]]);
+  assert.equal(checkCeiling({ ...sim, affected_share: 0.08 }, policy).ok, true);
+  // The contract: an optional field, default 20%, absent from the example policy and the recordings.
+  const limits = spec.components.schemas.Autonomy.properties.limits.properties.max_sessions_affected;
+  assert.equal(limits.default, DEFAULT_DRAFT_CEILING);
+  assert.equal(spec.components.schemas.Autonomy.examples[0].limits, undefined);
+  for (const name of ["case-0214", "case-0217", "case-0031"]) assert.equal(recording(name).policy.policy.autonomy.limits, undefined, name);
+  assert.match(ops.draftChange.op.description, /whose\s+simulation touches more sessions than the site's ceiling/);
+  assert.ok(spec.components.schemas.Case.properties.timeline.items.properties.status.enum.includes("refused"));
+});
+
+test("spec: a change is published in steps (log, a share of the cohort, then enforced), read from rollout on the policy version", () => {
+  const rollout = spec.components.schemas.PolicyVersion.properties.rollout;
+  assert.equal(rollout.readOnly, true);
+  assert.deepEqual(rollout.properties.stage.enum, ["log", "share", "enforced"]);
+  assert.deepEqual([rollout.properties.share.minimum, rollout.properties.share.maximum], [0, 1]);
+  assert.match(ops.decideChange.op.description, /It publishes in steps: first in log mode, where the\s+change is recorded and acts on nothing, then for a share of the cohort,\s+then enforced\./);
+  assert.deepEqual(spec.components.examples.PolicyVersion13.value.rollout, { stage: "enforced", share: 1 });
+  // The reference says so where it publishes, and leaves the replay as it was.
+  const source = readFileSync(join(root, "site", "assets", "caseloop.mjs"), "utf8");
+  assert.match(source, /Core publishes in steps \(log, a share of the cohort, then enforce\); this reference models only the last\.\n \*\/\nexport function applyChange/);
+  assert.equal(replayCase(rec).versions[1].rollout, undefined);
 });

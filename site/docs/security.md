@@ -23,7 +23,8 @@ This page is for security and privacy reviewers: what crosses each boundary, how
 | The Warden to the lake | Read-only queries | A key scoped read-only to `br/v1/`; the Warden inherits the asking person's role. |
 | The Warden to its model | Bands, hashes and class names from a case | No text a visitor typed. Your own model key, or a local model that keeps it inside your network. |
 | The Warden to Core | A finding or a draft on a case | The Warden's key is read-only: publishing, approving, rejecting, reverting, pausing and resuming answer 403. |
-| Console, Slack, CLI and MCP server to Core | Policy reads, edits and publishes, decision lookups, approvals | A person's role-scoped console token: viewer to read, admin to publish, and a place under `approvers` to approve a change. Single sign-on in the Enterprise edition. |
+| Your coding agent to Core, through `br mcp` | Reads of cases, changes and decisions; a draft on a case | An agent key, read-only: deciding, reverting, pausing and resuming answer 403. |
+| Console, Slack and CLI to Core | Policy reads, edits and publishes, decision lookups, approvals | A person's role-scoped console token: viewer to read, admin to publish, and a place under `approvers` to approve a change. Single sign-on in the Enterprise edition. |
 | Edge to Core | Per-minute rollups from the Vector log pack | An ingest key that can only write rollups. No raw IP, path or cookie leaves the edge. |
 
 ## The session token {#token}

@@ -102,10 +102,25 @@ Two more recordings show the paths that end differently, and `-- --json` prints 
 npm run replay -- case-0217   # a login change: the envelope hands it to a person, nothing is applied
 npm run replay -- case-0031   # a change that hurt people: the harm test trips and it reverts itself
 npm run replay -- --json      # CASE-0214 as { case, timeline, change, versions, ... }
+npm run replay -- --change    # the change's receipt, as `br changes show chg_0214_1` prints it
 ```
 
+The same module holds what the `br` CLI prints (`formatCases`, `formatChanges`, `formatChange`,
+`formatAgent`), and `replayCase(recording, { drafted_by, decision, until })` replays a recording with
+your own coding agent drafting over MCP, with a person's answer of your choosing, or up to any stage.
+The docs take every terminal block from it: `/docs/getting-started/` (the replay above),
+`/docs/mcp/` (each `br` command and a worked session) and the tables of `/docs/policy/` and
+`/docs/sdk/`. `test/developer-docs.test.mjs` fails when a page and the code disagree.
+
+Three more things the loop states are in the code and the contract: a fifth test metric,
+`priced_paths.completion_rate` (completions on priced paths); a ceiling on any draft,
+`autonomy.limits.max_sessions_affected` (20% unless set), past which `checkCeiling` refuses the
+draft like one that does not compile; and the staged publish (log, a share of the cohort, then
+enforced), which the spec exposes as `rollout` on a policy version and this reference does not
+model: it publishes at the last step.
+
 `test/caseloop.test.mjs` checks compile, simulate, the envelope, verify, roll back, all three
-recordings, this output, and that the CASE-0214 examples in `spec/openapi.yaml` are what the code
+recordings, this output, the replay's options, the CLI's printed forms, and that the CASE-0214 examples in `spec/openapi.yaml` are what the code
 computes.
 
 ## Status

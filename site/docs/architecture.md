@@ -14,7 +14,7 @@ BotRampart is open-source bot defense run by an agent, on your own servers. This
 
 ## Three layers {#layers}
 
-![BotRampart in three layers. Layer one, what you meet: the Warden and its cases, reached in Slack, the console, a pull request, and the CLI and MCP server, with a person's credential only. Layer two, what moves a change: Core's workflow compiles, simulates, applies in steps, verifies and reverts; it is code, the only writer of policy versions, under a separate credential. Layer three, what everything runs on: signals and the risk score, the challenge ladder, budgets and path prices, mint buckets, the policy file and the decision log; complete alone, with no network call per request, in your bucket. An approval goes down from layer one and a case file comes up; a policy version goes down from layer two and the decision log comes up.](/assets/docs/warden-layers.svg "Three layers. Each one works without the layer above it.")
+![BotRampart in three layers. Layer one, what you meet: the Warden and its cases, reached in Slack, the console, a pull request, and the CLI and MCP server, where a person's credential decides. Layer two, what moves a change: Core's workflow compiles, simulates, applies in steps, verifies and reverts; it is code, the only writer of policy versions, under a separate credential. Layer three, what everything runs on: signals and the risk score, the challenge ladder, budgets and path prices, mint buckets, the policy file and the decision log; complete alone, with no network call per request, in your bucket. An approval goes down from layer one and a case file comes up; a policy version goes down from layer two and the decision log comes up.](/assets/docs/warden-layers.svg "Three layers. Each one works without the layer above it.")
 
 <!-- table: wide -->
 | Layer | What is in it | Who acts | Without the layer above |
@@ -60,10 +60,10 @@ Four credentials separate reading, drafting, publishing and approving. No one of
 
 | Credential | Held by | Can | Cannot |
 | --- | --- | --- | --- |
-| The Warden's key (`agentKey`): read-only, scoped to `br/v1/` in the lake | The Warden | Read decisions, states, policy versions, cases and changes. Write a finding or a draft onto a case | Publish a policy, approve, reject or revert a change, pause or resume the Warden: those calls answer 403 |
+| The Warden's key (`agentKey`): read-only, scoped to `br/v1/` in the lake | The Warden. A second key of the same kind for `br mcp`, your own coding agent | Read decisions, states, policy versions, cases and changes. Write a finding or a draft onto a case | Publish a policy, approve, reject or revert a change, pause or resume the Warden: those calls answer 403 |
 | Model key | The Warden's process, on your servers | Call your model provider, or a local model | Reach Core's policy routes |
 | Workflow credential | Core's workflow | Publish a policy version from a compiled, typed change | Be read or used by the Warden; run model output as written |
-| A person's credential (`consoleToken`) | The people who use the console, Slack, the CLI and the MCP server | Read cases, revert a change, pause and resume the Warden. Approve or reject a change, when listed under `approvers` | Be stood in for by the Warden's key |
+| A person's credential (`consoleToken`) | The people who use the console, Slack and the CLI | Read cases, revert a change, pause and resume the Warden. Approve or reject a change, when listed under `approvers` | Be stood in for by the Warden's key |
 
 Two more keys carry data, not decisions: each app instance syncs with its own instance key, and the Vector log pack writes rollups with an ingest key. [Agent threat model](/docs/agent-security/#reach) draws these boundaries, and [Security model](/docs/security/#boundaries) lists what crosses each one.
 
@@ -110,16 +110,16 @@ The only regular conversation between your app and Core. Each instance posts cou
 ```http op=syncInstance cap="One sync exchange"
 POST /v1/sync
 Authorization: Bearer <instance key>
-{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823500,
+{ "instance": "app-7d9f", "policy_version": 12, "since": 1794823300,
   "sessions": [ { "sid": "7c1e09a4b2d3", "path_class": "search", "n": 41, "cost": 205, "s2xx": 40, "s4xx": 1, "tier": 1, "credits": 12 } ],
-  "events":   [ { "ts": 1794823561, "type": "decision", "ref": "BR-7F3K2Q", "action": "challenge", "tier": "human", "rule": "over-budget" } ],
+  "events":   [ { "ts": 1794823361, "type": "decision", "ref": "BR-7F3K2Q", "action": "challenge", "tier": "human", "rule": "over-budget" } ],
   "mint":     [ { "key": "prefix:203.0.113.0/24", "n": 14 } ] }
 
 200 OK
 { "policy": null,
   "directives": [ { "id": "d_01JD7KQ3M8", "match": { "asn_class": "hosting", "session_age": "under_10m", "path_class": "search" },
                     "set": { "ai.attack": 0.96, "ai.intent": "content_scraping", "ai.action": "human_check", "ai.confidence": 0.64 },
-                    "answer": "a_01JD7KQ2ZP", "expires": 1794827400 } ],
+                    "answer": "a_01JD7KQ2ZP", "expires": 1794826800 } ],
   "revoked": [ "a41b77c2d9e0" ],
   "mint_pressure": [ { "key": "prefix:203.0.113.0/24", "multiplier": 4 } ],
   "spent": [ { "sid": "7c1e09a4b2d3", "total": 1240 } ],
@@ -180,7 +180,7 @@ A version published by a revert names what it reverts and has no approver of its
 
 The Warden is one container in your infrastructure. It calls your own model key or a local model, reads the lake through DuckDB with a key scoped read-only to `br/v1/`, and works beside your traffic on five-minute state. It has nine tools and none of them publishes: [Playbooks](/docs/playbooks/#tools) lists them with their guardrails. To every answer it attaches the query, row count, window, policy version and answer id.
 
-In Slack it runs as an app you create in your own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed. By email it sends scheduled digests and answers questions sent to its address. Your own coding agent reaches the same read tools and `draft_change` through the MCP server that `br mcp` starts; approval stays with a person.
+In Slack it runs as an app you create in your own workspace from a shipped manifest, over Socket Mode, so no inbound URL is exposed. By email it sends scheduled digests and answers questions sent to its address. Your own coding agent reaches the same read tools and `draft_change` through the [MCP server](/docs/mcp/) that `br mcp` starts; approval stays with a person.
 
 ## Failure modes {#failure}
 
