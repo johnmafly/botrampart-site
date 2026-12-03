@@ -72,7 +72,7 @@ test("/meter/: the dial the Warden turns, the typed change list as caseloop.mjs 
   // a duration with no cap), never a fixed hour. 60 minutes is what the example envelope gives a lower budget.
   assert.match(text(dial), /each one carries an expiry no longer than the one your envelope sets for it\./);
   assert.match(text(dial), /the worst a wrong one does is slow a person down until that expiry/);
-  assert.match(text(head), /the worst an unattended wrong turn does is slow someone until the expiry your envelope sets\./);
+  assert.match(text(head), /a wrong unattended turn slows someone until the expiry your envelope sets\./);
   const described = decode(page.match(/<meta name="description" content="([^"]*)"/)[1]);
   assert.match(described, /an unattended change ends at the expiry you set\./);
   for (const [where, s] of [["description", described], ["page", t]]) {

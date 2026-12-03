@@ -222,7 +222,7 @@ test("/agent/: the compact header and the eight sections, in order, with the anc
   const lede = text(main.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]);
   const described = agent.match(/<meta name="description" content="([^"]*)"/)[1];
   for (const [where, s] of [["lede", lede], ["description", described]]) {
-    assert.match(s, /ships it when you say yes, (?:and|then checks it and) reverts it by itself,? on harm or at (?:its )?expiry\./, `${where}: shipping waits for a yes, the revert does not`);
+    assert.match(s, /ships it when you say yes, (?:and|checks it, and) reverts it by itself on harm or at expiry\./, `${where}: shipping waits for a yes, the revert does not`);
     assert.doesNotMatch(s, /reverts? it when you say yes/, `${where}: the revert is not waiting for a yes`);
   }
   // One agent, four jobs.
