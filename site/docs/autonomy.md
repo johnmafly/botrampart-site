@@ -77,8 +77,8 @@ autonomy:
 - `envelope.never`: path classes that always need a person, whatever `allow` says.
 - `verify.after_windows`: how many five-minute windows pass before the change is judged.
 - `verify.revert_if`: the harm tests. If one is true, Core reverts the change.
-- `limits.cases_per_day`: the most cases that open in a day.
-- `limits.model_usd_per_month`: the most the Warden's model calls may cost in a month.
+- `limits.cases_per_day`: the most cases the Warden works in a day. Past it, new cases wait for a person.
+- `limits.model_usd_per_month`: the most the Warden's model calls may cost in a month, on your key. Past it, the Warden drafts nothing more that month.
 
 ## What fits the envelope {#fits}
 

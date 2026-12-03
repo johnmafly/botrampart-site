@@ -36,7 +36,7 @@ verify:
 | Verdict | Means | What happens next |
 | --- | --- | --- |
 | Worked | The success test is met and the harm test is clear. | The change runs to its expiry, or stays if a person kept it. |
-| Partly | The cohort moved toward baseline but the success test is not met. | The change stays until its expiry, and the case goes back to the evidence for another draft. |
+| Partly | The cohort moved at least halfway toward the success test, without meeting it. | The change stays until its expiry, and the case goes back to the evidence for another draft. |
 | No effect | The cohort did not move. | The case goes back to the evidence for another draft. The change runs out at its expiry. |
 | Harmful | A harm test is true. | The change is reverted at once, and unattended changes pause for that cohort. |
 

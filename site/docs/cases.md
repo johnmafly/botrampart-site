@@ -78,7 +78,7 @@ A closed case that changed something carries one of four verdicts: **worked**, *
 
 ## One attack, one case {#one-case}
 
-Core keeps one open case per cohort and intent. A scrape that lasts an hour and spans four hundred sessions is one case with one file, and a second wave from the same networks finds the first through its indicators. `limits.cases_per_day` in [the envelope](/docs/autonomy/#envelope) caps how many cases open in a day.
+Core keeps one open case per cohort and intent. A scrape that lasts an hour and spans four hundred sessions is one case with one file, and a second wave from the same networks finds the first through its indicators. `limits.cases_per_day` in [the envelope](/docs/autonomy/#envelope) caps how many cases the Warden works in a day; past it, new cases wait for a person.
 
 ## The inbox {#inbox}
 

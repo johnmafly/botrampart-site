@@ -47,8 +47,8 @@ This page gives no dollar or token figure for an investigation. That number depe
 | Tool calls | One case | The playbook | The case stops and goes to a person as inconclusive, with the findings so far. |
 | Tokens | One case | The playbook | The same. |
 | Time | One case | The playbook | The same. |
-| Cases per day | The site | `limits.cases_per_day` | No new case opens until the next day. The loop's directives and your rules still act. |
-| Model dollars per month | The site | `limits.model_usd_per_month` | The Warden stops calling its model for the month. Cases still open, marked for a person. |
+| Cases per day | The site | `limits.cases_per_day` | New cases wait for a person. The loop's directives and your rules still act. |
+| Model dollars per month | The site | `limits.model_usd_per_month` | The Warden drafts nothing more that month. It still explains, and new cases wait for a person. |
 
 ```yaml title="botrampart.policy.yaml: the limits in the envelope"
 limits: { cases_per_day: 20, model_usd_per_month: 40 }
