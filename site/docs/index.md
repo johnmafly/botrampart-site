@@ -3,8 +3,8 @@ title: BotRampart docs
 nav: Docs home
 group: Get started
 order: 0
-description: Run BotRampart from source in five minutes, then look up any route, setting or policy field. Every page is also Markdown for your coding agent.
-lede: Stop bots on your own server. Run the engine from source in five minutes, then look up any route, setting or policy field. Every page is also Markdown for your agent.
+description: Bot defense run by an agent, the Warden. See it work a case, run the engine from source in five minutes, then look up any route or policy field.
+lede: Hand bot defense to an agent you can check. See the Warden work a case, run the engine from source in five minutes, then look up any route or policy field.
 ---
 
 ```shell title="Run it now"
@@ -17,31 +17,34 @@ cd botrampart-site && npm test
 ## Pick your goal {#goals}
 
 <!-- cards -->
+- [See the Warden work a case](/docs/agent/): Six stages from the first sign to a change that undoes itself, and who acts in each.
+- [Read a case file](/docs/cases/): What it saw, what it concluded, what changed and who approved, under one id.
+- [Set what it does alone](/docs/autonomy/): It asks every time by default. The envelope in your policy file bounds the rest.
 - [Run the quickstart](/docs/getting-started/): Clone, test, benchmark and charge a session yourself. Five minutes, Node.js only.
 - [Hand it to your coding agent](/docs/autoinstall/): Pick your stack and copy one prompt. You read every step before it runs.
-- [Understand how it decides](/docs/overview/): Sessions, tiers, budgets and the daily ceiling, with the arithmetic.
 - [Choose where it runs](/docs/choose/): Inside your app or at your edge, always in your own infrastructure.
-- [Look up a route or schema](/docs/api/): Every operation, generated from the OpenAPI spec on each build.
 - [Write and test a policy](/docs/policy/): Path costs, budgets and rules, replayed against real traffic before you publish.
-- [Run it in production](/docs/self-hosting/): Where Core runs, what it costs and how to roll out safely.
-- [Point a coding agent at the docs](/docs/coding-agents/): One index, the whole guide in one file, and Markdown for every page.
+- [Look up a route or schema](/docs/api/): Every operation, generated from the OpenAPI spec on each build.
 
 ## What BotRampart is {#what}
 
-BotRampart keeps scrapers, headless browsers and AI agents from draining your site while people pass without noticing, and it does it on your own server, in open source. Its browser script collects risk signals and how each session behaves on the page; your server reads them, picks a challenge tier and applies the policies you write. It runs inside your app, keeps its records in your own bucket, and explains every decision it makes. Request economics is an add-on on top: each path has a cost, so a session that keeps spending has to keep proving itself.
+BotRampart is open-source bot defense run by an agent. BotRampart's agent, the Warden, watches your traffic, investigates each attack, writes the policy change, tests it on yesterday's traffic, ships it when you say yes, checks that it worked and undoes it if it did not, all on your own servers.
+
+The model plans. Code executes. You approve. Underneath, the foundations decide every request inside your app: detection signals and the risk score, the challenge ladder, budgets and path prices, the policy file and the decision log in your own bucket. They are complete alone, so the site stays defended with the Warden paused.
 
 ## All pages {#pages}
 
 | Section | Pages |
 | --- | --- |
 | Get started | [Quickstart, 5 min](/docs/getting-started/), [Autoinstall](/docs/autoinstall/), [Docs for coding agents](/docs/coding-agents/) |
+| The Warden | [The Warden](/docs/agent/), [Cases](/docs/cases/), [Playbooks](/docs/playbooks/), [Changes and the change list](/docs/changes/), [Autonomy and the envelope](/docs/autonomy/), [Verify and roll back](/docs/verify/), [Models and cost](/docs/models/), [Agent threat model](/docs/agent-security/) |
 | User guide | [Overview and concepts](/docs/overview/), [Features](/docs/features/), [Self-hosting and operations](/docs/self-hosting/), [Security model](/docs/security/) |
 | Developer guide | [Choose how to integrate](/docs/choose/), [Wire it in](/docs/wire/), [Integrations](/docs/integrations/), [Configuration](/docs/configuration/) |
 | Architecture | [Architecture design](/docs/architecture/), [Inside BotRampart](/docs/inside/) |
 | Reference | [API reference](/docs/api/), [SDK reference](/docs/sdk/), [Policy and cohort reference](/docs/policy/) |
 | More | [FAQ](/docs/faq/), [Changelog](/docs/changelog/) |
 
-## For agents and tools {#agents}
+## For coding agents and tools {#agents}
 
 - [llms.txt](/docs/llms.txt) indexes every page with its Markdown address and opens with how an agent should use the docs.
 - [llms-full.txt](/docs/llms-full.txt) is the whole guide as one text file.

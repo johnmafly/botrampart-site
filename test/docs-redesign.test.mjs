@@ -37,8 +37,13 @@ test("docs home: the first runnable command and the agent prompt come straight a
   assert.ok(a.indexOf("</aside>") < a.indexOf("<h2 "), "both sit above the first section heading");
   const cards = [...a.matchAll(/<a class="card" href="([^"]+)"><h3 id="[^"]+">([^<]+)<\/h3>/g)];
   assert.ok(cards.length >= 6 && cards.length <= 9, `cards by goal (${cards.length})`);
-  for (const [, , title] of cards) assert.match(title, /^(Run|Hand|Understand|Choose|Look up|Write|Point) /, `"${title}" names a goal, not a section`);
-  assert.equal(cards[0][1], "/docs/getting-started/", "the quickstart is the first card");
+  for (const [, , title] of cards) assert.match(title, /^(See|Read|Set|Run|Hand|Understand|Choose|Look up|Write|Point) /, `"${title}" names a goal, not a section`);
+  // Agent-first (2026-12-03): the cards lead with the Warden; the quickstart follows them. The
+  // first runnable command still opens the page, above the cards.
+  assert.deepEqual(cards.slice(0, 3).map((c) => c[1]), ["/docs/agent/", "/docs/cases/", "/docs/autonomy/"], "the first cards are the Warden's");
+  assert.equal(cards[3][1], "/docs/getting-started/", "then the quickstart");
+  assert.match(decode(a), /BotRampart is open-source bot defense run by an agent\./, "the home says what BotRampart is in the positioning sentence");
+  assert.doesNotMatch(decode(a), /add-on/, "request economics is the Warden's dial and the floor, not an add-on");
   assert.doesNotMatch(a, /id="when-to-use"/);
   const words = decode(a.replace(/<template[\s\S]*?<\/template>/g, "")).split(/\s+/).length;
   assert.ok(words < 700, `the docs home stays short (${words} words; it was 971)`);

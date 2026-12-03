@@ -27,8 +27,20 @@
 //   autoinstall      "<!-- @autoinstall-card -->": "Copy prompt" for Autoinstall's default stack;
 //                    "<!-- @autoinstall-steps -->", "<!-- @autoinstall-rules -->" and
 //                    "<!-- @autoinstall-stack -->" are generated from the prompt and its options
+//   the Warden       "<!-- @loop -->" is the six-stage strip (Detect to Roll back, with who acts in each);
+//                    "<!-- @loop: verify roll-back -->" marks the stages a page is about.
+//                    "<!-- @case-file -->" is the sample case CASE-0214 as a case file,
+//                    "<!-- @case-file: draft apply -->" only those stages of it, and
+//                    "<!-- @case-file: case-0031 verify roll-back -->" another recorded case.
+//                    "<!-- @case-change -->" is the change of the sample case and its diff.
+//                    "<!-- @slack-approval -->" is the approval message for that case in Slack.
+//                    The stages come from site/assets/caseloop.mjs and every case from replaying
+//                    a recording under site/assets/cases/, so a page shows what the code computes;
+//                    the Markdown twin gets the same text as a list or a text block.
 //   next steps       a "<!-- next -->" line before a list of "[Title](href): text" items
-//   tables           GFM pipe tables; the first column is a row header; `---:` right-aligns
+//   tables           GFM pipe tables; the first column is a row header; `---:` right-aligns.
+//                    "<!-- table: wide -->" on the line before a table of sentences keeps it a
+//                    readable width on a phone, where it scrolls inside its own labelled region
 //   lists            "- " and "1. " items, one level, continuation lines indented
 //   callouts         "> " lines; a first line "> [!NOTE]", "> [!TIP]" or "> [!WARNING]" sets the kind
 //   figures          ![alt](/assets/docs/x.svg "Caption") on its own line: inlined as SVG in HTML
@@ -38,6 +50,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, append
 import { join } from "node:path";
 import { parseYaml } from "./yaml.mjs";
 import { OPTIONS as AI_OPTIONS, buildPrompt } from "../site/assets/ai-install.js";
+import { STAGES, replayCase, describeTest } from "../site/assets/caseloop.mjs";
 
 export const SITE_URL = "https://botrampart.agenthatch.ai";
 export const REPO = "johnmafly/botrampart-site";
@@ -223,7 +236,185 @@ export function autoinstallStack() {
   return ["| Choice | Options |", "| --- | --- |", ...Object.entries(AI_OPTIONS).map(([k, opts]) => `| ${AI_LABELS[k] ?? k} | ${opts.map((o) => cell(o.label)).join(", ")} |`)].join("\n");
 }
 const GENERATED = { "<!-- @autoinstall-steps -->": autoinstallSteps, "<!-- @autoinstall-rules -->": autoinstallRules, "<!-- @autoinstall-stack -->": autoinstallStack };
-const expandGenerated = (md) => md.replace(/^<!-- @autoinstall-(?:steps|rules|stack) -->$/gm, (m) => GENERATED[m]());
+const expandGenerated = (md) => md.replace(/^<!-- @autoinstall-(?:steps|rules|stack) -->$/gm, (m) => GENERATED[m]())
+  .replace(/^<!-- @case-change(?:: (case-\d{4}))? -->$/gm, (_, id) => caseChangeMarkdown(id));
+
+// ---------------------------------------------------------------------------------------------
+// The Warden: the loop, the sample case and its approval message
+// ---------------------------------------------------------------------------------------------
+
+// The loop and the sample cases are not written here: they come from the reference loop the spec
+// package ships (site/assets/caseloop.mjs) and from its recorded cases (site/assets/cases/). A page
+// shows what `npm run replay` prints, so the docs cannot tell a case the code does not compute.
+
+// Which mark a stage carries in the strip and the case file: the Warden's model, BotRampart's code,
+// or a person (or limits a person wrote). Draft is both: the model drafts, code compiles and
+// simulates. Detect is code: the model in it is the decision model, which is not the Warden's.
+const STAGE_MARK = { detect: "code", investigate: "model", draft: "model code", apply: "person", verify: "code", roll_back: "code" };
+export const LOOP = STAGES.map((x) => {
+  if (!STAGE_MARK[x.id]) throw new Error(`docs: no mark for stage ${x.id} of caseloop.mjs`);
+  return { id: x.id, name: x.label, who: x.who, actor: STAGE_MARK[x.id] };
+});
+export const ACTORS = { model: "model", code: "code", person: "you" };
+const ACTOR_KEY = [["model", "the Warden's model"], ["code", "BotRampart's code"], ["person", "you, or limits you wrote"]];
+
+// A recorded case, replayed by the reference loop. `id` is the recording's file name: case-0214
+// (the case every page tells), case-0217 (a login change that waits for a person) and case-0031
+// (a change that hurt people and reverted itself).
+const CASES_DIR = new URL("../site/assets/cases/", import.meta.url).pathname;
+const replays = new Map();
+export const DEFAULT_CASE = "case-0214";
+export function replayOf(id = DEFAULT_CASE) {
+  if (!replays.has(id)) {
+    const file = join(CASES_DIR, `${id}.json`);
+    if (!existsSync(file)) throw new Error(`docs: no recorded case ${id} under site/assets/cases/`);
+    replays.set(id, replayCase(JSON.parse(readFileSync(file, "utf8"))));
+  }
+  return replays.get(id);
+}
+// A case as the case file prints it: one row per stage the case reached, with what happened and
+// the evidence line a reader can check. The state is the tail of the header the replay computes.
+export function caseOf(id = DEFAULT_CASE) {
+  const r = replayOf(id);
+  const head = `${r.case.id} · ${r.case.title} · `;
+  if (!r.case.header.startsWith(head)) throw new Error(`docs: unexpected case header: ${r.case.header}`);
+  return {
+    id: r.case.id, title: r.case.title, state: r.case.header.slice(head.length),
+    rows: r.timeline.map((t) => ({ time: t.time, stage: t.stage, text: t.text, evidence: t.evidence ?? "", status: t.status })),
+  };
+}
+export const CASE = caseOf();
+export const caseNote = (id = DEFAULT_CASE) => `Sample data. ${caseOf(id).id} is made up to show the format of a case file.`;
+export const CASE_NOTE = caseNote();
+
+const thousands = (n) => n.toLocaleString("en-US");
+const share = (x) => `${(Math.round(x * 1000) / 10).toFixed(1)}%`;
+const testsOf = (change, kind) => change.tests.filter((t) => t.kind === kind && t.source === "change");
+
+// The typed change of the sample case, as the approval message and the pages print it.
+const CHANGE = replayOf().change;
+export const CASE_CHANGE = { change: CHANGE.type, path_class: CHANGE.params.path_class, cohort: CHANGE.params.cohort, expires: CHANGE.expires };
+
+// The change of a case with everything it carries, and its diff: two code blocks, from the replay.
+export function caseChangeMarkdown(id = DEFAULT_CASE) {
+  const { change: c, case: k } = replayOf(id);
+  const sim = c.simulation;
+  const rows = [
+    ["id", c.id], ["change", c.type], ...Object.entries(c.params).map(([key, v]) => [key, String(v)]), ["expires", c.expires ?? "none"],
+    ["simulated", `${thousands(sim.sessions_affected)} of ${thousands(sim.sessions_evaluated)} sessions (${share(sim.affected_share)}) · ${thousands(sim.signed_in_affected)} signed-in · last 24 hours`],
+    ...c.tests.filter((t) => t.source === "change").map((t) => [t.kind, t.expr]),
+  ];
+  const w = Math.max(...rows.map(([key]) => key.length)) + 2;
+  return `\`\`\`text title="The change in ${k.id} (sample data)"\n${rows.map(([key, v]) => key.padEnd(w) + v).join("\n")}\n\`\`\`\n\n` +
+    `\`\`\`text title="Its diff against policy v${c.base_version}: +${c.diff.added} −${c.diff.removed}"\n${c.diff.text.trimEnd()}\n\`\`\``;
+}
+
+// The approval message for the sample case, as it arrives in Slack at L1. Its figures are the
+// replay's; the sentences around them, the channel and the four choices are sample wording.
+const row = (stage) => CASE.rows.find((r) => r.stage === stage);
+const minutes = parseInt(CHANGE.expires, 10);
+export const APPROVAL = {
+  channel: "#site-defense",
+  ask: {
+    time: row("draft").time,
+    head: `${CASE.id} · ${CASE.title}`,
+    text: `Search spend from new sessions on hosting networks is six times its baseline. I drafted one change: lower the search budget for sessions under 10 minutes old on hosting networks, for ${minutes} minutes.`,
+    lines: [
+      `change ${CASE_CHANGE.change} · path class ${CASE_CHANGE.path_class} · cohort ${CASE_CHANGE.cohort} · expires ${CASE_CHANGE.expires}`,
+      `simulated on the last 24 hours · ${share(CHANGE.simulation.affected_share)} of sessions affected · ${CHANGE.simulation.signed_in_affected} signed-in`,
+      `success: ${testsOf(CHANGE, "success").map((t) => describeTest(t.expr)).join(", ")} · harm: ${testsOf(CHANGE, "harm").map((t) => describeTest(t.expr)).join(", ")}`,
+    ],
+    actions: [`Approve for ${minutes} min`, "Approve and keep", "Reject", "Open the case"],
+  },
+  done: {
+    time: row("apply").time,
+    text: `Approved by MK for ${minutes} minutes. Published as policy v${CHANGE.applied_version} with a ${minutes}-minute expiry. Core checks it at ${row("verify").time}, three windows from now, and reverts it if the harm test trips.`,
+    line: row("apply").evidence,
+  },
+};
+export const APPROVAL_NOTE = `Sample conversation. ${CASE.id} is made up to show the format.`;
+
+const stageOf = (id) => LOOP.find((x) => x.id === id);
+// What a marker names: an optional recorded case (case-0031), then stages (roll-back or roll_back).
+const markerArgs = (arg, fail) => {
+  const words = (arg ?? "").trim().split(/\s+/).filter(Boolean);
+  const id = /^case-\d{4}$/.test(words[0] ?? "") ? words.shift() : DEFAULT_CASE;
+  if (!existsSync(join(CASES_DIR, `${id}.json`))) fail(`no recorded case ${id} under site/assets/cases/`);
+  const stages = words.map((x) => x.replace(/-/g, "_"));
+  for (const x of stages) if (!stageOf(x)) fail(`unknown stage "${x}": one of ${LOOP.map((y) => y.id.replace("_", "-")).join(", ")}`);
+  return { id, stages };
+};
+
+// The six-stage strip. Stages a page is about carry aria-current="step".
+export function loopStrip(current = []) {
+  const items = LOOP.map((x, k) => `<li data-actor="${x.actor}"${current.includes(x.id) ? ' aria-current="step"' : ""}>` +
+    `<span class="ls-n">${String(k + 1).padStart(2, "0")}</span><b>${x.name}</b><span class="ls-who">${esc(x.who)}</span></li>`).join("");
+  const key = ACTOR_KEY.map(([a, text]) => `<span data-actor="${a}">${esc(text)}</span>`).join("");
+  return `<div class="loop"><ol class="loopstrip" aria-label="The loop: six stages and who acts in each">${items}</ol>` +
+    `<p class="ls-key"><span class="ls-k">Who acts</span>${key}</p></div>`;
+}
+export const loopMarkdown = (current = []) =>
+  `**The loop:** ${LOOP.map((x) => x.name).join(" → ")}\n\n` +
+  LOOP.map((x, k) => `${k + 1}. **${x.name}**: ${x.who}${current.includes(x.id) ? " (this page)" : ""}`).join("\n");
+
+// The case file. `only` keeps the listed stages; the head and the sample note always show. A row
+// that waits for a person says so beside its stage.
+export function caseFile(only = [], id = DEFAULT_CASE) {
+  const k = caseOf(id);
+  const rows = k.rows.filter((r) => !only.length || only.includes(r.stage));
+  if (!rows.length) throw new Error(`docs: ${k.id} has none of the stages ${only.join(", ")}`);
+  const line = (r) => {
+    const st = stageOf(r.stage);
+    return `<li class="cf-row" data-actor="${st.actor}"${r.status === "done" ? "" : ` data-status="${r.status}"`}><span class="cf-time">${r.time}</span><span class="cf-stage">${st.name}</span>` +
+      `<div class="cf-body"><p>${esc(r.text).replace(/CASE-\d{4}/g, '<span class="nb">$&</span>')}</p>${r.evidence ? `<p class="cf-ev">${esc(r.evidence)}</p>` : ""}</div></li>`;
+  };
+  return `<figure class="casefile" data-mock><figcaption class="cf-head"><span class="cf-id">${k.id}</span>` +
+    `<span class="cf-title">${esc(k.title)}</span><span class="cf-state">${esc(k.state)}</span></figcaption>` +
+    `<ol class="cf-rows">${rows.map(line).join("")}</ol><p class="cf-note">${esc(caseNote(id))}</p></figure>`;
+}
+export function caseFileText(only = [], id = DEFAULT_CASE) {
+  const k = caseOf(id);
+  const rows = k.rows.filter((r) => !only.length || only.includes(r.stage));
+  const pad = " ".repeat(19);
+  const wrap = (text) => {
+    const out = [];
+    let line = "";
+    for (const w of text.split(" ")) {
+      if (line && (line + " " + w).length > 76) { out.push(line); line = w; } else line = line ? `${line} ${w}` : w;
+    }
+    if (line) out.push(line);
+    return out;
+  };
+  const lines = [`${k.id} · ${k.title} · ${k.state}`];
+  for (const r of rows) {
+    const st = stageOf(r.stage).name.toLowerCase();
+    const body = [...wrap(r.text), ...(r.evidence ? wrap(r.evidence) : [])];
+    lines.push(`${r.time} ${st.padEnd(12)} ${body[0]}`, ...body.slice(1).map((l) => pad + l));
+  }
+  return lines.join("\n");
+}
+export const caseFileMarkdown = (only = [], id = DEFAULT_CASE) => `\`\`\`text title="${caseOf(id).id} (sample data)"\n${caseFileText(only, id)}\n\`\`\`\n\n${caseNote(id)}`;
+
+// The approval message, drawn with the site's Slack conversation classes (site.css .chat).
+export function slackApproval() {
+  const a = APPROVAL;
+  const msg = (cls, initials, name, time, body) => `<div class="chat-msg"><div class="avatar${cls}" aria-hidden="true">${initials}</div>` +
+    `<div class="chat-body"><div class="chat-name">${name} <span>${time}</span></div>${body}</div></div>`;
+  return `<figure class="chat approval" data-mock aria-label="Sample approval message in Slack"><p class="ap-chan">${esc(a.channel)}</p>` +
+    msg(" bot", "BR", "BotRampart", a.ask.time, `<p class="ap-head">${esc(a.ask.head)}</p><p>${esc(a.ask.text)}</p>` +
+      `<p class="chat-cite">${a.ask.lines.map(esc).join("<br>")}</p><div class="chat-actions">${a.ask.actions.map((x) => `<span>${esc(x)}</span>`).join("")}</div>`) +
+    msg(" bot", "BR", "BotRampart", a.done.time, `<p>${esc(a.done.text)}</p><p class="chat-cite">${esc(a.done.line)}</p>`) +
+    `<figcaption class="illus">${esc(APPROVAL_NOTE)}</figcaption></figure>`;
+}
+export function slackApprovalText() {
+  const a = APPROVAL;
+  return [`${a.channel}`, "", `BotRampart  ${a.ask.time}`, a.ask.head, a.ask.text, ...a.ask.lines.map((l) => `  ${l}`),
+    `  [ ${a.ask.actions.join(" ]  [ ")} ]`, "",
+    `BotRampart  ${a.done.time}`, a.done.text, `  ${a.done.line}`].join("\n");
+}
+export const slackApprovalMarkdown = () => `\`\`\`text title="Slack: the approval message (sample)"\n${slackApprovalText()}\n\`\`\`\n\n${APPROVAL_NOTE}`;
+
+const WARDEN_MARKER = /^<!-- @(loop|case-file|slack-approval)(?:: ([a-z0-9 _-]+))? -->$/;
 
 const splitRow = (line) => {
   const cells = [];
@@ -246,6 +437,7 @@ export function markdownToHtml(md, { svg, ops = new Set(), where = "docs" } = {}
   const html = [];
   const headings = [];
   let i = 0;
+  let wideTable = false;
   const fail = (msg) => { throw new Error(`${where} line ${i + 1}: ${msg}`); };
   const blank = (l) => /^\s*$/.test(l);
   const startsBlock = (l) => /^(#{1,6} |```|\||> |!\[|<!--|\s*([-*]|\d+\.) )/.test(l);
@@ -305,9 +497,10 @@ export function markdownToHtml(md, { svg, ops = new Set(), where = "docs" } = {}
       const rows = [];
       while (i < lines.length && lines[i].startsWith("|")) rows.push(splitRow(lines[i++]));
       for (const r of rows) if (r.length !== head.length) fail(`table row has ${r.length} cells, header has ${head.length}`);
-      html.push(`<div class="tablewrap" data-cols="${head.length}"><table><thead><tr>${head.map((c, k) => `<th scope="col"${align[k]}>${inline(c)}</th>`).join("")}</tr></thead><tbody>` +
+      html.push(`<div class="tablewrap${wideTable ? " tw-read" : ""}" data-cols="${head.length}"><table><thead><tr>${head.map((c, k) => `<th scope="col"${align[k]}>${inline(c)}</th>`).join("")}</tr></thead><tbody>` +
         rows.map((r) => `<tr>${r.map((c, k) => (k === 0 ? `<th scope="row">${inline(c)}</th>` : `<td${align[k]}>${inline(c)}</td>`)).join("")}</tr>`).join("") +
         `</tbody></table></div>`);
+      wideTable = false;
       continue;
     }
 
@@ -334,6 +527,14 @@ export function markdownToHtml(md, { svg, ops = new Set(), where = "docs" } = {}
       if (/\sstyle="|<style|<script|href="(?!#)/.test(markup)) fail(`${m[2]}: SVG must be CSP-safe (no style, script or external references)`);
       html.push(`<figure class="diagram" tabindex="0">${markup.trim()}${m[3] ? `<figcaption>${inline(m[3])}</figcaption>` : ""}</figure>`);
       i++;
+      continue;
+    }
+
+    if (l.trim() === "<!-- table: wide -->") {
+      i++;
+      while (i < lines.length && blank(lines[i])) i++;
+      if (!(lines[i] ?? "").startsWith("|")) fail("a table: wide marker without a table after it");
+      wideTable = true;
       continue;
     }
 
@@ -366,6 +567,14 @@ export function markdownToHtml(md, { svg, ops = new Set(), where = "docs" } = {}
       if (l.trim() === "<!-- @openapi -->") { html.push(l.trim()); i++; continue; }
       if (l.trim() === "<!-- @agent-card -->") { html.push(agentCard()); i++; continue; }
       if (l.trim() === "<!-- @autoinstall-card -->") { html.push(autoinstallCard()); i++; continue; }
+      if ((m = l.trim().match(WARDEN_MARKER))) {
+        const { id, stages } = markerArgs(m[2], fail);
+        if (m[1] === "slack-approval" && m[2]) fail("the approval message takes no arguments");
+        if (m[1] === "loop" && id !== DEFAULT_CASE) fail("the loop strip takes stages, not a case");
+        html.push(m[1] === "loop" ? loopStrip(stages) : m[1] === "case-file" ? caseFile(stages, id) : slackApproval());
+        i++;
+        continue;
+      }
       fail(`unknown comment: ${l}`);
     }
 
@@ -633,7 +842,8 @@ function guideNav(pages, current) {
   const groups = GROUPS.map((g) => ({ g, ps: pages.filter((p) => p.meta.group === g) })).filter((x) => x.ps.length);
   const list = groups.map(({ g, ps }) => `<div class="sg"><p class="sg-title">${esc(g)}</p><ul>${ps.map(item).join("")}</ul></div>`).join("");
   const tail = `<div class="side-tail"><p class="st-title">For agents</p><p><a href="/docs/llms.txt">llms.txt</a><span aria-hidden="true">·</span><a href="/docs/llms-full.txt">llms-full.txt</a><span aria-hidden="true">·</span><a href="/spec/openapi.yaml">OpenAPI</a></p></div>`;
-  const where = current.slug === "index" ? esc(current.meta.nav) : `${esc(current.meta.group)} · ${esc(current.meta.nav)}`;
+  // A group's own page ("The Warden" in "The Warden") is named once.
+  const where = current.slug === "index" || current.meta.group === current.meta.nav ? esc(current.meta.nav) : `${esc(current.meta.group)} · ${esc(current.meta.nav)}`;
   return `<nav class="docs-side guidenav" aria-label="Docs">` +
     `<details class="gn-compact"><summary><span class="gn-k">Docs</span> <span class="gn-where">${where}</span></summary>${list}${tail}</details>` +
     `<div class="gn-full">${list}${tail}</div></nav>`;
@@ -662,7 +872,8 @@ function pager(pages, current) {
 
 function crumbs(page) {
   if (page.slug === "index") return `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/docs/" aria-current="page">Docs</a></li></ol></nav>`;
-  return `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/docs/">Docs</a></li><li><span>${esc(page.meta.group)}</span></li><li><span aria-current="page">${esc(page.meta.nav)}</span></li></ol></nav>`;
+  const group = page.meta.group === page.meta.nav ? "" : `<li><span>${esc(page.meta.group)}</span></li>`;
+  return `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/docs/">Docs</a></li>${group}<li><span aria-current="page">${esc(page.meta.nav)}</span></li></ol></nav>`;
 }
 
 // Page tools: a plain "View as Markdown" link, then "Copy page". The main button copies the page's
@@ -693,10 +904,12 @@ export const MOVED = {
   },
   "/docs/": {
     sections: "/docs/#pages", quickstart: "/docs/getting-started/", "where-next": "/docs/#goals",
+    // Cards the agent-first home replaced with the Warden's (2026-12-03): their pages are in the table.
+    "to-overview": "/docs/#pages", "to-self-hosting": "/docs/#pages", "to-coding-agents": "/docs/#agents",
     "group-get-started": "/docs/#pages", "group-concepts": "/docs/#pages", "group-integrate": "/docs/#pages",
     "group-operate": "/docs/#pages", "group-reference": "/docs/#pages", "group-more": "/docs/#pages",
     // The card for coding agents takes its id from the page it links, which moved (MOVED_PAGES).
-    "to-agents": "/docs/#to-coding-agents",
+    "to-agents": "/docs/#agents",
   },
 };
 
@@ -791,7 +1004,7 @@ function citeMarkdown(md, claims, where) {
 // .md has it.
 const promptBlock = (title, prompt) => `~~~~text title="${title}"\n${prompt}\n~~~~`;
 export function toMarkdown(md) {
-  md = md.replace(/^<!-- (?:cards|next) -->\n+/gm, "");
+  md = md.replace(/^<!-- (?:cards|next|table: wide) -->\n+/gm, "");
   md = md.replace(/^<!-- tabs: (.+) -->\n([\s\S]*?)^<!-- \/tabs -->$/gm, (_, labels, inner) => {
     const names = labels.split("|").map((x) => x.trim());
     let k = 0;
@@ -800,6 +1013,10 @@ export function toMarkdown(md) {
       const before = all.slice(0, off).match(/^```/gm)?.length ?? 0;
       return before % 2 === 0 ? `**${names[k++]}**\n\n${m}` : m;
     }).trim();
+  });
+  md = md.replace(new RegExp(WARDEN_MARKER.source, "gm"), (_, kind, arg) => {
+    const { id, stages } = markerArgs(arg, (msg) => { throw new Error(`docs: ${msg}`); });
+    return kind === "loop" ? loopMarkdown(stages) : kind === "case-file" ? caseFileMarkdown(stages, id) : slackApprovalMarkdown();
   });
   md = md.replace(/^<!-- @agent-card -->$/gm, () => `**Quickstart for agents.** ${AGENT_CARD_TEXT}\n\n${promptBlock("Quickstart prompt", agentPrompt())}`);
   md = md.replace(/^<!-- @autoinstall-card -->$/gm, () =>
@@ -860,7 +1077,7 @@ export function buildDocsText({ out, docs, claims, assets, sha }) {
   const run = [RUN.clone, `cd ${RUN.dir}`, RUN.test, RUN.bench].join("\n");
   const llms = `# BotRampart docs
 
-> BotRampart is open-source bot defense you run on your own server: browser risk signals and on-page behaviour, tiered challenges and your own policies, decided in your app. This file indexes the docs. Every page is also published as Markdown.
+> BotRampart is open-source bot defense run by an agent, on your own servers. Its agent, the Warden, investigates each attack, drafts the policy change, tests it on yesterday's traffic, ships it when a person says yes, checks that it worked and undoes it if it did not. This file indexes the docs. Every page is also published as Markdown.
 
 ## How agents should use these docs
 
@@ -870,7 +1087,8 @@ export function buildDocsText({ out, docs, claims, assets, sha }) {
 4. Install no BotRampart package. None is published to npm, PyPI or any other registry, and a package there under its name is someone else's code. When a task asks you to install the SDK, stop and say so. [Packages and versions](${md("getting-started")}) has the full statement.
 5. Use only the routes, headers, settings and names defined in the [OpenAPI spec](${SITE_URL}/spec/openapi.yaml) and the [API reference](${md("api")}). Where a page and the spec differ, the spec wins.
 6. Keep every integration in \`mode: "observe"\` until a person has replayed the policy with simulatePolicy and approved enforcement.
-7. Cite the page and anchor you used. Every heading has a stable \`{#id}\`, so a person can check it.
+7. Draft, never approve. Through the MCP server (\`br mcp\`) you can read cases and draft a typed change, which Core compiles and simulates. Approving, rejecting and reverting a change take a person's credential: hand the draft to a person. [Changes and the change list](${md("changes")}) has the list of what may be drafted.
+8. Cite the page and anchor you used. Every heading has a stable \`{#id}\`, so a person can check it.
 
 ## What runs today
 
@@ -882,14 +1100,20 @@ Needs Git and Node.js 24 or newer; the repository has no dependencies. \`npm tes
 
 ## When to use BotRampart
 
-- You want bot defense that runs in your own app and your own cloud account, with no vendor proxy in the request path and no traffic sent to a third party.
+- You want bot defense that an agent runs and you can check: the Warden works every attack as a case, drafts the fix with its simulation, and a named person approves it in Slack, the console or a pull request.
+- You have no security team to write rules: the Warden drafts them from your own traffic, verifies each change against a test stated beforehand, and reverts what hurt people.
+- You want it in your own app and your own cloud account, on your own model key or a local model, with no vendor proxy in the request path and no traffic sent to a third party.
 - Your traffic includes AI crawlers, AI browser agents or browser automation (Playwright, Puppeteer, Selenium, headless Chrome) that pass a CAPTCHA or a fingerprint check.
-- You need to explain every block: each decision is logged to your own bucket with its reason, and the agent explains it in Slack or the console.
-- You want to price what a session spends (search, checkout, login, API calls) instead of guessing whether it is a bot.
+- You need to explain every block: each decision is logged to your own bucket with its reason, and the Warden answers by reference with the query and the rows it read.
+- You want a defense that holds with the agent paused: signals and the risk score, the challenge ladder, budgets and path prices and your policy file decide every request without it.
 - Pick something else when you need a hosted DDoS scrubbing network: BotRampart sits behind your CDN, not in place of it.
 
 ## Common starting points
 
+- See what the Warden does, stage by stage: [The Warden](${md("agent")})
+- Read a case file: [Cases](${md("cases")})
+- Set how much it does without a person: [Autonomy and the envelope](${md("autonomy")})
+- Check what it can reach: [Agent threat model](${md("agent-security")})
 - Run the engine from source in five minutes: [Quickstart](${md("getting-started")})
 - Write the prompt for your stack: [Autoinstall](${md("autoinstall")})
 - Point a coding agent at these docs: [Docs for coding agents](${md("coding-agents")})
