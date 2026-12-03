@@ -396,12 +396,22 @@ export function story(S = sources()) {
   const ai = current.policy.rules.filter((r) => /\bai\./.test(r.when));
   const live = ai.filter((r) => r.mode !== "log");
   const known = new Set([...S.inbox.map((c) => c.id), ...S.replays.keys()]);
+  // The case a version carries the change of. A version the workflow published for a case names it.
+  // One a person published by hand does not: its case is the inbox case whose title names a rule
+  // ("… · rule risk-5") that this version changed from the one before, opened before the version was
+  // published and closed with a verdict after it.
+  const ruleOf = (c) => / · rule (\S+)$/.exec(c.title)?.[1] ?? null;
+  const caseOf = (v, before) => v.case_id ?? (before && S.inbox.find((c) => {
+    const id = ruleOf(c), at = Date.parse(v.published_at);
+    return id && !same(v.policy.rules.find((r) => r.id === id), before.policy.rules.find((r) => r.id === id)) && Date.parse(c.opened_at) < at && c.verdict && Date.parse(c.closed_at) >= at;
+  })?.id) ?? null;
+  const cases = chain.map((v, k) => caseOf(v, chain[k + 1]));
   const history = `<ol class="versions">${chain.map((v, k) => versionItem(v, { current: k === 0,
-    more: v.case_id && known.has(v.case_id) ? ` · <a href="#${anchor(v.case_id)}" data-case-link="${v.case_id}">${v.case_id}</a>` : "" })).join("")}</ol>`;
+    more: cases[k] && known.has(cases[k]) ? ` · <a href="#${anchor(cases[k])}" data-case-link="${cases[k]}">${cases[k]}</a>` : "" })).join("")}</ol>`;
   return {
     version: current.version, published_at: current.published_at, site: current.site,
     window: { from: new Date(WINDOW_START).toISOString().replace(".000Z", "Z"), to: S.agent.last_window },
-    yaml: policyLines(current.policy).join("\n"), history, chain,
+    yaml: policyLines(current.policy).join("\n"), history, chain, cases,
     model: { rules: ai.map((r) => r.id), live: live.map((r) => r.id) },
     // Outside the views: the sidebar's policy line and the top bar's range.
     chrome: {

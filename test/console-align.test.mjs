@@ -131,7 +131,8 @@ test("the Policy view's file is the policy CASE-0217's recording carries, printe
 });
 
 test("the version history is the recorded cases' and the spec's: v16, v15, v14, v13, v12", () => {
-  const st = story();
+  const S0 = sources();
+  const st = story(S0);
   assert.deepEqual(st.chain.map((v) => v.version), [16, 15, 14, 13, 12]);
   assert.deepEqual(st.chain[0], R0217.versions[0], "v16 is the version CASE-0217's replay starts from");
   assert.deepEqual(st.chain[1], V15, "v15 is the spec's published example");
@@ -141,12 +142,22 @@ test("the version history is the recorded cases' and the spec's: v16, v15, v14, 
   const items = [...list.matchAll(/<li( class="cur")? data-version="(\d+)">([\s\S]*?)<\/li>/g)];
   assert.deepEqual(items.map((m) => [Number(m[2]), Boolean(m[1])]), [[16, true], [15, false], [14, false], [13, false], [12, false]]);
   const t = Object.fromEntries(items.map((m) => [m[2], text(m[3])]));
-  assert.equal(t[16], "v16 18 Nov 08:30 UTC · core-workflow · approved by mk via pull request");
+  assert.equal(t[16], "v16 18 Nov 08:30 UTC · core-workflow · approved by mk via pull request · CASE-0216");
   assert.equal(t[15], `v15 ${V15.comment} 17 Nov 09:30 UTC · ${V15.published_by} · approved by ops via console`);
   assert.equal(t[14], "v14 Revert chg_0214_1 (expiry). 16 Nov 11:12 UTC · core-workflow · reverts v13 (expiry) · w_8831");
   assert.equal(t[13], `v13 ${R0214.change.summary} 16 Nov 10:12 UTC · core-workflow · approved by mk via slack · expires 11:12 UTC · w_8831 · CASE-0214`);
   assert.equal(t[12], "v12 10 Nov 09:00 UTC · ops@example.com · approved by ops via console");
   assert.match(items[3][3], /<a href="#case-0214" data-case-link="CASE-0214">CASE-0214<\/a>/, "the version a case published links to that case");
+  // v16 names no case in its record. Its case is found, not typed: the inbox case about the rule
+  // v16 changed from v15, opened before v16 was published and closed with a verdict after it.
+  assert.deepEqual(st.cases, ["CASE-0216", null, null, "CASE-0214", null]);
+  assert.match(items[0][3], /<a href="#case-0216" data-case-link="CASE-0216">CASE-0216<\/a>/, "the version that carries a case's change links to that case");
+  const c0216 = S0.inbox.find((c) => c.id === "CASE-0216");
+  assert.match(c0216.title, / · rule risk-5$/);
+  assert.notDeepEqual(st.chain[0].policy.rules.find((r) => r.id === "risk-5"), st.chain[1].policy.rules.find((r) => r.id === "risk-5"), "v16 changed risk-5 from v15");
+  assert.ok(Date.parse(c0216.opened_at) < Date.parse(st.chain[0].published_at) && Date.parse(c0216.closed_at) >= Date.parse(st.chain[0].published_at) + 3 * 5 * 60_000, "CASE-0216 closes three windows after v16 goes live");
+  // A case that closed before the version went live is not linked to it.
+  assert.deepEqual(story({ ...S0, inbox: S0.inbox.map((c) => (c.id === "CASE-0216" ? { ...c, closed_at: "2026-11-18T08:10:00Z" } : c)) }).cases[0], null);
   assert.doesNotMatch(list, /\(sample\)|ana|ravi/, "the made-up version list is gone");
   // A source that stops agreeing with the module stops the build.
   const S = sources();
