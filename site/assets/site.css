@@ -58,11 +58,6 @@
   --frost-2: var(--bone);
   --glow-ember: transparent;
   --glow-frost: transparent;
-  /* The inverted band (closing call to action, tooltips). */
-  --inv-bg: #0e0f12;
-  --inv-ink: #f3f4f5;
-  --inv-mut: #a6aab1;
-  --inv-line: rgb(255 255 255 / 0.24);
 
   --f-display: "BR Sans", "BR Sans Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-text: "BR Sans", "BR Sans Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -85,11 +80,6 @@ body {
   font: 400 1.0625rem/1.6 var(--f-text); font-kerning: normal; color: var(--body);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   overflow-x: clip;
-}
-/* Grain: one tiny tiled noise image, so flat darks read as paper, not plastic. */
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 img, svg, video { max-width: 100%; display: block; }
 a { color: inherit; text-decoration-color: rgb(var(--ink-rgb) / .35); text-underline-offset: .2em; text-decoration-thickness: 1px; }
@@ -246,7 +236,7 @@ button.btn { font-family: var(--f-text); }
 .hero h1 { max-width: 11ch; margin-bottom: .35em; }
 /* The display cut is tight (-.03em, 76-82% width): give the apostrophe its own air. */
 h1 .ap, h2 .ap { letter-spacing: 0; margin-inline: .035em .02em; }
-.hero h1 .hot { color: var(--ember); text-shadow: 0 0 60px rgb(var(--acc-rgb) / .315); }
+.hero h1 .hot { color: var(--ember); }
 .hero-top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 2rem 4rem; align-items: end; }
 .hero-side { padding-bottom: 1.3rem; }
 .hero-side .lede { margin-bottom: 1.6rem; }
@@ -416,7 +406,6 @@ h1 .ap, h2 .ap { letter-spacing: 0; margin-inline: .035em .02em; }
 .rung .buys { font: 600 1.05rem/1 var(--f-mono); color: var(--frost); }
 .rung.throttle .buys { color: var(--ember); }
 .rung::after { content: ""; position: absolute; left: 1.4rem; right: 1.4rem; top: 0; height: 3px; background: var(--heat, var(--frost)); }
-.rung:nth-child(1) { --heat: #46f488; } .rung:nth-child(2) { --heat: #fdac53; } .rung:nth-child(3) { --heat: #fa7b6a; } .rung:nth-child(4) { --heat: #fa7b6a; }
 @media (max-width: 900px) { .ladder { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 520px) { .ladder { grid-template-columns: 1fr; } }
 
@@ -678,7 +667,7 @@ ol.sources q { color: var(--bone-2); }
 .hint { font-size: .88rem; color: var(--bone-3); margin: 0 0 .7rem; }
 input[type=text] { width: 100%; font: 400 1rem/1.3 var(--f-mono); color: var(--bone); background: var(--ink-0); border: 1px solid var(--line-2); border-radius: 2px; padding: .85rem 1rem; }
 input[type=text]::placeholder { color: var(--bone-3); }
-input[type=text]:focus { border-color: var(--amber); outline: none; box-shadow: 0 0 0 4px rgb(var(--acc-rgb) / .105); }
+input[type=text]:focus { border-color: var(--amber); }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .5rem; }
 .choice { position: relative; display: block; cursor: pointer; }
 .choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
@@ -756,8 +745,6 @@ input[type=text]:focus { border-color: var(--amber); outline: none; box-shadow: 
   .hero-side { animation-delay: .12s; }
   .instrument { animation-delay: .22s; }
   @keyframes settle { from { transform: translateY(18px); } to { transform: none; } }
-  .hero h1 .hot { animation: heat 4.5s ease-in-out infinite alternate; }
-  @keyframes heat { from { text-shadow: 0 0 30px rgb(var(--acc-rgb) / .175); } to { text-shadow: 0 0 80px rgb(var(--acc-rgb) / .42); } }
 
   .tape li.new { animation: print .45s var(--ease); }
   .sync-track i { transition: transform .7s linear; }
@@ -870,7 +857,6 @@ figure.diagram figcaption { margin-top: .7rem; font: 400 .76rem/1.5 var(--f-mono
    v4 theme layer: Signal Paper. Hierarchy from size, weight and grey value;
    the accent marks the primary action, the active step and the subject.
    ===================================================================== */
-body::before { content: none; }
 /* The page frame: two hairline margins, 24px outside the text column, on wide screens only. */
 @media (min-width: 1320px) {
   html:not(.docs) body:not(.console-page)::before, html:not(.docs) body:not(.console-page)::after { content: ""; position: fixed; top: 0; bottom: 0; z-index: 0; width: 1px; background: var(--line); pointer-events: none; opacity: 1; mix-blend-mode: normal; inset-inline: auto; }
@@ -933,12 +919,12 @@ hr { height: 1px; background: var(--line); }
 .btn-ghost { --bg: transparent; border-color: var(--line-2); }
 .btn .arrow { font-family: var(--f-mono); font-weight: 400; }
 .btn .cost { background: rgb(var(--ink-rgb) / .08); border-radius: 2px; }
-.btn-primary .cost { background: rgb(255 255 255 / .18); }
+.btn-primary .cost { background: rgb(var(--bg-rgb) / .18); }
 .btn-ghost .cost { background: var(--ink-2); color: var(--bone); }
 
 .hero::before, .closing::before, .page-head::before { content: none; }
 .hero::after { background: none; }
-.hero h1 .hot { color: var(--bone); text-shadow: none; }
+.hero h1 .hot { color: var(--bone); }
 .instrument { background: var(--line-2); box-shadow: none; }
 .instrument-in { background: var(--ink-1); }
 .panel { background: var(--ink-1); box-shadow: none; }
@@ -976,8 +962,8 @@ input[type=text]:focus { border-color: var(--acc); box-shadow: none; outline: 2p
 .chat-cite { border-left-color: var(--line-2); }
 .callout, .callout.cost, .end-note { background: var(--ink-1); border-color: var(--line-2); }
 .tablewrap { border-color: var(--line-2); background:
-    linear-gradient(to right, var(--ink-1) 40%, rgb(255 255 255 / 0)) left / 2.5rem 100% no-repeat local,
-    linear-gradient(to left, var(--ink-1) 40%, rgb(255 255 255 / 0)) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--ink-1) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--ink-1) 40%, transparent) right / 2.5rem 100% no-repeat local,
     radial-gradient(farthest-side at 0 50%, rgb(var(--ink-rgb) / .22), rgb(var(--ink-rgb) / 0)) left / .75rem 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, rgb(var(--ink-rgb) / .22), rgb(var(--ink-rgb) / 0)) right / .75rem 100% no-repeat scroll,
     var(--ink-1); border-radius: 0; }
