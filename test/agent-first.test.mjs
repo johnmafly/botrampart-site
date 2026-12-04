@@ -363,5 +363,7 @@ test("the benchmark on the home page is byte for byte what it was before the age
   const bench = page.slice(page.indexOf('      <section class="sec" id="benchmark"'), page.indexOf('      <section class="sec" id="solutions"'));
   assert.equal(createHash("sha256").update(bench).digest("hex"), "74eb2ea9abccf3e25547ca28c59b8309e0c25a1201b6ec2efdfcb2457abcbeaa", "#benchmark in site/index.html (as at d965e35)");
   const css = readFileSync(join(root, "site", "assets", "home.css"), "utf8").split("\n").filter((l) => /\.bench|\.sample-tag/.test(l)).join("\n");
-  assert.equal(createHash("sha256").update(css).digest("hex"), "359e665a6da1d3af0a76bad7c517cb45626f1d78c2a924e8ef2e0c00999ebbf9", "its rules in home.css");
+  // Its figures and markup stay as they were. Its rules were recoloured once, with the whole site,
+  // for Signal Paper (2026-12-04): square corners, ink tints, BotRampart's row in the accent.
+  assert.equal(createHash("sha256").update(css).digest("hex"), "52233e9e5413fa758e09ccce6f8e707bc1f491663e2d0cbfe1ab05c02aca109f", "its rules in home.css (as at the Signal Paper theme)");
 });

@@ -441,7 +441,7 @@ test("in a browser: the case file fits, its small text has contrast, and phone t
         const bgOf = (el) => {
           const stack = [];
           for (let n = el; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] === 255) break; }
-          let out = [2, 2, 2, 255];
+          let out = [245, 245, 242, 255]; // the canvas (Signal Paper)
           for (const c of stack.reverse()) out = over(c, out);
           return out;
         };

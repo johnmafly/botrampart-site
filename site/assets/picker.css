@@ -7,7 +7,7 @@
 .ai-form > .ai-h { display: flex; align-items: center; min-height: 3rem; margin-bottom: .8rem; }
 .ai-form .field { margin-bottom: 2rem; }
 .ai-form legend { display: flex; align-items: center; gap: .6rem; }
-.ai-n { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 6px; background: var(--ink-3); color: var(--bone); font: 700 .78rem/1 var(--f-mono); }
+.ai-n { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 2px; background: var(--ink-3); color: var(--bone); font: 700 .78rem/1 var(--f-mono); }
 .ai-form .choices { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
 .ai-form .choice small.ok { color: var(--frost); }
 .ai-form .choice.is-later span { border-style: dashed; color: var(--bone-2); }
@@ -40,7 +40,7 @@
 .ai-form .choice small { color: var(--bone-2); }
 .ai-form .choices { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
 /* Home: the picker as the section's screen */
-.ex-home { border: 1px solid var(--line-2); border-radius: 24px; background: var(--ink-1); overflow: hidden; }
+.ex-home { border: 1px solid var(--line-2); border-radius: 0; background: var(--ink-1); overflow: hidden; }
 .ex-home .ex-bar { display: flex; align-items: center; gap: 1rem; padding: .85rem 1.2rem; border-bottom: 1px solid var(--line); font: 400 .78rem/1 var(--f-mono); color: var(--bone-2); }
 .ex-home .ai-grid { padding: 1.5rem; gap: 1.5rem; }
 .ex-home .ai-form .field { margin-bottom: 1.2rem; }

@@ -72,7 +72,7 @@ test("home benchmark: BotRampart's row is marked, bold and keeps its sample-figu
   const home = css("home.css");
   const last = [...home.matchAll(/\.bench tr\.us th, \.bench tr\.us td \{([^}]*)\}/g)].at(-1)?.[1] ?? "";
   assert.match(last, /font-weight: 7\d\d/, "bold text, so it reads in greyscale");
-  assert.match(last, /background: color-mix\(in srgb, var\(--data\)/, "a tinted background");
+  assert.match(last, /background: color-mix\(in srgb, var\(--acc\)/, "a tinted background (the accent, since Signal Paper)");
   const th = [...home.matchAll(/\.bench tr\.us th \{([^}]*)\}/g)].at(-1)?.[1] ?? "";
-  assert.match(th, /box-shadow: inset 4px 0 0 var\(--data\)/, "an accent bar on the left");
+  assert.match(th, /box-shadow: inset 4px 0 0 var\(--acc\)/, "an accent bar on the left");
 });

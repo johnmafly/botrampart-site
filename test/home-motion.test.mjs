@@ -129,7 +129,9 @@ const readCase = () => {
     let opacity = 1;
     for (let a = p; a; a = a.parentElement) opacity *= Number(getComputedStyle(a).opacity);
     if (opacity < 0.99 || s.visibility === "hidden" || !p.getClientRects().length) hidden++;
-    const c = (lum(s.color) + 0.05) / (lum("rgb(10, 10, 10)") + 0.05);
+    // Signal Paper: ink on a white panel. The ground with the least contrast is the lit stage's
+    // cobalt wash (8% over white), so every text colour is held against that.
+    const c = (lum("rgb(237, 239, 254)") + 0.05) / (lum(s.color) + 0.05);
     minContrast = Math.min(minContrast, c);
   }
   const stages = [...el.querySelectorAll(".cf-stage")];
