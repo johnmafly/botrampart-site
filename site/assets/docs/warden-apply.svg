@@ -1,49 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="'BR Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
   <title>How a drafted change is applied</title>
-  <rect class="wd-bg" x="0" y="0" width="960" height="400" rx="14" fill="#0a0a0a"/>
-  <rect class="wd-box" x="20" y="140" width="200" height="120" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="36" y="168" font-size="16" font-weight="600" fill="#f0f0f0">Drafted change</text>
-  <text class="wd-s" x="36" y="192" font-size="12.5" fill="#a3a3a3">Typed, compiled and</text>
-  <text class="wd-s" x="36" y="210" font-size="12.5" fill="#a3a3a3">simulated on 24 hours.</text>
-  <text class="wd-m" x="36" y="238" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">success · harm · expiry</text>
-  <rect class="wd-box-you" x="290" y="36" width="320" height="128" rx="12" fill="#020202" stroke="#f0f0f0" stroke-width="1.5"/>
-  <text class="wd-m" x="306" y="60" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">L1 · APPROVE</text>
-  <text class="wd-t" x="306" y="86" font-size="16" font-weight="600" fill="#f0f0f0">A named person</text>
-  <text class="wd-s" x="306" y="110" font-size="12.5" fill="#a3a3a3">Approves in Slack, the console or a pull</text>
-  <text class="wd-s" x="306" y="128" font-size="12.5" fill="#a3a3a3">request: for the expiry, or to keep.</text>
-  <text class="wd-m" x="306" y="150" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">no answer = no change</text>
-  <rect class="wd-box" x="290" y="216" width="320" height="164" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-m" x="306" y="240" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">L2 · ENVELOPE</text>
-  <text class="wd-t" x="306" y="266" font-size="16" font-weight="600" fill="#f0f0f0">Core checks four things</text>
-  <text class="wd-m" x="306" y="292" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">1  change type is under allow</text>
-  <text class="wd-m" x="306" y="312" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">2  path class is not under never</text>
-  <text class="wd-m" x="306" y="332" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">3  simulation is within the maximums</text>
-  <text class="wd-m" x="306" y="352" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">4  expiry is set, within expires</text>
-  <rect class="wd-box" x="690" y="104" width="250" height="212" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="706" y="132" font-size="16" font-weight="600" fill="#f0f0f0">Core's workflow</text>
-  <text class="wd-s" x="706" y="156" font-size="12.5" fill="#a3a3a3">Publishes a new policy version</text>
-  <text class="wd-s" x="706" y="174" font-size="12.5" fill="#a3a3a3">in three steps:</text>
-  <rect class="wd-band" x="706" y="188" width="56" height="30" rx="8" fill="#111111" stroke="#1f1f1f" stroke-width="1.5"/>
-  <text class="wd-m" x="734" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">log</text>
-  <rect class="wd-band" x="774" y="188" width="76" height="30" rx="8" fill="#111111" stroke="#1f1f1f" stroke-width="1.5"/>
-  <text class="wd-m" x="812" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">a share</text>
-  <rect class="wd-band" x="862" y="188" width="62" height="30" rx="8" fill="#111111" stroke="#1f1f1f" stroke-width="1.5"/>
-  <text class="wd-m" x="893" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">enforce</text>
-  <path class="wd-line" d="M762 203 H774" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-line" d="M850 203 H862" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="706" y="246" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">the only writer</text>
-  <text class="wd-m" x="706" y="266" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">separate credential</text>
-  <text class="wd-m" x="706" y="286" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">approver on the version:</text>
-  <text class="wd-m" x="706" y="304" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">a person, or an envelope rule</text>
-  <path class="wd-line" d="M220 180 H255 V100 H281" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-arrow" d="M290 100 l-9 -5 v10 z" fill="#8a8a8a"/>
-  <path class="wd-line" d="M220 220 H255 V298 H281" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-arrow" d="M290 298 l-9 -5 v10 z" fill="#8a8a8a"/>
-  <path class="wd-line" d="M610 100 H650 V170 H681" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-arrow" d="M690 170 l-9 -5 v10 z" fill="#8a8a8a"/>
-  <path class="wd-line" d="M610 298 H650 V250 H681" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-arrow" d="M690 250 l-9 -5 v10 z" fill="#8a8a8a"/>
-  <path class="wd-line-dash" d="M450 216 V173" fill="none" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="5 5"/>
-  <path class="wd-arrow" d="M450 164 l-5 9 h10 z" fill="#8a8a8a"/>
-  <text class="wd-m" x="462" y="196" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">does not fit: a person decides</text>
+  <rect class="wd-bg" x="0" y="0" width="960" height="400" rx="0" fill="#f5f5f2"/>
+  <rect class="wd-box" x="20" y="140" width="200" height="120" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="36" y="168" font-size="16" font-weight="600" fill="#0e0f12">Drafted change</text>
+  <text class="wd-s" x="36" y="192" font-size="12.5" fill="#4f535a">Typed, compiled and</text>
+  <text class="wd-s" x="36" y="210" font-size="12.5" fill="#4f535a">simulated on 24 hours.</text>
+  <text class="wd-m" x="36" y="238" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">success · harm · expiry</text>
+  <rect class="wd-box-you" x="290" y="36" width="320" height="128" rx="0" fill="#ffffff" stroke="#1b3bf5" stroke-width="1.5"/>
+  <text class="wd-m" x="306" y="60" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">L1 · APPROVE</text>
+  <text class="wd-t" x="306" y="86" font-size="16" font-weight="600" fill="#0e0f12">A named person</text>
+  <text class="wd-s" x="306" y="110" font-size="12.5" fill="#4f535a">Approves in Slack, the console or a pull</text>
+  <text class="wd-s" x="306" y="128" font-size="12.5" fill="#4f535a">request: for the expiry, or to keep.</text>
+  <text class="wd-m" x="306" y="150" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">no answer = no change</text>
+  <rect class="wd-box" x="290" y="216" width="320" height="164" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-m" x="306" y="240" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">L2 · ENVELOPE</text>
+  <text class="wd-t" x="306" y="266" font-size="16" font-weight="600" fill="#0e0f12">Core checks four things</text>
+  <text class="wd-m" x="306" y="292" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">1  change type is under allow</text>
+  <text class="wd-m" x="306" y="312" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">2  path class is not under never</text>
+  <text class="wd-m" x="306" y="332" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">3  simulation is within the maximums</text>
+  <text class="wd-m" x="306" y="352" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">4  expiry is set, within expires</text>
+  <rect class="wd-box" x="690" y="104" width="250" height="212" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="706" y="132" font-size="16" font-weight="600" fill="#0e0f12">Core's workflow</text>
+  <text class="wd-s" x="706" y="156" font-size="12.5" fill="#4f535a">Publishes a new policy version</text>
+  <text class="wd-s" x="706" y="174" font-size="12.5" fill="#4f535a">in three steps:</text>
+  <rect class="wd-band" x="706" y="188" width="56" height="30" rx="0" fill="#f0f0ec" stroke="#d9d9d5" stroke-width="1.5"/>
+  <text class="wd-m" x="734" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">log</text>
+  <rect class="wd-band" x="774" y="188" width="76" height="30" rx="0" fill="#f0f0ec" stroke="#d9d9d5" stroke-width="1.5"/>
+  <text class="wd-m" x="812" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">a share</text>
+  <rect class="wd-band" x="862" y="188" width="62" height="30" rx="0" fill="#f0f0ec" stroke="#d9d9d5" stroke-width="1.5"/>
+  <text class="wd-m" x="893" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">enforce</text>
+  <path class="wd-line" d="M762 203 H774" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-line" d="M850 203 H862" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="706" y="246" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">the only writer</text>
+  <text class="wd-m" x="706" y="266" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">separate credential</text>
+  <text class="wd-m" x="706" y="286" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">approver on the version:</text>
+  <text class="wd-m" x="706" y="304" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">a person, or an envelope rule</text>
+  <path class="wd-line" d="M220 180 H255 V100 H281" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M290 100 l-9 -5 v10 z" fill="#62666d"/>
+  <path class="wd-line" d="M220 220 H255 V298 H281" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M290 298 l-9 -5 v10 z" fill="#62666d"/>
+  <path class="wd-line" d="M610 100 H650 V170 H681" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M690 170 l-9 -5 v10 z" fill="#62666d"/>
+  <path class="wd-line" d="M610 298 H650 V250 H681" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M690 250 l-9 -5 v10 z" fill="#62666d"/>
+  <path class="wd-line-dash" d="M450 216 V173" fill="none" stroke="#62666d" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <path class="wd-arrow" d="M450 164 l-5 9 h10 z" fill="#62666d"/>
+  <text class="wd-m" x="462" y="196" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">does not fit: a person decides</text>
 </svg>

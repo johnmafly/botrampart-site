@@ -20,6 +20,12 @@ Changes are listed newest first, with the spec versions on top.
 
 The current spec is [spec/openapi.yaml](/spec/openapi.yaml); the [API reference](/docs/api/) is generated from it.
 
+## 2026-12-04 {#d2026-12-04}
+
+- **A new look: Signal Paper.** The whole site is light: black ink on a paper ground with one cobalt accent, square corners and thin rules, on the intro pages, these docs and the [console](/dashboard/). The accent marks the main action, the step being worked and what waits on a person. Every control shows a cobalt ring when it has keyboard focus, and nothing moves for a reader who asked for reduced motion ([#55](https://github.com/johnmafly/botrampart-site/pull/55)).
+- **The home page opens on a chart of the case.** Beside the headline, CASE-0214 is drawn as its cohort's search spend against the baseline, with the six stages under it; while the case plays, a marker stands at the stage being worked ([#55](https://github.com/johnmafly/botrampart-site/pull/55)).
+- **Light by default, dark by choice.** The docs are light unless you switch, like the rest of the site. The header's theme button gives a dark version of the same design and keeps your choice on this device. "On this page" marks the section you are reading ([#55](https://github.com/johnmafly/botrampart-site/pull/55)).
+
 ## 2026-12-03 {#d2026-12-03}
 
 - **Run by an agent.** The home page opens with "The bot defense that runs itself." and one case told in six stages: detect, investigate, draft, apply, verify, roll back. BotRampart's agent, the Warden, has its own page ([the Warden](/agent/), [#44](https://github.com/johnmafly/botrampart-site/pull/44)).

@@ -6,7 +6,8 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* ---------- 1. The hero case plays through its six stages: the one hero loop. ---------- */
 // The HTML is the end state: CASE-0214 closed, every stage written out. While the case is on screen
 // it replays from Detect to Roll back: the stage being worked is lit, the ones still to come step
-// back in colour (never in opacity), the clock and the state pill follow, then the closed case holds.
+// back in colour (never in opacity), the clock, the state pill and the chart's playhead follow, then
+// the closed case holds.
 const caseEl = document.querySelector("[data-case]");
 if (caseEl && !reduce && "IntersectionObserver" in window) {
   const stages = [...caseEl.querySelectorAll(".cf-stage")];
@@ -24,6 +25,8 @@ if (caseEl && !reduce && "IntersectionObserver" in window) {
     at = i;
     const done = i >= stages.length;
     caseEl.toggleAttribute("data-play", !done);
+    // The chart's playhead stands at the stage being worked (home.css reads data-at).
+    if (done) caseEl.removeAttribute("data-at"); else caseEl.setAttribute("data-at", String(i));
     stages.forEach((s, n) => {
       s.classList.toggle("is-now", n === i);
       s.classList.toggle("is-wait", !done && n > i);

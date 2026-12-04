@@ -529,3 +529,4 @@
 /docs/policy/#watched
 /docs/policy/#ceiling
 /docs/changelog/#d2026-12-03
+/docs/changelog/#d2026-12-04

@@ -394,3 +394,17 @@ This block supersedes, for the first site, the last row of "The console's counte
 | `/dashboard/#policy` | Simulation · chg_0217_1: 22,400 sessions evaluated, 230 would meet a challenge or throttle they did not meet, 1.0%, 0 signed-in | recording: the simulation of the change CASE-0217 drafted, as its replay computes it | `[data-policy-sim]` | `replayCase` (`change.simulation`) |
 | `/dashboard/#agent` | the six sample answers: pass rates (the tier figures above), "the rule's condition holds for 230 sessions, none signed in" (a replay count, not matches logged in the window), "16.7 times its baseline", "Search took 56% of 2,950,605 units", "27,600 of its 69,400 units came from the 230 sessions", the busiest hour (140,189 requests from 02:10) | recording and sample as in the rows above; the busiest hour follows the sample curve | `#agent .thread` | `recordedThread` |
 | `/dashboard/#settings` | site_123; instances inst_8ca39c, inst_f3c903, inst_53c216, synced 03:09 UTC | recording for the site id; sample for the instances | `#settings .kv`, `.instances` | `case.site`; `recordedSite` |
+
+## The hero case's chart (2026-12-04, Signal Paper)
+
+The home page's first screen draws CASE-0214 as a chart: the search spend of new sessions on hosting networks in each five-minute window from 09:40 to 11:20, as a multiple of its baseline. It sits inside the hero case's `data-mock` figure, beside "Sample data". Nothing in it was measured. Its four marked times and the two stated levels are the case's own (the rows above); the height of every other window is drawn for the picture.
+
+| Page | Figure | What it stands for | Selector | Source |
+| --- | --- | --- | --- | --- |
+| `/` | time axis 09:40, 10:00, 10:20, 10:40, 11:00, 11:20; the description's 09:50 | the 100 minutes the chart covers, from 25 minutes before the case opens to 8 minutes after the revert; 09:50 is the last window at the baseline | `.hero-case .cc-xs`, `#cc-d` | site/index.html |
+| `/` | scale ×1, ×2, ×4, ×6 | multiples of the cohort's baseline; ×1 is the baseline | `.hero-case .cc-ys` | site/index.html |
+| `/` | six times the baseline in the windows that end at 10:00 and 10:05 | the case: "six times its baseline for a second window", `state_5m 10:00, 10:05` | `.hero-case .cc-plot`, `#cc-d` | site/index.html |
+| `/` | case opened 10:05 · v13 applied 10:12 · verified 10:27 · v14 reverted 11:12 | the case's Detect, Apply, Verify and Roll back times and its two policy versions | `.hero-case .cc-evs` | site/index.html |
+| `/` | 1.2 times the baseline at 10:27 | the case's Verify stage: "cohort spend at 1.2 times baseline" | `.hero-case .cc-plot`, `#cc-d` | site/index.html |
+| `/` | playhead 10:05, 10:06, 10:07, 10:12, 10:27, 11:12 | the six stage times, shown one at a time while the case plays | `.hero-case .cc-ph` | site/index.html |
+| `/` | every other window's height (1.0 to 1.9 before the case; 6.2, 6.5, 6.3 and 4.1 around it; 1.1 to 1.6 after) | sample: drawn so the curve meets the case's stated levels; none is quoted in text | `.hero-case .cc-plot svg` | site/index.html |

@@ -1,79 +1,79 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 512" width="960" height="512" font-family="'BR Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
   <title>BotRampart in three layers</title>
-  <rect class="wd-bg" x="0" y="0" width="960" height="512" rx="14" fill="#0a0a0a"/>
-  <rect class="wd-band" x="20" y="24" width="920" height="132" rx="12" fill="#141414" stroke="#2e2e2e" stroke-width="1"/>
-  <text class="wd-m" x="40" y="54" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">01</text>
-  <text class="wd-t" x="40" y="80" font-size="17" font-weight="600" fill="#f0f0f0">What you meet</text>
-  <text class="wd-s" x="40" y="102" font-size="12.5" fill="#a3a3a3">The Warden and its cases.</text>
-  <text class="wd-m" x="40" y="124" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">a person's credential decides</text>
-  <text class="wd-m" x="40" y="142" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">no answer = no change</text>
-  <rect class="wd-box-you" x="264" y="50" width="158" height="80" rx="12" fill="#020202" stroke="#f0f0f0" stroke-width="1.5"/>
-  <text class="wd-t" x="276" y="82" font-size="13.5" font-weight="600" fill="#f0f0f0">Slack</text>
-  <text class="wd-m" x="276" y="106" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">approve · ask</text>
-  <rect class="wd-box-you" x="432" y="50" width="158" height="80" rx="12" fill="#020202" stroke="#f0f0f0" stroke-width="1.5"/>
-  <text class="wd-t" x="444" y="82" font-size="13.5" font-weight="600" fill="#f0f0f0">Console</text>
-  <text class="wd-m" x="444" y="106" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">case inbox</text>
-  <rect class="wd-box-you" x="599" y="50" width="158" height="80" rx="12" fill="#020202" stroke="#f0f0f0" stroke-width="1.5"/>
-  <text class="wd-t" x="611" y="82" font-size="13.5" font-weight="600" fill="#f0f0f0">Pull request</text>
-  <text class="wd-m" x="611" y="106" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">the policy diff</text>
-  <rect class="wd-box-you" x="767" y="50" width="158" height="80" rx="12" fill="#020202" stroke="#f0f0f0" stroke-width="1.5"/>
-  <text class="wd-t" x="779" y="82" font-size="13.5" font-weight="600" fill="#f0f0f0">CLI and MCP</text>
-  <text class="wd-m" x="779" y="106" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">br cases · br mcp</text>
-  <path class="wd-line" d="M400 156 V181" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-arrow" d="M400 190 l-5 -9 h10 z" fill="#8a8a8a"/>
-  <path class="wd-line" d="M560 190 V165" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-arrow" d="M560 156 l-5 9 h10 z" fill="#8a8a8a"/>
-  <text class="wd-m" x="414" y="177" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">an approval</text>
-  <text class="wd-m" x="574" y="177" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">a case file</text>
-  <rect class="wd-band" x="20" y="190" width="920" height="132" rx="12" fill="#141414" stroke="#2e2e2e" stroke-width="1"/>
-  <text class="wd-m" x="40" y="220" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">02</text>
-  <text class="wd-t" x="40" y="246" font-size="17" font-weight="600" fill="#f0f0f0">What moves a change</text>
-  <text class="wd-s" x="40" y="268" font-size="12.5" fill="#a3a3a3">Core's workflow. Code, not a model.</text>
-  <text class="wd-m" x="40" y="290" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">the only writer</text>
-  <text class="wd-m" x="40" y="308" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">separate credential</text>
-  <rect class="wd-box" x="264" y="216" width="124" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="276" y="248" font-size="13.5" font-weight="600" fill="#f0f0f0">Compile</text>
-  <text class="wd-m" x="276" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">typed change</text>
-  <rect class="wd-box" x="398" y="216" width="124" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="410" y="248" font-size="13.5" font-weight="600" fill="#f0f0f0">Simulate</text>
-  <text class="wd-m" x="410" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">last 24 hours</text>
-  <rect class="wd-box" x="532" y="216" width="124" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="544" y="248" font-size="13.5" font-weight="600" fill="#f0f0f0">Apply</text>
-  <text class="wd-m" x="544" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">in steps</text>
-  <rect class="wd-box" x="666" y="216" width="124" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="678" y="248" font-size="13.5" font-weight="600" fill="#f0f0f0">Verify</text>
-  <text class="wd-m" x="678" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">two tests</text>
-  <rect class="wd-box" x="800" y="216" width="124" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="812" y="248" font-size="13.5" font-weight="600" fill="#f0f0f0">Revert</text>
-  <text class="wd-m" x="812" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">harm · expiry</text>
-  <path class="wd-line" d="M400 322 V347" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-arrow" d="M400 356 l-5 -9 h10 z" fill="#8a8a8a"/>
-  <path class="wd-line" d="M560 356 V331" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-arrow" d="M560 322 l-5 9 h10 z" fill="#8a8a8a"/>
-  <text class="wd-m" x="414" y="343" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">a policy version</text>
-  <text class="wd-m" x="574" y="343" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">the decision log</text>
-  <rect class="wd-band" x="20" y="356" width="920" height="132" rx="12" fill="#141414" stroke="#2e2e2e" stroke-width="1"/>
-  <text class="wd-m" x="40" y="386" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">03</text>
-  <text class="wd-t" x="40" y="412" font-size="17" font-weight="600" fill="#f0f0f0">What everything runs on</text>
-  <text class="wd-s" x="40" y="434" font-size="12.5" fill="#a3a3a3">The foundations. Complete alone.</text>
-  <text class="wd-m" x="40" y="456" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">no network call per request</text>
-  <text class="wd-m" x="40" y="474" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">your bucket</text>
-  <rect class="wd-box" x="264" y="382" width="102" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="276" y="414" font-size="13.5" font-weight="600" fill="#f0f0f0">Signals</text>
-  <text class="wd-m" x="276" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">risk score</text>
-  <rect class="wd-box" x="376" y="382" width="102" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="388" y="414" font-size="13.5" font-weight="600" fill="#f0f0f0">Challenges</text>
-  <text class="wd-m" x="388" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">the ladder</text>
-  <rect class="wd-box" x="487" y="382" width="102" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="499" y="414" font-size="13.5" font-weight="600" fill="#f0f0f0">Budgets</text>
-  <text class="wd-m" x="499" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">path prices</text>
-  <rect class="wd-box" x="599" y="382" width="102" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="611" y="414" font-size="13.5" font-weight="600" fill="#f0f0f0">Mint buckets</text>
-  <text class="wd-m" x="611" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">per network</text>
-  <rect class="wd-box" x="711" y="382" width="102" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="723" y="414" font-size="13.5" font-weight="600" fill="#f0f0f0">Policy file</text>
-  <text class="wd-m" x="723" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">versions</text>
-  <rect class="wd-box" x="822" y="382" width="102" height="80" rx="12" fill="#020202" stroke="#2e2e2e" stroke-width="1.5"/>
-  <text class="wd-t" x="834" y="414" font-size="13.5" font-weight="600" fill="#f0f0f0">Decision log</text>
-  <text class="wd-m" x="834" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">decisions/</text>
+  <rect class="wd-bg" x="0" y="0" width="960" height="512" rx="0" fill="#f5f5f2"/>
+  <rect class="wd-band" x="20" y="24" width="920" height="132" rx="0" fill="#f0f0ec" stroke="#b0b1af" stroke-width="1"/>
+  <text class="wd-m" x="40" y="54" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">01</text>
+  <text class="wd-t" x="40" y="80" font-size="17" font-weight="600" fill="#0e0f12">What you meet</text>
+  <text class="wd-s" x="40" y="102" font-size="12.5" fill="#4f535a">The Warden and its cases.</text>
+  <text class="wd-m" x="40" y="124" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">a person's credential decides</text>
+  <text class="wd-m" x="40" y="142" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">no answer = no change</text>
+  <rect class="wd-box-you" x="264" y="50" width="158" height="80" rx="0" fill="#ffffff" stroke="#1b3bf5" stroke-width="1.5"/>
+  <text class="wd-t" x="276" y="82" font-size="13.5" font-weight="600" fill="#0e0f12">Slack</text>
+  <text class="wd-m" x="276" y="106" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">approve · ask</text>
+  <rect class="wd-box-you" x="432" y="50" width="158" height="80" rx="0" fill="#ffffff" stroke="#1b3bf5" stroke-width="1.5"/>
+  <text class="wd-t" x="444" y="82" font-size="13.5" font-weight="600" fill="#0e0f12">Console</text>
+  <text class="wd-m" x="444" y="106" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">case inbox</text>
+  <rect class="wd-box-you" x="599" y="50" width="158" height="80" rx="0" fill="#ffffff" stroke="#1b3bf5" stroke-width="1.5"/>
+  <text class="wd-t" x="611" y="82" font-size="13.5" font-weight="600" fill="#0e0f12">Pull request</text>
+  <text class="wd-m" x="611" y="106" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">the policy diff</text>
+  <rect class="wd-box-you" x="767" y="50" width="158" height="80" rx="0" fill="#ffffff" stroke="#1b3bf5" stroke-width="1.5"/>
+  <text class="wd-t" x="779" y="82" font-size="13.5" font-weight="600" fill="#0e0f12">CLI and MCP</text>
+  <text class="wd-m" x="779" y="106" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">br cases · br mcp</text>
+  <path class="wd-line" d="M400 156 V181" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M400 190 l-5 -9 h10 z" fill="#62666d"/>
+  <path class="wd-line" d="M560 190 V165" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M560 156 l-5 9 h10 z" fill="#62666d"/>
+  <text class="wd-m" x="414" y="177" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">an approval</text>
+  <text class="wd-m" x="574" y="177" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">a case file</text>
+  <rect class="wd-band" x="20" y="190" width="920" height="132" rx="0" fill="#f0f0ec" stroke="#b0b1af" stroke-width="1"/>
+  <text class="wd-m" x="40" y="220" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">02</text>
+  <text class="wd-t" x="40" y="246" font-size="17" font-weight="600" fill="#0e0f12">What moves a change</text>
+  <text class="wd-s" x="40" y="268" font-size="12.5" fill="#4f535a">Core's workflow. Code, not a model.</text>
+  <text class="wd-m" x="40" y="290" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">the only writer</text>
+  <text class="wd-m" x="40" y="308" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">separate credential</text>
+  <rect class="wd-box" x="264" y="216" width="124" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="276" y="248" font-size="13.5" font-weight="600" fill="#0e0f12">Compile</text>
+  <text class="wd-m" x="276" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">typed change</text>
+  <rect class="wd-box" x="398" y="216" width="124" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="410" y="248" font-size="13.5" font-weight="600" fill="#0e0f12">Simulate</text>
+  <text class="wd-m" x="410" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">last 24 hours</text>
+  <rect class="wd-box" x="532" y="216" width="124" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="544" y="248" font-size="13.5" font-weight="600" fill="#0e0f12">Apply</text>
+  <text class="wd-m" x="544" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">in steps</text>
+  <rect class="wd-box" x="666" y="216" width="124" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="678" y="248" font-size="13.5" font-weight="600" fill="#0e0f12">Verify</text>
+  <text class="wd-m" x="678" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">two tests</text>
+  <rect class="wd-box" x="800" y="216" width="124" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="812" y="248" font-size="13.5" font-weight="600" fill="#0e0f12">Revert</text>
+  <text class="wd-m" x="812" y="272" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">harm · expiry</text>
+  <path class="wd-line" d="M400 322 V347" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M400 356 l-5 -9 h10 z" fill="#62666d"/>
+  <path class="wd-line" d="M560 356 V331" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-arrow" d="M560 322 l-5 9 h10 z" fill="#62666d"/>
+  <text class="wd-m" x="414" y="343" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">a policy version</text>
+  <text class="wd-m" x="574" y="343" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">the decision log</text>
+  <rect class="wd-band" x="20" y="356" width="920" height="132" rx="0" fill="#f0f0ec" stroke="#b0b1af" stroke-width="1"/>
+  <text class="wd-m" x="40" y="386" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">03</text>
+  <text class="wd-t" x="40" y="412" font-size="17" font-weight="600" fill="#0e0f12">What everything runs on</text>
+  <text class="wd-s" x="40" y="434" font-size="12.5" fill="#4f535a">The foundations. Complete alone.</text>
+  <text class="wd-m" x="40" y="456" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">no network call per request</text>
+  <text class="wd-m" x="40" y="474" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">your bucket</text>
+  <rect class="wd-box" x="264" y="382" width="102" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="276" y="414" font-size="13.5" font-weight="600" fill="#0e0f12">Signals</text>
+  <text class="wd-m" x="276" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">risk score</text>
+  <rect class="wd-box" x="376" y="382" width="102" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="388" y="414" font-size="13.5" font-weight="600" fill="#0e0f12">Challenges</text>
+  <text class="wd-m" x="388" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">the ladder</text>
+  <rect class="wd-box" x="487" y="382" width="102" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="499" y="414" font-size="13.5" font-weight="600" fill="#0e0f12">Budgets</text>
+  <text class="wd-m" x="499" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">path prices</text>
+  <rect class="wd-box" x="599" y="382" width="102" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="611" y="414" font-size="13.5" font-weight="600" fill="#0e0f12">Mint buckets</text>
+  <text class="wd-m" x="611" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">per network</text>
+  <rect class="wd-box" x="711" y="382" width="102" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="723" y="414" font-size="13.5" font-weight="600" fill="#0e0f12">Policy file</text>
+  <text class="wd-m" x="723" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">versions</text>
+  <rect class="wd-box" x="822" y="382" width="102" height="80" rx="0" fill="#ffffff" stroke="#b0b1af" stroke-width="1.5"/>
+  <text class="wd-t" x="834" y="414" font-size="13.5" font-weight="600" fill="#0e0f12">Decision log</text>
+  <text class="wd-m" x="834" y="438" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">decisions/</text>
 </svg>

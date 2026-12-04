@@ -1,50 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340" font-family="'BR Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
   <title>CASE-0214 from apply to close</title>
-  <rect class="wd-bg" x="0" y="0" width="960" height="340" rx="14" fill="#0a0a0a"/>
-  <path class="wd-line" d="M40 176 H920" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <rect class="wd-band" x="90" y="142" width="500" height="26" rx="6" fill="#111111" stroke="#1f1f1f" stroke-width="1.5"/>
-  <text class="wd-m" x="340" y="159" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">policy v13 · lower_cohort_budget · search · expires 60m</text>
-  <path class="wd-line" d="M90 170 V188" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="90" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">10:12</text>
-  <path class="wd-line" d="M190 170 V188" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="190" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">10:17</text>
-  <path class="wd-line" d="M290 170 V188" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="290" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">10:22</text>
-  <path class="wd-line" d="M390 170 V188" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="390" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">10:27</text>
-  <path class="wd-line" d="M590 170 V188" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="590" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">11:12</text>
-  <path class="wd-line" d="M690 170 V188" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="690" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">11:17</text>
-  <path class="wd-line" d="M790 170 V188" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="790" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">11:22</text>
-  <path class="wd-line" d="M890 170 V188" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="890" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">11:27</text>
-  <rect class="wd-dot" x="85" y="171" width="10" height="10" rx="2" fill="#f0f0f0"/>
-  <text class="wd-t" x="90" y="52" font-size="15" font-weight="600" fill="#f0f0f0">Apply</text>
-  <text class="wd-m" x="90" y="74" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">approved by MK in Slack</text>
-  <text class="wd-m" x="90" y="92" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">published as v13</text>
-  <path class="wd-line" d="M90 104 V140" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <rect class="wd-dot-code" x="385" y="171" width="10" height="10" rx="2" fill="#8a8a8a"/>
-  <text class="wd-t" x="390" y="52" font-size="15" font-weight="600" fill="#f0f0f0">Verify</text>
-  <text class="wd-m" x="390" y="74" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">success met</text>
-  <text class="wd-m" x="390" y="92" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">harm test clear</text>
-  <path class="wd-line" d="M390 104 V140" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <rect class="wd-dot-code" x="585" y="171" width="10" height="10" rx="2" fill="#8a8a8a"/>
-  <text class="wd-t" x="590" y="52" font-size="15" font-weight="600" fill="#f0f0f0">Roll back</text>
-  <text class="wd-m" x="590" y="74" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">expiry reached</text>
-  <text class="wd-m" x="590" y="92" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">reverted as v14</text>
-  <path class="wd-line" d="M590 104 V140" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <rect class="wd-dot-code" x="885" y="171" width="10" height="10" rx="2" fill="#8a8a8a"/>
-  <text class="wd-t" x="920" y="52" font-size="15" font-weight="600" fill="#f0f0f0" text-anchor="end">Closed</text>
-  <text class="wd-m" x="920" y="74" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="end">spend at baseline</text>
-  <text class="wd-m" x="920" y="92" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="end">indicators saved</text>
-  <path class="wd-line" d="M890 104 V168" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <path class="wd-line" d="M90 222 V230 H390 V222" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="240" y="248" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">after_windows: 3</text>
-  <path class="wd-line" d="M590 222 V230 H890 V222" fill="none" stroke="#8a8a8a" stroke-width="1.6"/>
-  <text class="wd-m" x="740" y="248" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">three more windows at baseline</text>
-  <text class="wd-m" x="490" y="248" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3" text-anchor="middle">45 min</text>
-  <text class="wd-s" x="40" y="294" font-size="12.5" fill="#a3a3a3">Success: cohort spend back under x2, measured 1.2 times baseline. Harm: human-check pass rate −2 pt, measured unchanged.</text>
-  <text class="wd-m" x="40" y="318" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#a3a3a3">arithmetic over the decision log · your bucket · sample data</text>
+  <rect class="wd-bg" x="0" y="0" width="960" height="340" rx="0" fill="#f5f5f2"/>
+  <path class="wd-line" d="M40 176 H920" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <rect class="wd-band" x="90" y="142" width="500" height="26" rx="0" fill="#f0f0ec" stroke="#d9d9d5" stroke-width="1.5"/>
+  <text class="wd-m" x="340" y="159" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">policy v13 · lower_cohort_budget · search · expires 60m</text>
+  <path class="wd-line" d="M90 170 V188" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="90" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">10:12</text>
+  <path class="wd-line" d="M190 170 V188" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="190" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">10:17</text>
+  <path class="wd-line" d="M290 170 V188" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="290" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">10:22</text>
+  <path class="wd-line" d="M390 170 V188" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="390" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">10:27</text>
+  <path class="wd-line" d="M590 170 V188" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="590" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">11:12</text>
+  <path class="wd-line" d="M690 170 V188" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="690" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">11:17</text>
+  <path class="wd-line" d="M790 170 V188" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="790" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">11:22</text>
+  <path class="wd-line" d="M890 170 V188" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="890" y="208" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">11:27</text>
+  <rect class="wd-dot" x="85" y="171" width="10" height="10" rx="0" fill="#1b3bf5"/>
+  <text class="wd-t" x="90" y="52" font-size="15" font-weight="600" fill="#0e0f12">Apply</text>
+  <text class="wd-m" x="90" y="74" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">approved by MK in Slack</text>
+  <text class="wd-m" x="90" y="92" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">published as v13</text>
+  <path class="wd-line" d="M90 104 V140" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <rect class="wd-dot-code" x="385" y="171" width="10" height="10" rx="0" fill="#62666d"/>
+  <text class="wd-t" x="390" y="52" font-size="15" font-weight="600" fill="#0e0f12">Verify</text>
+  <text class="wd-m" x="390" y="74" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">success met</text>
+  <text class="wd-m" x="390" y="92" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">harm test clear</text>
+  <path class="wd-line" d="M390 104 V140" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <rect class="wd-dot-code" x="585" y="171" width="10" height="10" rx="0" fill="#62666d"/>
+  <text class="wd-t" x="590" y="52" font-size="15" font-weight="600" fill="#0e0f12">Roll back</text>
+  <text class="wd-m" x="590" y="74" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">expiry reached</text>
+  <text class="wd-m" x="590" y="92" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">reverted as v14</text>
+  <path class="wd-line" d="M590 104 V140" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <rect class="wd-dot-code" x="885" y="171" width="10" height="10" rx="0" fill="#62666d"/>
+  <text class="wd-t" x="920" y="52" font-size="15" font-weight="600" fill="#0e0f12" text-anchor="end">Closed</text>
+  <text class="wd-m" x="920" y="74" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="end">spend at baseline</text>
+  <text class="wd-m" x="920" y="92" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="end">indicators saved</text>
+  <path class="wd-line" d="M890 104 V168" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <path class="wd-line" d="M90 222 V230 H390 V222" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="240" y="248" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">after_windows: 3</text>
+  <path class="wd-line" d="M590 222 V230 H890 V222" fill="none" stroke="#62666d" stroke-width="1.6"/>
+  <text class="wd-m" x="740" y="248" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">three more windows at baseline</text>
+  <text class="wd-m" x="490" y="248" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a" text-anchor="middle">45 min</text>
+  <text class="wd-s" x="40" y="294" font-size="12.5" fill="#4f535a">Success: cohort spend back under x2, measured 1.2 times baseline. Harm: human-check pass rate −2 pt, measured unchanged.</text>
+  <text class="wd-m" x="40" y="318" font-family="'BR Mono', ui-monospace, Menlo, monospace" font-size="11.5" fill="#4f535a">arithmetic over the decision log · your bucket · sample data</text>
 </svg>

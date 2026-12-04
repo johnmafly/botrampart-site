@@ -399,7 +399,7 @@ test("search: a client-side index of every page and section; the header has the 
     assert.match(page, /<button type="button" class="theme-btn" data-theme-toggle hidden/, `${p.route}: theme toggle`);
     assert.match(page, /<script src="\/assets\/theme\.[0-9a-f]{10}\.js"><\/script>/, `${p.route}: theme applied before paint`);
   }
-  assert.doesNotMatch(html("/"), /data-search-open|data-theme-toggle/, "marketing pages keep the dark header");
+  assert.doesNotMatch(html("/"), /data-search-open|data-theme-toggle/, "marketing pages have no search or theme button");
 });
 
 test("llms.txt opens with how agents should use the docs, then what runs today; every Markdown page opens with the canonical banner", () => {

@@ -1,6 +1,6 @@
 // Docs reader tools. Everything here adds to pages that already work without JavaScript:
 //   ⌘K / Ctrl K / "/" search (MiniSearch over /docs/search-index.json, all in the browser),
-//   the theme toggle (dark unless the reader switches), copy buttons on code blocks, tabs (synced
+//   the theme toggle (light unless the reader switches), copy buttons on code blocks, tabs (synced
 //   by group), "Copy page", the "Copy prompt" cards, and old anchors that moved to another page.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -26,9 +26,9 @@ function flash(btn, label, ok) {
 
 // ---------- Theme ----------
 const root = document.documentElement;
-// Dark unless the reader switched: the marketing pages are dark only, so the docs do not follow
+// Light unless the reader switched: the marketing pages are light only, so the docs do not follow
 // the system setting (audit #16). theme.js applies a stored choice before first paint.
-const effective = () => (root.dataset.theme === "light" ? "light" : "dark");
+const effective = () => (root.dataset.theme === "dark" ? "dark" : "light");
 function labelTheme(btn) { btn.setAttribute("aria-label", `Switch to ${effective() === "dark" ? "light" : "dark"} theme`); }
 for (const btn of $$("[data-theme-toggle]")) {
   btn.hidden = false;
@@ -237,3 +237,21 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); openSearch(); }
   else if (e.key === "/" && !typing && !dlg?.open) { e.preventDefault(); openSearch(); }
 });
+
+// ---------- On this page: mark the section being read ----------
+// The list is complete without this. As the reader scrolls, the link of the last heading above
+// the reading line (a quarter down the screen) is marked, from the headings' own positions (an
+// IntersectionObserver, no scroll listener). It changes an attribute; nothing moves.
+const toc = $$(".otp a[href^='#']");
+if (toc.length && "IntersectionObserver" in window) {
+  const heads = toc.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
+  const spy = new IntersectionObserver(() => {
+    const line = innerHeight * 0.25;
+    const at = heads.findLastIndex((h) => h.getBoundingClientRect().top <= line);
+    const id = heads[Math.max(at, 0)]?.id;
+    for (const a of toc) {
+      if (decodeURIComponent(a.hash.slice(1)) === id) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+    }
+  }, { rootMargin: "-25% 0px -74% 0px" });
+  for (const h of heads) spy.observe(h);
+}

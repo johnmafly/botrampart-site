@@ -1,6 +1,6 @@
 // Docs redesign (2026-11-24, after the Fingerprint and Mastra study): a docs home that lets you
 // start, a quickstart that ends in something running today, one page template, agent files under
-// /docs/ with Link headers, dark by default, the header on the marketing pages' width, and
+// /docs/ with Link headers, light by default (dark until Signal Paper, 2026-12-04), the header on the marketing pages' width, and
 // Express renamed Autoinstall. First-screen positions, header overflow and contrast are measured
 // with Playwright and axe in the pull request; these tests hold the rules in the source and build.
 import { test } from "node:test";
@@ -192,11 +192,16 @@ test("agent files: llms.txt and llms-full.txt under /docs/ as well as the root, 
   assert.match(redirects, /^\/docs\.md\s+\/docs\/index\.md\s+301$/m);
 });
 
-test("docs are dark unless the reader switches, and the header row is as wide as the marketing pages'", () => {
+// Signal Paper (2026-12-04): the whole site is light, so the docs are light unless the reader
+// switches; the dark choice is the same system on a graphite ground.
+test("docs are light unless the reader switches, and the header row is as wide as the marketing pages'", () => {
   const css = src("site/assets/docs.css");
   assert.doesNotMatch(css, /prefers-color-scheme/, "the system setting does not pick the docs theme");
-  assert.equal((css.match(/--ink-0: #fafafa/g) ?? []).length, 1, "light tokens are set in one place");
-  assert.match(css, /html\.docs\[data-theme="light"\] \{\s*--ink-0: #fafafa/, "under the reader's own choice");
+  assert.equal((css.match(/--ink-0: #0b0c0e/g) ?? []).length, 1, "dark tokens are set in one place");
+  assert.match(css, /html\.docs\[data-theme="dark"\] \{\s*--ink-rgb: 255 255 255;[^}]*--ink-0: #0b0c0e/, "under the reader's own choice");
+  assert.doesNotMatch(css, /data-theme="light"/, "light is the default and needs no rule of its own");
+  assert.match(src("site/assets/site.css"), /--ink-0: #f5f5f2;[\s\S]*?color-scheme: light;/, "the site's own tokens are the light ones");
+  assert.match(src("site/assets/docs.js"), /root\.dataset\.theme === "dark" \? "dark" : "light"/, "without a stored choice the toggle starts from light");
   assert.doesNotMatch(src("site/assets/docs.js"), /prefers-color-scheme/);
   assert.match(src("site/assets/theme.js"), /t === "light" \|\| t === "dark"/, "theme.js applies only a stored choice");
   assert.doesNotMatch(css, /\.top-row \{[^}]*max-width/, "docs.css does not widen the header row");

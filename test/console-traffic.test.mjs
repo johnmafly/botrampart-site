@@ -388,8 +388,9 @@ test("the sample-figure ledger lists what changed and what it supersedes", () =>
   const title = "## The console's first site: the site and the day of CASE-0217 (2026-12-04)";
   assert.ok(ledger.includes(`\n${title}\n`));
   assert.ok(ledger.indexOf("## The console's counters: one story with the cases (2026-12-03)") < ledger.indexOf(title), "appended after the earlier blocks");
-  assert.equal(ledger.trimEnd().split("\n## ").at(-1).split("\n")[0], title.slice(3), "it is the last block");
-  const block = ledger.split(title)[1];
+  // It is the newest block about the console; later blocks cover other pages (the hero chart, 2026-12-04).
+  assert.equal(ledger.trimEnd().split("\n## ").map((b) => b.split("\n")[0]).filter((h) => /console/i.test(h)).at(-1), title.slice(3), "it is the last console block");
+  const block = ledger.split(title)[1].split("\n## ")[0];
   const t = D.tiers;
   for (const n of [T.sessions, D.signedIn, D.pricedRequests, D.requests, D.requests - D.pricedRequests, D.spendTotal, t.powIssued + t.humanIssued, t.humanIssued, t.powIssued, t.powPassed, t.humanPassed, t.provisional, t.throttled + t.blocked, t.throttled, t.blocked,
     ...PRICED.map((p) => units(p.name)), ...PRICED.map((p) => units(p.name) / p.cost), ...D.signals.map((s) => s.n), D.hot.units, D.hot.sessions, ...REC.recorded.detect_windows.map((w) => w.cohort.cost_spent)]) assert.ok(block.includes(fmt(n)), `the block lists ${fmt(n)}`);
